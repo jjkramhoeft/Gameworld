@@ -540,8 +540,8 @@ public sealed record PeopleParameters
     [Range(0, 1)]
     public double SameVocationChance { get; init; } = 0.6;
 
-    [Description("The id of the vocation of a servant of a household. A servant has no vocation when the list of vocations has no such vocation or it is off (society §7).")]
-    public string ServantVocation { get; init; } = VocationIds.Servant;
+    [Description("The vocation of a servant of a household. A servant has no vocation when that vocation is off or not in the list (society §7).")]
+    public VocationId ServantVocation { get; init; } = VocationId.Servant;
 }
 
 /// <summary>Parameters of the factions of a region (society-generation.md section 4).</summary>

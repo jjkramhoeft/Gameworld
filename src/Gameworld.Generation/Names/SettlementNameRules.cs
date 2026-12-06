@@ -9,13 +9,13 @@ namespace Gameworld.Generation.Names;
 /// <param name="Weights">The weight of each race of <paramref name="Races"/> in the draw for the race that names the place.</param>
 /// <param name="Sites">The site classes of the Prospect.</param>
 public sealed record NamedProspect(
-    GridCoord Patch, IReadOnlyList<string> Races, IReadOnlyList<double> Weights, IReadOnlyList<SiteClass> Sites);
+    GridCoord Patch, IReadOnlyList<RaceId> Races, IReadOnlyList<double> Weights, IReadOnlyList<SiteClass> Sites);
 
 /// <summary>The name of a city or a town on a Prospect, and what it was drawn from.</summary>
 /// <param name="Name">The name.</param>
 /// <param name="Race">The id of the race that named the place; null where the Prospect holds no race.</param>
 /// <param name="Site">The site class of the place word of the name; null for a name without a place word.</param>
-public sealed record SettlementNaming(string Name, string? Race, SiteClass? Site);
+public sealed record SettlementNaming(string Name, RaceId? Race, SiteClass? Site);
 
 /// <summary>
 /// The name of a city or a town (society-generation.md section 5.3): what the name generator
@@ -41,26 +41,19 @@ public sealed class SettlementNameRules
     /// <summary>A trade factor from this and up makes a market.</summary>
     public const double MarketTrade = 0.9;
 
-    private readonly Dictionary<string, Race> _races = new(StringComparer.Ordinal);
     private readonly uint _seed;
 
     /// <param name="seed">The seed of the foundation: it gives the draws.</param>
-    public SettlementNameRules(Catalogue catalogue, uint seed = 0)
+    public SettlementNameRules(uint seed = 0)
     {
-        foreach (var race in catalogue.Races) _races.TryAdd(race.Id, race);
         _seed = seed;
     }
 
     /// <summary>
-    /// The lexicon of a race: its own, or that of its name style where it has none. A Prospect
-    /// without a race takes the lexicon of the Common style.
+    /// The lexicon of a race. A Prospect without a race takes the lexicon of the Common style.
     /// </summary>
-    public SettlementNameLexicon LexiconOf(string? race)
-    {
-        if (race is null) return SettlementNameLexicons.OfStyle(NameStyle.Common);
-        return SettlementNameLexicons.Of(race)
-            ?? SettlementNameLexicons.OfStyle(_races.TryGetValue(race, out var r) ? r.NameStyle : NameStyle.Common);
-    }
+    public static SettlementNameLexicon LexiconOf(RaceId? race) =>
+        race is { } named ? SettlementNameLexicons.Of(named) : SettlementNameLexicons.OfStyle(NameStyle.Common);
 
     /// <summary>The site classes of a Prospect, in the order of <see cref="SiteClass"/>.</summary>
     /// <param name="facts">The facts of the Prospect.</param>
@@ -122,7 +115,7 @@ public sealed class SettlementNameRules
     /// race where the running sum of the weights passes the draw; the first race of the list
     /// where no race has a weight. Null for a Prospect without a race.
     /// </summary>
-    internal static string? NamerOf(NamedProspect prospect, double u)
+    internal static RaceId? NamerOf(NamedProspect prospect, double u)
     {
         if (prospect.Races.Count == 0) return null;
         var total = 0.0;

@@ -72,14 +72,10 @@ public sealed class PopulationRules
         _seed = seed;
         _parameters = parameters.Planning.Population;
 
-        var ids = new HashSet<string>(StringComparer.Ordinal);
+        var ids = new HashSet<RaceId>();
         foreach (var race in catalogue.Races)
-        {
-            if (string.IsNullOrWhiteSpace(race.Id))
-                throw new ArgumentException("A race of the Catalogue has no id.", nameof(catalogue));
             if (!ids.Add(race.Id))
-                throw new ArgumentException($"The Catalogue lists the race id \"{race.Id}\" more than once.", nameof(catalogue));
-        }
+                throw new ArgumentException($"The Catalogue lists the race {race.Id} more than once.", nameof(catalogue));
         // The colours have an id each and are colours, and a favourite colour of a race is one of them.
         var colours = new HashSet<string>(StringComparer.Ordinal);
         foreach (var colour in catalogue.Colours)
@@ -96,18 +92,14 @@ public sealed class PopulationRules
                 if (colour is null || !colours.Contains(colour))
                     throw new ArgumentException($"The race \"{race.Id}\" lists \"{colour}\" in FavouriteColours, which is not a colour of the Catalogue.", nameof(catalogue));
 
-        // The races a race appreciates and hates are other races of the list, and no race is in both.
+        // The races a race appreciates and hates are other races, and no race is in both.
         foreach (var race in catalogue.Races)
         {
             foreach (var (list, name) in new[] { (race.AppreciatedRaces, nameof(race.AppreciatedRaces)), (race.HatedRaces, nameof(race.HatedRaces)) })
                 foreach (var other in list ?? [])
-                {
                     if (other == race.Id)
                         throw new ArgumentException($"The race \"{race.Id}\" lists itself in {name}.", nameof(catalogue));
-                    if (other is null || !ids.Contains(other))
-                        throw new ArgumentException($"The race \"{race.Id}\" lists \"{other}\" in {name}, which is not a race of the Catalogue.", nameof(catalogue));
-                }
-            var both = (race.AppreciatedRaces ?? []).Intersect(race.HatedRaces ?? [], StringComparer.Ordinal).FirstOrDefault();
+            var both = (race.AppreciatedRaces ?? []).Intersect(race.HatedRaces ?? []).Cast<RaceId?>().FirstOrDefault();
             if (both is not null)
                 throw new ArgumentException($"The race \"{race.Id}\" both appreciates and hates \"{both}\".", nameof(catalogue));
         }

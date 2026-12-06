@@ -48,7 +48,7 @@ public sealed class World
         PopulationRules = new PopulationRules(foundation.Parameters, catalogue, foundation.Seed.Value);
         FactionRules = new FactionRules(foundation.Parameters, catalogue, foundation.Seed.Value);
         RegionNameRules = new RegionNameRules(foundation.Parameters, catalogue, foundation.Seed.Value);
-        SettlementNameRules = new SettlementNameRules(catalogue, foundation.Seed.Value);
+        SettlementNameRules = new SettlementNameRules(foundation.Seed.Value);
         SettlementRules = new SettlementRules(foundation.Parameters, PopulationRules);
         HouseholdRules = new HouseholdRules(foundation.Parameters, catalogue, foundation.Seed.Value);
         LooksRules = new LooksRules(catalogue, foundation.Seed.Value);

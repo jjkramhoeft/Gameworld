@@ -174,7 +174,7 @@ public class DomainTests
         var region = new Region(new RegionId(2, 3), new RegionOutline([], HasSeaAccess: false));
         Assert.Equal(RegionStage.Outlined, region.Stage);
 
-        var plan = new RegionPlan([], new PotentialPopulation([new RacePopulation("midlanders", 1200)]), [], [], []);
+        var plan = new RegionPlan([], new PotentialPopulation([new RacePopulation(RaceId.Midlanders, 1200)]), [], [], []);
         Assert.Throws<InvalidOperationException>(() => region.Advance(plan));
 
         region.Advance(new RegionDetail([], new Rivers([], false), []));
@@ -185,8 +185,8 @@ public class DomainTests
         region.Advance(plan);
         var settlement = new RegionSettlement(
             new TravelNetwork([]),
-            [new Settlement(0, "Alderbury", SettlementKind.City, true, new PatchId(4, 5), 1, 120, [new RacePersons("midlanders", 120)])],
-            [new RacePersons("midlanders", 1080)]);
+            [new Settlement(0, "Alderbury", SettlementKind.City, true, new PatchId(4, 5), 1, 120, [new RacePersons(RaceId.Midlanders, 120)])],
+            [new RacePersons(RaceId.Midlanders, 1080)]);
         region.Advance(settlement);
         Assert.Equal(RegionStage.Settled, region.Stage);
 
@@ -202,14 +202,14 @@ public class DomainTests
         // The households come after the cities and towns, and the persons after the households.
         var people = new RegionPeople(
         [
-            new Person(0, 0, "Edric", "Alder", "midlanders", Sex.Male, 41, HouseholdRole.Head, "noble", Spouse: 1),
-            new Person(0, 1, "Maud", "Alder", "midlanders", Sex.Female, 38, HouseholdRole.Spouse, null, Spouse: 0),
-            new Person(0, 2, "Wat", "Reed", "midlanders", Sex.Male, 19, HouseholdRole.Servant, "servant"),
+            new Person(0, 0, "Edric", "Alder", RaceId.Midlanders, Sex.Male, 41, HouseholdRole.Head, VocationId.Noble, Spouse: 1),
+            new Person(0, 1, "Maud", "Alder", RaceId.Midlanders, Sex.Female, 38, HouseholdRole.Spouse, null, Spouse: 0),
+            new Person(0, 2, "Wat", "Reed", RaceId.Midlanders, Sex.Male, 19, HouseholdRole.Servant, VocationId.Servant),
         ]);
         Assert.Throws<InvalidOperationException>(() => region.Advance(people));
         var households = new RegionHouseholds(
         [
-            new Household(0, 0, 0, "midlanders", WealthLevel.Rich, "Alder", Sex.Male, 41, 2, [new RacePersons("midlanders", 1)]),
+            new Household(0, 0, 0, RaceId.Midlanders, WealthLevel.Rich, "Alder", Sex.Male, 41, 2, [new RacePersons(RaceId.Midlanders, 1)]),
         ]);
         region.Advance(households);
         Assert.Equal(RegionStage.Housed, region.Stage);
@@ -277,7 +277,7 @@ public class DomainTests
         Assert.Equal("IrO", ResourceCatalog.AbbreviationOf(Resource.IronOre));
         Assert.Equal("ArM", ResourceCatalog.AbbreviationOf(Resource.ArcaneMaterials));
         // No abbreviation is the id of a default race, even when case is ignored.
-        var raceIds = Catalogue.Default.Races.Select(r => r.Id.ToUpperInvariant()).ToHashSet();
+        var raceIds = Catalogue.Default.Races.Select(r => r.Id.ToString().ToUpperInvariant()).ToHashSet();
         Assert.DoesNotContain(abbreviations, a => raceIds.Contains(a.ToUpperInvariant()));
     }
 

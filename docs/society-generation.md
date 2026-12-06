@@ -110,8 +110,9 @@ Catalogue is defined in code and no file loads it (readme, "Catalogue"). The lis
 expected to change late in phase 2, and a race is added or changed by editing the list
 (see [adding-a-race.md](adding-a-race.md)). Each race has:
 
-- An **id** and a **name**. Generated data points at a race by its id. The ids must be
-  given and unique. A catalogue that breaks this is refused when the world is created.
+- An **id** and a **name**. The id is a value of the enum `RaceId`, and generated data
+  points at a race by it. A catalogue that lists a race twice is refused when the world is
+  created.
 - A **toggle**: the race is on or off. A race that is off does not live in the world.
 - Whether it is **human**: a human people or not. The name of a region is drawn from other
   word lists when the lead race of its ruling faction is human (section 4.10). A race that
@@ -131,12 +132,12 @@ expected to change late in phase 2, and a race is added or changed by editing th
   the race forms first, 0 for a kind it never forms. It weighs the race in the draws for
   the type and the lead race of a faction (section 4.4). A race without a leaning leans to
   every type alike, with 1.
-- A list of the **races it appreciates** and a list of the **races it hates**: the ids of
-  other races. To appreciate is to trade with a people, live well beside it or look up to
+- A list of the **races it appreciates** and a list of the **races it hates**: other
+  races. To appreciate is to trade with a people, live well beside it or look up to
   it. To hate is to fear it, fight it or hold a grudge against it. The lists run one way:
-  the Midlanders appreciate the Halflings whether or not the Halflings appreciate them. An
-  id in a list must be another race of the Catalogue, and no race stands in both lists
-  of one race. A catalogue that breaks this is refused when the world is created. A
+  the Midlanders appreciate the Halflings whether or not the Halflings appreciate them. A
+  race does not list itself, and no race stands in both lists of one race. A catalogue
+  that breaks this is refused when the world is created. A
   race that is off can still be listed. A race without the lists appreciates and hates no
   race in particular. No rule reads the lists yet: they are meant for the factions of a
   region (section 4).
@@ -1300,7 +1301,7 @@ any other place:  one of the races of its Prospect (section 5.1), drawn with wei
   few: the names of a region come in layers, as the names of a land with several peoples
   do.
 - A Prospect without a race is named from the lexicon of the Common name style (see "A
-  race without a lexicon").
+  Prospect without a race").
 
 **The site classes.** A Prospect holds every class whose condition is true. Its kind adds
 one more: Fort for a city, Farm for a town. The classes read the facts of the Prospect, the
@@ -1383,9 +1384,9 @@ The words of each race are built from what [city-and-town-names.md](city-and-tow
 says its names are made of, and the lists themselves are in `SettlementNameLexicons`. The
 50 names of a race in that document are not a list the generator draws from.
 
-**A race without a lexicon.** A lexicon belongs to a race id of the list. A race that is
-added without one, in a test or before its words are written, takes the lexicon of its name
-style (section 2): the first part is a surname from the surname model of the style, drawn
+**A Prospect without a race.** Every race has a lexicon: one belongs to each value of
+`RaceId`, and a test checks it. A Prospect that holds no race is named from the lexicon of
+the Common name style instead: the first part is a surname from the surname model of the style, drawn
 again while it is longer than 8 characters and the tenth kept whatever its length, and the
 place words are those of the trade tongue (mouth, haven, ford, bridge, mere, don, ley,
 field, wich, minster, bury, ton and the like). "Goodby", "Tyrport", "Fireton".
@@ -1513,8 +1514,7 @@ Open:
   the Settled stage (step 7 of the research note), which no rule of this section does. A
   display can add the name of the region.
 - The lexicons as lists in the Catalogue, with the word lists of the region names
-  (section 4.10). Until then a race has words of its own only when a lexicon is written for
-  its id.
+  (section 4.10).
 - A coined first part can be a word that means something, or something unfortunate: the
   lists are not filtered.
 - Rivers, lakes, hills and forests have no names, so a town cannot take the name of its
@@ -1750,7 +1750,7 @@ authored (section 1.2).
 | Working age | 14 |
 | Land work factor | 0.1 |
 | Same vocation chance | 0.6 |
-| Servant vocation | `servant` |
+| Servant vocation | `Servant` |
 
 The parameters are `People` in the Parameter Set. The rule has fixed numbers too:
 
@@ -1936,9 +1936,10 @@ beside the main one: the farmer who brews, the smith with a field. Every vocatio
 the by-works that fit it, and a person can only get one of those. By-work is more frequent
 in the countryside than in a town or a city.
 
-**The vocations are a list in the Catalogue**, like the races. The rules that name a
-vocation (the kinds of lesser faction, those who lead a faction and the servants) do it
-through `VocationIds`. The list has 51 vocations in nine sectors:
+**The vocations are a list in the Catalogue**, like the races. The id of a vocation is a value of the
+enum `VocationId`: generated data points at a vocation by it, and so do the rules that name
+one (the kinds of lesser faction, those who lead a faction and the servants). The list has
+51 vocations in nine sectors:
 
 | Sector | Vocations |
 |---|---|
@@ -1959,7 +1960,7 @@ the guide of Hunter, the dyer of Weaver, the boatman of Sailor and the banker of
 
 | Value | Meaning |
 |---|---|
-| `Id` | What the generated data knows the vocation by. Unique in the list |
+| `Id` | What the generated data knows the vocation by: a value of the enum `VocationId` |
 | `Name` | The name shown |
 | `Enabled` | Whether the vocation exists in the world |
 | `Sector` | One of the nine sectors |
@@ -2094,9 +2095,9 @@ weight above 0. The relation is many to many: the longbow is a tool of the hunte
 soldier and the bandit. It lives on the tool, so a new tool touches one record, and a new
 vocation gets its tools by naming it in their `Vocations`.
 
-A catalogue with a vocation or a tool without an id, with the same id twice, with a
-tool that lists no vocation or a vocation that is not in the list, or with an emblem weight
-below 0 is refused when the world is created.
+A catalogue with a vocation twice, with a tool without an id or with the same id twice,
+with a tool that lists no vocation, or with an emblem weight below 0 is refused when the
+world is created.
 
 **The default list** holds 146 tools, all on: those of [tools-basis.md](tools-basis.md), in
 its order, with its names. The `Vocations` of a tool are its line "Fitting vocations",
@@ -2379,9 +2380,8 @@ new race gets its dress by being named in the `Races` of what it wears.
 What a person can wear is every entry that is on and whose limits hold. Which of them the
 person gets is the draw of section 9.7.
 
-A catalogue is refused when a `WornBy` names a race or a vocation that is not in its
-list, when its lowest wealth is above its highest, and when its ages are below 0 or run
-backwards.
+A catalogue is refused when the lowest wealth of a `WornBy` is above its highest, and when
+its ages are below 0 or run backwards.
 
 **The default list** holds 46 hairstyles, all on: 18 worn by women only, 11 by men only
 and 17 by both sexes. Every default race has a hairstyle for each sex, at each wealth,
@@ -2748,34 +2748,34 @@ Volcano patch holds Dwarves where they are a race of the region, and nobody else
 
 | Id | Name | Common | Ice | Tun | CSt | Bor | CDs | TGr | WSh | TMx | TBl | TRn | HDs | Thn | Sav | TDf | TRf | Mgv |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `northmen` | Northmen | 3 | 1 | 2 | 1 | 3 | 0 | 1 | 0 | 3 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `midlanders` | Midlanders | 5 | 0 | 0 | 1 | 1 | 0 | 3 | 2 | 2 | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `saltroadFolk` | Saltroad folk | 3 | 0 | 0 | 0 | 0 | 2 | 1 | 2 | 0 | 0 | 0 | 3 | 3 | 2 | 1 | 0 | 0 |
-| `sunlanders` | Sunlanders | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 2 | 3 | 3 | 2 | 1 |
-| `grassRiders` | Grass riders | 3 | 0 | 1 | 3 | 1 | 2 | 3 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| `rainkeepers` | Rainkeepers | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 2 | 3 | 2 | 2 |
-| `canalFolk` | Canal folk | 5 | 0 | 0 | 1 | 0 | 0 | 2 | 1 | 2 | 3 | 3 | 0 | 0 | 0 | 2 | 1 | 1 |
-| `elf` | Elves | 2 | 0 | 0 | 0 | 2 | 0 | 1 | 1 | 3 | 3 | 3 | 0 | 0 | 0 | 1 | 2 | 0 |
-| `dwarf` | Dwarves | 2.3 | 1 | 2 | 1 | 2 | 1 | 1 | 1 | 2 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `halfling` | Halflings | 2 | 0 | 0 | 1 | 1 | 0 | 3 | 3 | 2 | 2 | 1 | 0 | 0 | 1 | 1 | 1 | 0 |
-| `gnome` | Gnomes | 1 | 0 | 1 | 1 | 2 | 1 | 1 | 2 | 2 | 3 | 1 | 0 | 1 | 1 | 1 | 0 | 0 |
-| `orc` | Orcs | 2 | 0 | 1 | 3 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | 2 | 2 | 2 | 1 | 0 | 0 |
-| `hoarkin` | Hoarkin | 1 | 3 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `hearthbloods` | Hearthbloods | 0.5 | 2 | 3 | 1 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `widegaze` | Widegaze | 1 | 0 | 0 | 3 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 1 | 2 | 0 | 0 | 0 |
-| `amberbloods` | Amberbloods | 1 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 3 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `brinefolk` | Brinefolk | 1 | 0 | 0 | 1 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 2 | 1 | 0 | 0 | 0 | 1 |
-| `duskreaders` | Duskreaders | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 3 | 2 | 1 | 0 | 0 | 0 |
-| `noonfolk` | Noonfolk | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 2 | 3 | 3 | 1 | 0 | 0 |
-| `boughwalkers` | Boughwalkers | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 | 3 | 1 |
-| `shoalfolk` | Shoalfolk | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 1 | 1 | 3 |
-| `swiftborn` | Swiftborn | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 3 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 0 |
-| `flinchless` | Flinchless | 0.5 | 0 | 0 | 1 | 0 | 0 | 2 | 2 | 1 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
-| `lanternkin` | Lanternkin | 0.5 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 2 | 0 | 0 | 1 | 2 | 2 | 1 |
-| `stillfaces` | Stillfaces | 1 | 0 | 0 | 0 | 2 | 0 | 0 | 1 | 3 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `twofold` | Twofold | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 2 | 3 | 2 | 1 |
-| `bitterbloods` | Bitterbloods | 0.5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 3 | 3 |
-| `catfolk` | Catfolk | 1 | 0 | 0 | 1 | 0 | 1 | 2 | 1 | 1 | 1 | 1 | 2 | 2 | 3 | 2 | 2 | 1 |
+| `Northmen` | Northmen | 3 | 1 | 2 | 1 | 3 | 0 | 1 | 0 | 3 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `Midlanders` | Midlanders | 5 | 0 | 0 | 1 | 1 | 0 | 3 | 2 | 2 | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `SaltroadFolk` | Saltroad folk | 3 | 0 | 0 | 0 | 0 | 2 | 1 | 2 | 0 | 0 | 0 | 3 | 3 | 2 | 1 | 0 | 0 |
+| `Sunlanders` | Sunlanders | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 2 | 3 | 3 | 2 | 1 |
+| `GrassRiders` | Grass riders | 3 | 0 | 1 | 3 | 1 | 2 | 3 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| `Rainkeepers` | Rainkeepers | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 2 | 3 | 2 | 2 |
+| `CanalFolk` | Canal folk | 5 | 0 | 0 | 1 | 0 | 0 | 2 | 1 | 2 | 3 | 3 | 0 | 0 | 0 | 2 | 1 | 1 |
+| `Elf` | Elves | 2 | 0 | 0 | 0 | 2 | 0 | 1 | 1 | 3 | 3 | 3 | 0 | 0 | 0 | 1 | 2 | 0 |
+| `Dwarf` | Dwarves | 2.3 | 1 | 2 | 1 | 2 | 1 | 1 | 1 | 2 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `Halfling` | Halflings | 2 | 0 | 0 | 1 | 1 | 0 | 3 | 3 | 2 | 2 | 1 | 0 | 0 | 1 | 1 | 1 | 0 |
+| `Gnome` | Gnomes | 1 | 0 | 1 | 1 | 2 | 1 | 1 | 2 | 2 | 3 | 1 | 0 | 1 | 1 | 1 | 0 | 0 |
+| `Orc` | Orcs | 2 | 0 | 1 | 3 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | 2 | 2 | 2 | 1 | 0 | 0 |
+| `Hoarkin` | Hoarkin | 1 | 3 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `Hearthbloods` | Hearthbloods | 0.5 | 2 | 3 | 1 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `Widegaze` | Widegaze | 1 | 0 | 0 | 3 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 1 | 2 | 0 | 0 | 0 |
+| `Amberbloods` | Amberbloods | 1 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 3 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `Brinefolk` | Brinefolk | 1 | 0 | 0 | 1 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 2 | 1 | 0 | 0 | 0 | 1 |
+| `Duskreaders` | Duskreaders | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 3 | 2 | 1 | 0 | 0 | 0 |
+| `Noonfolk` | Noonfolk | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 2 | 3 | 3 | 1 | 0 | 0 |
+| `Boughwalkers` | Boughwalkers | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 | 3 | 1 |
+| `Shoalfolk` | Shoalfolk | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 1 | 1 | 3 |
+| `Swiftborn` | Swiftborn | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 3 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 0 |
+| `Flinchless` | Flinchless | 0.5 | 0 | 0 | 1 | 0 | 0 | 2 | 2 | 1 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
+| `Lanternkin` | Lanternkin | 0.5 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 2 | 0 | 0 | 1 | 2 | 2 | 1 |
+| `Stillfaces` | Stillfaces | 1 | 0 | 0 | 0 | 2 | 0 | 0 | 1 | 3 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `Twofold` | Twofold | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 2 | 3 | 2 | 1 |
+| `Bitterbloods` | Bitterbloods | 0.5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 3 | 3 |
+| `Catfolk` | Catfolk | 1 | 0 | 0 | 1 | 0 | 1 | 2 | 1 | 1 | 1 | 1 | 2 | 2 | 3 | 2 | 2 | 1 |
 
 **Height modifiers.** Control points `(height in m, factor)` (section 3.2).
 

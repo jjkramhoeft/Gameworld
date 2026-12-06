@@ -41,7 +41,7 @@ public sealed class PlanWork
     public PotentialPopulation Population => Races.Population;
 
     /// <summary>For each Prospect, in the order of <see cref="Prospects"/>: the ids of the races of a city or a town on it.</summary>
-    public required string[][] ProspectRaces { get; init; }
+    public required RaceId[][] ProspectRaces { get; init; }
 
     /// <summary>
     /// For each Prospect, in the order of <see cref="Prospects"/>: how the society reads it. Its

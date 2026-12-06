@@ -75,10 +75,9 @@ public sealed record WornBy
     public Sex? Sex { get; init; }
 
     /// <summary>
-    /// The ids of the races that wear it. Every id must be a race of the Races list. Left out or
-    /// empty, every race wears it.
+    /// The races that wear it. When empty, every race wears it.
     /// </summary>
-    public IReadOnlyList<string> Races { get; init; } = [];
+    public IReadOnlyList<RaceId> Races { get; init; } = [];
 
     /// <summary>
     /// The lowest wealth of the household of a person who wears it: Destitute, Poor, Common,
@@ -93,11 +92,10 @@ public sealed record WornBy
     public WealthLevel HighestWealth { get; init; } = WealthLevel.Rich;
 
     /// <summary>
-    /// The ids of the vocations it is the dress or the mark of: only a person with one of them
-    /// wears it. Every id must be a vocation of the Vocations list. When empty, the vocation
-    /// does not matter.
+    /// The vocations it is the dress or the mark of: only a person with one of them wears it. When
+    /// empty, the vocation does not matter.
     /// </summary>
-    public IReadOnlyList<string> Vocations { get; init; } = [];
+    public IReadOnlyList<VocationId> Vocations { get; init; } = [];
 
     /// <summary>The lowest age it is worn at, in years. By default, no lower limit.</summary>
     [Range(0, 1000)]

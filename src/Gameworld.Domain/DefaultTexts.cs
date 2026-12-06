@@ -14,6 +14,7 @@ public static partial class DefaultTexts
     /// <summary>Whether a description or a lore is still to be written.</summary>
     public static bool IsMissing(string? text) => string.IsNullOrWhiteSpace(text) || text == Missing;
 
-    internal static (string Description, string Lore) Of(Dictionary<string, (string Description, string Lore)> texts, string id) =>
+    internal static (string Description, string Lore) Of<TKey>(Dictionary<TKey, (string Description, string Lore)> texts, TKey id)
+        where TKey : notnull =>
         texts.TryGetValue(id, out var text) ? text : (Missing, Missing);
 }

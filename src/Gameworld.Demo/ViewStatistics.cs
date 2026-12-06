@@ -251,7 +251,7 @@ public sealed partial class WorldHost
     {
         if (plans.Length == 0) return null;
         var km = world.Cells.PatchSize / 1000;
-        var races = new Dictionary<string, (double Persons, int Main, int Minority)>();
+        var races = new Dictionary<RaceId, (double Persons, int Main, int Minority)>();
         double persons = 0, landKm2 = 0;
         foreach (var (id, work) in plans)
         {
@@ -267,13 +267,13 @@ public sealed partial class WorldHost
                     sum.Minority + (race.Standing == RaceStanding.Minority ? 1 : 0));
             }
         }
-        string NameOf(string id) => world.Catalogue.Races.FirstOrDefault(r => r.Id == id)?.Name ?? id;
+        string NameOf(RaceId id) => world.Catalogue.Races.FirstOrDefault(r => r.Id == id)?.Name ?? id.ToString();
         return new PopulationStatistics(
             plans.Length,
             persons,
             landKm2,
             landKm2 > 0 ? persons / landKm2 : 0,
-            races.OrderByDescending(r => r.Value.Persons).ThenBy(r => r.Key, StringComparer.Ordinal)
+            races.OrderByDescending(r => r.Value.Persons).ThenBy(r => r.Key)
                 .Select(r => new RaceStatistics(NameOf(r.Key), r.Value.Persons, r.Value.Main, r.Value.Minority))
                 .ToArray());
     }

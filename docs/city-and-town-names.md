@@ -26,7 +26,7 @@ are not a list it draws from, so a generated name is seldom one of them.
   the races themselves, and stand for the names the places carry in the trade tongue. The
   Hoarkin and the Twofold also have names in their own tongue.
 
-## 1. Northmen (`northmen`)
+## 1. Northmen (`Northmen`)
 
 Farmstead and harbour names of a sea people. A name is a first part and a place word: -vik
 bay, -nes headland, -holm islet, -ey island, -sund strait, -vag cove, -hamn harbour, -by
@@ -48,7 +48,7 @@ or a trade (tjar tar, knarr cargo ship, skip ship, thing assembly, rune).
 | Lagthingsnes | Haugrbyr | Bratthaug | Hrimstad | Oddsvik |
 | Brimsund | Ytrenes | Myrkdal | Sudrvag | Skuldavoll |
 
-## 2. Midlanders (`midlanders`)
+## 2. Midlanders (`Midlanders`)
 
 Names of the old provinces, worn down over centuries. Under the surface lies the Realm's
 Latin (castel castle, pont bridge, mont hill, val valley, -caster fort, aure- gold), and
@@ -70,7 +70,7 @@ market cross.
 | Montvaleine | Valcorvin | Pellenmoor | Briarstede | Hallowmote |
 | Duncross | Merrowfield | Saltire Bridge | Aurelac | Ploughsworth |
 
-## 3. Saltroad folk (`saltroadFolk`)
+## 3. Saltroad folk (`SaltroadFolk`)
 
 Oasis, well and caravan names in three layers, as the people live in three ways. The towns
 of scholars take learned names: Dar Kitaba "house of the book", Dar Midad "house of ink",
@@ -92,7 +92,7 @@ tongue. The highlanders name their rock temples with debre, "mount".
 | Ouarzazir | Ghallemar | Abu Milha | Qasr Nakhil | Djenaret |
 | Sidi Haddoun | Tidjelat | Tamazgeret | Ifrouane | Sidi Bouqal |
 
-## 4. Sunlanders (`sunlanders`)
+## 4. Sunlanders (`Sunlanders`)
 
 Many tongues over a wide land, so the names vary more than those of any other human race.
 The forest city-states favour long, vowel-rich names, some with ile- "house" or ilu-
@@ -115,7 +115,7 @@ cattle), Djelikoro (djeli, praise-singer).
 | Zimbara | Sotumbara | Bamakalo | Iluwura | Tirakolo |
 | Nyamboza | Ibadayo | Mwenekanda | Benfaro | Ayodekun |
 
-## 5. Grass riders (`grassRiders`)
+## 5. Grass riders (`GrassRiders`)
 
 Camp and pasture names. A place is a colour, an animal or a number, with a land word: ordu
 camp, khot town, balgas walled city (built by a khan's heirs), tal steppe, bulag spring,
@@ -139,7 +139,7 @@ spelling drops the umlauts of the tongue it borrows from.
 | Khulan Tal | Dorvon Khuree | Tengeriin Ger | Altan Ger | Esgii Khot |
 | Monkh Tenger | Tumen Ordu | Khokh Ger | Khuren Tal | Zuun Khural |
 
-## 6. Rainkeepers (`rainkeepers`)
+## 6. Rainkeepers (`Rainkeepers`)
 
 Temple towns and reservoir towns. The names sound of the learned tongue of the north
 (-pura and -puri city, -vati, -giri hill, -kota and -garh fort, -tirtha ford, -vanam
@@ -163,7 +163,7 @@ release".
 | Neerakottai | Mandaneri | Chandrataka | Nandavewa | Kodaikulam |
 | Ratnakulam | Vasantakota | Yugavartam | Gandhavati | Muktigarh |
 
-## 7. Canal folk (`canalFolk`)
+## 7. Canal folk (`CanalFolk`)
 
 Two or three syllables in a pinyin-like spelling, each with a meaning, often closed by the
 kind of place: -zhou prefecture, -fu seat of a governor, -cheng walled city, -zhen market
@@ -188,7 +188,7 @@ awaits the dragon").
 | Mingcha | Zhaomingfu | Qingtiancheng | Baoyin | Pingshuiguan |
 | Duanhe | Jiuquzhen | Xunhe | Fuqiao | Dailongcheng |
 
-## 8. Elves (`elf`)
+## 8. Elves (`Elf`)
 
 Long, flowing names of open vowels and l, r, s, th, v and n, said slowly. They are built
 from a few roots of an elven tongue made up for this list: ael old, vael branch, orin
@@ -210,7 +210,7 @@ chosen when the first seed goes in.
 | Nalawen | Ellendasse | Calanquen | Oriselle | Vinathiel |
 | Quessaril | Serethiel | Liathvael | Shaerenwe | Ildaverin |
 
-## 9. Dwarves (`dwarf`)
+## 9. Dwarves (`Dwarf`)
 
 Two kinds of name. The hold's own name, in the dwarven tongue, is short and hard, of
 stopped consonants and rolled r, and the same few words recur: grund rock floor, dun hall,
@@ -232,7 +232,7 @@ Oathplate, Ironcistern, Silverbore, and Hungergate after the Hungry Gate.
 | Ostrak Dun | Thrumgate | Varnagund | Dolgrath | Hethrumm |
 | Hammarung | Magrinhold | Deepvault | Ironcistern | Kragsmouth |
 
-## 10. Halflings (`halfling`)
+## 10. Halflings (`Halfling`)
 
 Small, homely names of hedge, orchard, cellar and kitchen, on old farm words: -cote
 cottage, -bottom valley floor, -wick, -by, -sett, -mead meadow, and -hythe landing for the
@@ -254,7 +254,7 @@ the barge rivers: Bargeby, Barleyhythe, Reeve's Rest.
 | Barleyhythe | Pickleby | Curdlebrook | Tansy Moot | Fatgoose |
 | Cobble Cellars | Elderburrow | Oatcake | Orchardsend | Haycroft |
 
-## 11. Gnomes (`gnome`)
+## 11. Gnomes (`Gnome`)
 
 Gnomes love puns, and their names grow through life as nicknames are added. The names of
 their warrens do the same. They are built from the parts of clocks, locks and lenses (cog,
@@ -277,7 +277,7 @@ centuries.
 | Ratchetroot | Plumbline Warren | Pinionbury | Widget Underhill | Snickermarsh |
 | Pennyweight | Riddleroot | Oddcog | Graftwood | Bobbinwick-under-Oak |
 
-## 12. Orcs (`orc`)
+## 12. Orcs (`Orc`)
 
 Many holds stand in old frontier forts and keep the legion's name, so a part of the names
 are military, in the Realm's Latin or translated from it: Castra Uzgul, Legio Thrask,
@@ -299,7 +299,7 @@ the Lean Feast, and Bragga's Hearth after a hearth-mother.
 | Greybacks' Seat | Ulgrath Keep | Castra Vultura | Nargol | Morgush |
 | Skulgar | Third Rampart | Ugrazh | Gorzak Milestone | Krazhvar |
 
-## 13. Hoarkin (`hoarkin`)
+## 13. Hoarkin (`Hoarkin`)
 
 Thirty names in their own tongue and twenty in the trade tongue. Their own names are long
 and slow, of long vowels (aa, ee, ii, oo, uu) and the soft sounds h, l, m, n, s and v,
@@ -321,7 +321,7 @@ Mother's Floe, Burning's Edge.
 | Kuuvaleesk | Kaalmeesk | Maaholvesk | Tuskshore | Burning's Edge |
 | Mooranhuul | Lohmuuvaa | Yeelsuumak | Slowheart | Seal Breath |
 
-## 14. Hearthbloods (`hearthbloods`)
+## 14. Hearthbloods (`Hearthbloods`)
 
 The youngest race names its halls for what keeps it alive: heat and food. Ember, coal,
 steam, broth, feast, larder and ration recur, set on the high-valley words pass, crag,
@@ -342,7 +342,7 @@ paid in grain: Kindlepass, Thawpass, Avalanche Watch, Grainpact.
 | Steamgate | Ovenrock | Warmwall | Embersnow | Tallow Hall |
 | Sweathollow | Redsteam | Avalanche Watch | Smoulderpeak | Stokers' Rest |
 
-## 15. Widegaze (`widegaze`)
+## 15. Widegaze (`Widegaze`)
 
 Every village sits on a mound of the old signal line, so the names are of sight, height
 and the open plain: mound, barrow, knoll, rise, seat and watch; far, wide, edge, glint,
@@ -364,7 +364,7 @@ out: Fencefree, Open Sky.
 | Horizon Barrow | Riderspeck | Sightline | Tallgrass Barrow | Skyedge |
 | Smokeword | Threedays | Glintbarrow | Open Sky | Grassgold |
 
-## 16. Amberbloods (`amberbloods`)
+## 16. Amberbloods (`Amberbloods`)
 
 Grove villages, named for resin, wood and standing: sap, amber, burl, root, stand, grove,
 bole, pine, larch and spruce. A village may take the name of the eldest tree of its
@@ -385,7 +385,7 @@ Their fear of fire shows in Firewatch Hollow, Coldstove and Emberless.
 | Firewatch Hollow | Mastless | Birchsap | Knotwood | Old Tamsin's Ring |
 | Windfall | Wanderroot | Copperbark | Mossbole | Varnish Ford |
 
-## 17. Brinefolk (`brinefolk`)
+## 17. Brinefolk (`Brinefolk`)
 
 The Brinefolk name their towns as if the sea were still there: harbours, shores, tides,
 reefs and shell beds on a dry salt flat (Dryharbour, Ebbmark, Lowshore, Oldreef,
@@ -407,7 +407,7 @@ bury the dead sitting.
 | Rustsquare | Silverblock | Stampcake | Sunpan | Saltrim |
 | Brineholm | Sweetwell | Halite Hollow | Ninety Pans | Tidepromise |
 
-## 18. Duskreaders (`duskreaders`)
+## 18. Duskreaders (`Duskreaders`)
 
 Names of dusk, night, cool and heat, of canyons, cellars and the walls that are read at
 nightfall: Duskwall, Heatscript, Fading Wall, Walltale, Coolseep, and Darkseep, since a
@@ -428,7 +428,7 @@ fondly and do not say so, are Kindtime.
 | Silent Eye | Veilgate | Glowhour | Moonsill | Canyonmouth |
 | Blackeye Gorge | Gloved Hollow | Dewfall | Blindnoon | Heatwhisper |
 
-## 19. Noonfolk (`noonfolk`)
+## 19. Noonfolk (`Noonfolk`)
 
 Names of sun, noon, light, water and open yards, the things they live on: Noonyard,
 Sunfed, Sunbowl, Sunstand, Leafvein, Brightwell. The night is their dread and their
@@ -449,7 +449,7 @@ Brokenchain.
 | Vigilstar | Lightfeast | Sunstand | Cloudlean | Noonstone |
 | Sleeptower | Greenvein | Brightfield | Clearwater | Starheard |
 
-## 20. Boughwalkers (`boughwalkers`)
+## 20. Boughwalkers (`Boughwalkers`)
 
 Canopy names, thirty paces up: fork, bough, vine, rope, span, crown, hang and weave;
 fruit, honey, egg and shoot. Mothertree and Mothermark recall that the trees pass down
@@ -470,7 +470,7 @@ below.
 | Swinghouse | Honeyhang | Spanbridge | Branchhold | Skyweave |
 | Mothertree | Pastviolet | Oldest Fork | Dropless | Sundappled |
 
-## 21. Shoalfolk (`shoalfolk`)
+## 21. Shoalfolk (`Shoalfolk`)
 
 Villages on stilts or boats beyond the low-water mark, named for tide, reef, plank and
 post: Stiltholm, Plankwalk, Tidemoot, Driftfleet, Rafttown. Pearls, oysters, sponges and
@@ -490,7 +490,7 @@ Untaxed. Longbreath and Quarterhour recall the held breath that settles a disput
 | Rootwater | Hullscrape | Pearldown | Tidemoot | Springtide |
 | Oysterbed | Moonebb | Swirlwater | Clearlid | Seaward |
 
-## 22. Swiftborn (`swiftborn`)
+## 22. Swiftborn (`Swiftborn`)
 
 Short, quick names, many of one syllable, for a people who have no time to spare: Brisk,
 Dash, Hurry, Spark, Whirl, Stride. Others count their short span (Thirtyyear, Sevenyear,
@@ -512,7 +512,7 @@ refill.
 | Swiftwater | Quickening | Lightfoot | Torchpass | Fleetfield |
 | Long Work Hill | Refill | Fortnight | Wildvine | Handover |
 
-## 23. Flinchless (`flinchless`)
+## 23. Flinchless (`Flinchless`)
 
 Legion villages and surgeons' towns. The names are of the camp and the drill (Marshal's
 Field, Cohort Hill, Linehold, Drillyard, Old Legion), of the Looking-over and the seconds
@@ -533,7 +533,7 @@ Cautery). The split over the oath names two towns: Oathkept and Freecamp.
 | Lukewarm | Surgeonsford | Seconds' Rest | Eagle Post | Doublecheck |
 | Splintford | Unbroken | Watchful | Silverscar | Pairstead |
 
-## 24. Lanternkin (`lanternkin`)
+## 24. Lanternkin (`Lanternkin`)
 
 The home villages under the canopy have names of glow, fungus and the dark forest floor:
 Glowcap, Foxfire, Ghostcap, Candlemoss, Darkfloor. Their towns among other peoples grow
@@ -554,7 +554,7 @@ Mothersbead and Threevalleys recall the first lamp.
 | Sealglass | Threevalleys | Brightquarter | Lowlamp | Hushlamp |
 | Darkfloor | Mothersbead | Envoy's Rest | Blackroot | Wisp Hollow |
 
-## 25. Stillfaces (`stillfaces`)
+## 25. Stillfaces (`Stillfaces`)
 
 Their spoken tongue is a borrowed human one, used flatly, and their place names show it. A
 name is a plain description (Low Village, Second Hollow, Southslope Village, Boundary
@@ -576,7 +576,7 @@ Silence.
 | Low Village | Houndnose | Upright | Southslope Village | Pine Below the Ridge |
 | Hollow Under Beeches | Quietair | Clovewood | Sweetrot | Dewscent |
 
-## 26. Twofold (`twofold`)
+## 26. Twofold (`Twofold`)
 
 Each Twofold is both, and their god has two faces, so their names in their own tongue read
 the same both ways: Elanale, Okamako, Tolemelot. The first thirty names are of that kind.
@@ -597,7 +597,7 @@ Stayingfield, Goingroad, Chainhouse, Twofaces, Bothways.
 | Sanunas | Ilomoli | Amenema | Halfway Grove | Teakpair |
 | Kiralarik | Seronores | Kelimilek | Year Apart | Twinfig |
 
-## 27. Bitterbloods (`bitterbloods`)
+## 27. Bitterbloods (`Bitterbloods`)
 
 Swamp villages, named for poison, cure and fen: Bitterfen, Venomwell, Frogpen,
 Snakegarden, Curewater, and Truedose, for "the dose makes the medicine". Some are warnings
@@ -618,7 +618,7 @@ Yellowmottle.
 | Mixing Pool | Unraided | Dartfrog | Drop-a-Day | Hardgut |
 | Seasoned | Cleanglove | Blendhold | Rueholm | Viperhollow |
 
-## 28. Catfolk (`catfolk`)
+## 28. Catfolk (`Catfolk`)
 
 Names of the granary ward and of the hunt. Ward towns are named for stores, roofs and the
 night watch: Granaryward, Mousewall, Portionhold, Roofway, Watchroof, Stores Whole. The

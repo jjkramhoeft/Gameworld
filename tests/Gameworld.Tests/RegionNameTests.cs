@@ -171,42 +171,42 @@ public class RegionNameTests
     {
         var races = Catalogue.Default.Races;
         Assert.Equal(
-            ["northmen", "midlanders", "saltroadFolk", "sunlanders", "grassRiders", "rainkeepers", "canalFolk"],
+            [RaceId.Northmen, RaceId.Midlanders, RaceId.SaltroadFolk, RaceId.Sunlanders, RaceId.GrassRiders, RaceId.Rainkeepers, RaceId.CanalFolk],
             races.Where(r => r.Human).Select(r => r.Id));
         Assert.All(races.Take(7), r => Assert.True(r.Human));
 
         // A race that says nothing is not human.
-        Assert.False(new Race("x", "X", true, Everywhere(1)).Human);
+        Assert.False(new Race(A, "X", true, Everywhere(1)).Human);
     }
 
     [Fact]
     public void The_default_races_carry_the_name_styles_of_the_appendix()
     {
         var races = Catalogue.Default.Races;
-        string[] Of(NameStyle style) => races.Where(r => r.NameStyle == style).Select(r => r.Id).ToArray();
+        RaceId[] Of(NameStyle style) => races.Where(r => r.NameStyle == style).Select(r => r.Id).ToArray();
 
         Assert.Equal(
             [
-                "northmen", "midlanders", "saltroadFolk", "sunlanders", "grassRiders", "rainkeepers", "canalFolk",
-                "dwarf", "halfling", "gnome", "hoarkin", "swiftborn", "flinchless", "lanternkin",
+                RaceId.Northmen, RaceId.Midlanders, RaceId.SaltroadFolk, RaceId.Sunlanders, RaceId.GrassRiders, RaceId.Rainkeepers, RaceId.CanalFolk,
+                RaceId.Dwarf, RaceId.Halfling, RaceId.Gnome, RaceId.Hoarkin, RaceId.Swiftborn, RaceId.Flinchless, RaceId.Lanternkin,
             ],
             Of(NameStyle.Common));
         Assert.Equal(
-            ["elf", "amberbloods", "noonfolk", "boughwalkers", "shoalfolk", "stillfaces", "twofold", "catfolk"],
+            [RaceId.Elf, RaceId.Amberbloods, RaceId.Noonfolk, RaceId.Boughwalkers, RaceId.Shoalfolk, RaceId.Stillfaces, RaceId.Twofold, RaceId.Catfolk],
             Of(NameStyle.Exotic));
-        Assert.Equal(["orc", "hearthbloods", "widegaze", "brinefolk", "duskreaders", "bitterbloods"], Of(NameStyle.Dark));
+        Assert.Equal([RaceId.Orc, RaceId.Hearthbloods, RaceId.Widegaze, RaceId.Brinefolk, RaceId.Duskreaders, RaceId.Bitterbloods], Of(NameStyle.Dark));
         // Every human race has the common style.
         Assert.All(races.Where(r => r.Human), r => Assert.Equal(NameStyle.Common, r.NameStyle));
 
         // A race that says nothing has the common style.
-        Assert.Equal(NameStyle.Common, new Race("x", "X", true, Everywhere(1)).NameStyle);
+        Assert.Equal(NameStyle.Common, new Race(A, "X", true, Everywhere(1)).NameStyle);
 
         // Every style has its three models.
         foreach (var style in Enum.GetValues<NameStyle>())
             Assert.NotEmpty(NameGenerator.Default.Generate(style, NameKind.Surname, Rng(0x4b15, (int)style)));
     }
 
-    private static Faction Ruling(FactionType type, string race) =>
+    private static Faction Ruling(FactionType type, RaceId race) =>
         new(Faction.RulingSlot, FactionRole.Ruling, type, FactionForm.Crown, race, null, null, [], null, 1);
 
     [Fact]
@@ -231,9 +231,9 @@ public class RegionNameTests
             var region = new GridCoord(i, -i);
 
             // A house: its surname from the name model of its lead race.
-            var human = rules.Name(region, Ruling(FactionType.Family, "midlanders"), 1500)!;
-            var elven = rules.Name(region, Ruling(FactionType.Family, "elf"), 1500)!;
-            var orcish = rules.Name(region, Ruling(FactionType.Family, "orc"), 1500)!;
+            var human = rules.Name(region, Ruling(FactionType.Family, RaceId.Midlanders), 1500)!;
+            var elven = rules.Name(region, Ruling(FactionType.Family, RaceId.Elf), 1500)!;
+            var orcish = rules.Name(region, Ruling(FactionType.Family, RaceId.Orc), 1500)!;
             Assert.True(human.Human);
             Assert.False(elven.Human);
             Assert.False(orcish.Human);
@@ -250,10 +250,10 @@ public class RegionNameTests
                 ParameterSet.Default,
                 Catalogue.Default with
                 {
-                    Races = Catalogue.Default.Races.Select(r => r.Id == "midlanders" ? r with { NameStyle = NameStyle.Dark } : r).ToArray(),
+                    Races = Catalogue.Default.Races.Select(r => r.Id == RaceId.Midlanders ? r with { NameStyle = NameStyle.Dark } : r).ToArray(),
                 },
                 20261120);
-            var darkHuman = dark.Name(region, Ruling(FactionType.Family, "midlanders"), 1500)!;
+            var darkHuman = dark.Name(region, Ruling(FactionType.Family, RaceId.Midlanders), 1500)!;
             Assert.True(darkHuman.Human);
             Assert.Equal(orcish.RulingHouse, darkHuman.RulingHouse);
 
@@ -263,19 +263,23 @@ public class RegionNameTests
                 RegionNameGenerator.Generate(rng, true, RegionNameSize.Middling, RegionNameRuler.House, human.RulingHouse),
                 human.Name);
 
-            // Any other ruler is no house, and a race that is not in the Catalogue is not human and has the common style.
-            var guilds = rules.Name(region, Ruling(FactionType.Vocation, "nobody"), 4500)!;
+            // Any other ruler is no house, and a race that is not in the list is not human and has the common style.
+            var without = new RegionNameRules(
+                ParameterSet.Default,
+                Catalogue.Default with { Races = Catalogue.Default.Races.Where(r => r.Id is not (RaceId.Midlanders or RaceId.Orc)).ToArray() },
+                20261120);
+            var guilds = without.Name(region, Ruling(FactionType.Vocation, RaceId.Midlanders), 4500)!;
             Assert.Null(guilds.RulingHouse);
             Assert.False(guilds.Human);
-            Assert.Equal(NameStyle.Common, rules.StyleOf("nobody"));
+            Assert.Equal(NameStyle.Common, without.StyleOf(RaceId.Orc));
             Assert.Equal(RegionNameSize.Large, guilds.Size);
         }
 
         // Another seed gives other names.
         var other = new RegionNameRules(ParameterSet.Default, Catalogue.Default, 7);
         Assert.Contains(Enumerable.Range(0, 20), i =>
-            rules.Name(new GridCoord(i, 0), Ruling(FactionType.Race, "orc"), 1500)
-            != other.Name(new GridCoord(i, 0), Ruling(FactionType.Race, "orc"), 1500));
+            rules.Name(new GridCoord(i, 0), Ruling(FactionType.Race, RaceId.Orc), 1500)
+            != other.Name(new GridCoord(i, 0), Ruling(FactionType.Race, RaceId.Orc), 1500));
     }
 
     [Fact]

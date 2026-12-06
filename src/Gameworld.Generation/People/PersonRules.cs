@@ -53,15 +53,15 @@ public sealed class PersonRules
     /// The vocation of the head of a household of a faction that gathers no vocations, by the
     /// type of the faction: those who lead such a faction. Used when the vocation is on.
     /// </summary>
-    private static readonly PerFactionType<string> LeaderVocations =
-        new(Family: VocationIds.Noble, Race: VocationIds.Noble, Vocation: VocationIds.Merchant, Belief: VocationIds.Priest,
-            Magic: VocationIds.Mage, Place: VocationIds.Official);
+    private static readonly PerFactionType<VocationId> LeaderVocations =
+        new(Family: VocationId.Noble, Race: VocationId.Noble, Vocation: VocationId.Merchant, Belief: VocationId.Priest,
+            Magic: VocationId.Mage, Place: VocationId.Official);
 
     private readonly PeopleParameters _parameters;
     private readonly LooksRules _looks;
     private readonly Vocation[] _vocations;
-    private readonly Dictionary<string, Vocation> _byId = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, NameStyle> _styles = new(StringComparer.Ordinal);
+    private readonly Dictionary<VocationId, Vocation> _byId = new();
+    private readonly Dictionary<RaceId, NameStyle> _styles = new();
     private readonly uint _seed;
 
     /// <param name="looks">The rules of the looks: they draw the looks of every person (section 9.7).</param>
@@ -120,13 +120,13 @@ public sealed class PersonRules
         return new RegionPeople(persons);
     }
 
-    private sealed class Draft(HouseholdRole role, Sex sex, int age, string race)
+    private sealed class Draft(HouseholdRole role, Sex sex, int age, RaceId race)
     {
         public HouseholdRole Role { get; } = role;
         public Sex Sex { get; } = sex;
         public int Age { get; } = age;
-        public string Race { get; } = race;
-        public string? Vocation { get; set; }
+        public RaceId Race { get; } = race;
+        public VocationId? Vocation { get; set; }
         public Draft? Spouse { get; set; }
         public Draft? Father { get; set; }
         public Draft? Mother { get; set; }
@@ -225,7 +225,7 @@ public sealed class PersonRules
         }
 
         // The servants.
-        var servantVocation = _byId.ContainsKey(_parameters.ServantVocation) ? _parameters.ServantVocation : null;
+        var servantVocation = _byId.ContainsKey(_parameters.ServantVocation) ? _parameters.ServantVocation : (VocationId?)null;
         foreach (var group in household.Servants)
             for (var i = 0; i < group.Persons; i++)
             {
@@ -267,7 +267,7 @@ public sealed class PersonRules
     /// vocation of the faction: one it gathers, or the one of those who lead a faction of its
     /// type. Any other head holds a vocation whose standing fits the wealth of the household.
     /// </summary>
-    private string? HeadVocation(Household household, Faction? faction, HouseholdPlace place, double u)
+    private VocationId? HeadVocation(Household household, Faction? faction, HouseholdPlace place, double u)
     {
         if (faction != null)
         {
@@ -282,7 +282,7 @@ public sealed class PersonRules
     /// The vocation of a person of the family other than the head: none below the working age,
     /// the vocation of the head by chance, otherwise one that fits the wealth of the household.
     /// </summary>
-    private string? OtherVocation(int age, Draft head, WealthLevel wealth, HouseholdPlace place, double uSame, double uVocation)
+    private VocationId? OtherVocation(int age, Draft head, WealthLevel wealth, HouseholdPlace place, double uSame, double uVocation)
     {
         if (age < _parameters.WorkingAge) return null;
         if (head.Vocation != null && uSame < _parameters.SameVocationChance) return head.Vocation;
@@ -294,7 +294,7 @@ public sealed class PersonRules
     /// none fits, the nearest lower level that has one, then the nearest higher; null when the
     /// place has no vocation at all.
     /// </summary>
-    public string? FittingVocation(WealthLevel wealth, HouseholdPlace place, double u)
+    public VocationId? FittingVocation(WealthLevel wealth, HouseholdPlace place, double u)
     {
         var levels = Enum.GetValues<WealthLevel>();
         var order = levels.Where(l => l <= wealth).OrderByDescending(l => l).Concat(levels.Where(l => l > wealth));

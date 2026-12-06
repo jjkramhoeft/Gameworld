@@ -5,8 +5,7 @@ namespace Gameworld.Generation.Names;
 /// <summary>
 /// The place names of the default races (society-generation.md section 5.3): the first parts
 /// and the place words of each race, built from what docs/city-and-town-names.md says its
-/// names are made of. A race that has no lexicon here, such as one added through a Parameter
-/// Set file, takes the lexicon of its name style.
+/// names are made of. Every race has one: a test holds the list against <see cref="RaceId"/>.
 /// <para>
 /// Adding, removing or reordering a word changes the names of every world; a test holds
 /// reference names. In the lists a space separates the words, and an underscore stands for a
@@ -15,17 +14,21 @@ namespace Gameworld.Generation.Names;
 /// </summary>
 public static class SettlementNameLexicons
 {
-    /// <summary>The lexicon of a race by its id; null for a race without one.</summary>
-    public static SettlementNameLexicon? Of(string race) => ByRace.GetValueOrDefault(race);
+    /// <summary>The lexicon of a race.</summary>
+    public static SettlementNameLexicon Of(RaceId race) =>
+        ByRace.TryGetValue(race, out var lexicon)
+            ? lexicon
+            : throw new InvalidOperationException($"The race {race} has no lexicon of place names: add one to SettlementNameLexicons.");
 
     /// <summary>
-    /// The lexicon of a race without one of its own: the first part is a surname from the
-    /// model of its name style, and the place words are those of the trade tongue.
+    /// The lexicon of no race, by a name style: the first part is a surname from the model of
+    /// the style, and the place words are those of the trade tongue. A Prospect that holds no
+    /// race is named from that of the Common style.
     /// </summary>
     public static SettlementNameLexicon OfStyle(NameStyle style) => ByStyle[style];
 
-    /// <summary>The ids of the races with a lexicon of their own.</summary>
-    public static IReadOnlyCollection<string> Races => ByRace.Keys;
+    /// <summary>The races with a lexicon: all of them.</summary>
+    public static IReadOnlyCollection<RaceId> Races => ByRace.Keys;
 
     private static string[] W(string words) =>
         words.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(w => w.Replace('_', ' ')).ToArray();
@@ -70,11 +73,11 @@ public static class SettlementNameLexicons
             style => style,
             style => One(new NameTongue(1, [], null, style, 1, 0, false, Words(TradeWords))));
 
-    private static readonly Dictionary<string, SettlementNameLexicon> ByRace = new(StringComparer.Ordinal)
+    private static readonly Dictionary<RaceId, SettlementNameLexicon> ByRace = new()
     {
         // ───────────────────────── The human races ─────────────────────────
 
-        ["northmen"] = One(Worn(1,
+        [RaceId.Northmen] = One(Worn(1,
             "Hrafn Skarv Sild Tjar Hval Ulf Varg Kobb Orm Bjarn Storm Frost Ask Eld Brim Ring Kjol Gyll Hjalm Hrim Skjald "
             + "Torv Knarr Ravn Odd Ketil Rogn Kolbrand Jarl Sigurd Tor Grim Stein Hauk Brand Nord Sudr Vestr Austr Hvit "
             + "Svart Raud Lang Bratt Myrk Dimm Is Vinter Rune Skip Toll Elg Bjork Furu Gran Hegg Laks Geit Sol",
@@ -86,7 +89,7 @@ public static class SettlementNameLexicons
             (SiteClass.Shrine, "hov ve kirk"), (SiteClass.Market, "kaupang torg"), (SiteClass.Fort, "borg gard stad heim"),
             (SiteClass.Farm, "by bu stad heim dal tun seter thorp rud"))),
 
-        ["midlanders"] = One(Listed(1,
+        [RaceId.Midlanders] = One(Listed(1,
             "Alder Brenn Thorn Rook Moss Haver Corven Lind Fallow Hart Gilden Grey Ashen Fullers Bel Temple Kings Regen "
             + "High Ostre Abbots Oxen Lan Marden Ravel Marl Weir Crown Pellen Briar Hallow Dun Merrow Aure Plough Wains "
             + "Torre Vintry Westry Nor Aubrey Halbrecht Mill Stane Elm Wheat Barley Bishops Priors Monks Hay Guild Yeo "
@@ -103,7 +106,7 @@ public static class SettlementNameLexicons
             (SiteClass.Fort, "bury caster burg bourg borough Castel_"),
             (SiteClass.Farm, "ton ham wick stede stow worth thorpe cote mark dale vale court ville vaux"))),
 
-        ["saltroadFolk"] = One(Coined(1,
+        [RaceId.SaltroadFolk] = One(Coined(1,
             "Sallah Tefouri Kheru Meddoul Selem Tamanat Melloul Bayyina Hadar Annouz Zaribah Mehret Nakhil Hamada Haddoun "
             + "Bouqal Ilmeddin Azawat Kitaba Midad Aqlam Sefra Ashenti Hikma Najma Warda Rihla Qafila Zaytun Tamra Rimal "
             + "Nujum Safar",
@@ -119,7 +122,7 @@ public static class SettlementNameLexicons
             (SiteClass.Delve, "Maaden_"), (SiteClass.Shrine, "Sidi_ Zawiyat_ Debre_"), (SiteClass.Market, "Souk_ Khan_ Funduq_"),
             (SiteClass.Fort, "Qasr_ Ksar_ Qalat_ Medinat_ Dar_"), (SiteClass.Farm, "Tin_ Dar_ Ain_ Bir_ Bled_ Abu_"))),
 
-        ["sunlanders"] = One(Coined(1,
+        [RaceId.Sunlanders] = One(Coined(1,
             "",
             Syllables(
                 "Ku Ka Ki Ma Mba Mbo Nga Ngo Nta Nka Nya Sa Si So Ta Te Tu Wa Za Zi Ba Be Bo Da Di Do Fa Lu Mu Mwe Chi Kpa "
@@ -132,7 +135,7 @@ public static class SettlementNameLexicons
             (SiteClass.Delve, "wura irin"), (SiteClass.Market, "oja sugu"), (SiteClass.Fort, "koro Ile- Mbanza_ kro"),
             (SiteClass.Farm, "dugu bougou kro la so fo"))),
 
-        ["grassRiders"] = One(Listed(1,
+        [RaceId.GrassRiders] = One(Listed(1,
             "Khar Kara Tsagaan Ulaan Khokh Kok Shar Altan Bayan Nogoon Bor Khuren Chono Burged Morin Khulan Arslan Gurvan "
             + "Dorvon Mingghan Tumen Baga Ikh Erdene Temur Sukh Monkh Khadan Elsen Davaan Sengur Toosgo Jalgan Uurga Zuun "
             + "Baruun Khoit Urd Naran Saran Tenger Salkhin Tsast Mogoi Buga Tarvagan Shonkhor Khatan Noyon Baatar Yeson "
@@ -145,7 +148,7 @@ public static class SettlementNameLexicons
             (SiteClass.Market, "_Zakh _Ortoo"), (SiteClass.Fort, "_Balgas _Khot _Ordu _Khuree"),
             (SiteClass.Farm, "_Ordu _Ger _Khoton _Ail _Khoshuu _Khural"))),
 
-        ["rainkeepers"] = One(new NameTongue(1,
+        [RaceId.Rainkeepers] = One(new NameTongue(1,
             W("Jala Megha Varsha Padma Hema Sindhu Deva Ratna Indra Aranya Kalyana Siddha Mallika Tunga Kanaka Matsya Ilan "
               + "Sapta Agastya Mayura Bhadra Surya Chandra Nanda Usha Gandha Vaidya Amrita Karpura Vasanta Vijaya Ambu Neera "
               + "Sravana Shunya Mukti Yuga Gaja Mani Mukta Chandana Kesara Champa Ketaki Kumuda Nila Shveta Maha Nava Purva "
@@ -160,7 +163,7 @@ public static class SettlementNameLexicons
                 (SiteClass.Shrine, "koil alayam matha"), (SiteClass.Market, "pete sandai hatta"),
                 (SiteClass.Fort, "pura puri kota garh kottai nagara"), (SiteClass.Farm, "palli grama vadi patti halli gaon kheda wada kuppam cheri")))),
 
-        ["canalFolk"] = One(Coined(1,
+        [RaceId.CanalFolk] = One(Coined(1,
             "",
             Syllables(
                 "Shui He Jin Tian Liang Wen Sang Ming Duan Yuan Zhi Feng Ying Lian Qian Shou Yan Bi Zhao Jiu Long Ci Tong "
@@ -179,7 +182,7 @@ public static class SettlementNameLexicons
 
         // ───────────────────────── The classic races ─────────────────────────
 
-        ["elf"] = One(Coined(1,
+        [RaceId.Elf] = One(Coined(1,
             "",
             Syllables(
                 "Ael Vael Orin Sor Quen Lir Eth Ith Mir Ys Thal Sil Cael Fael Nal Es Tael Cir Sen Val Sal El Cal Liath Ais Mel "
@@ -192,7 +195,7 @@ public static class SettlementNameLexicons
             (SiteClass.Wood, "eth ith ethel"), (SiteClass.Shrine, "senn"), (SiteClass.Fort, "ys andor ethys inor oran aril"),
             (SiteClass.Farm, "quen vael orin quessa wen iel enne elle ossa wyn nith reth"))),
 
-        ["dwarf"] = Many(
+        [RaceId.Dwarf] = Many(
             // The hold's own name, in the dwarven tongue.
             Coined(5,
                 "",
@@ -213,7 +216,7 @@ public static class SettlementNameLexicons
                 (SiteClass.Mere, "cistern well"), (SiteClass.Bridge, "_Span"), (SiteClass.Market, "_Scales _Gate"),
                 (SiteClass.Fort, "_Gate hold hall _Hold _Deep vault"), (SiteClass.Farm, "hall holt deep mouth plate march _Gate"))),
 
-        ["halfling"] = One(Listed(1,
+        [RaceId.Halfling] = One(Listed(1,
             "Apple Cider Butter Honey Pippin Goose Hedge Plum Kettle Barge Crumple Pudding Turnip Pickle Elder Ham Quince "
             + "Bramble Mallow Hives Sloe Curdle Wicker Dumpling Russet Snug Hop Tansy Orchard Clover Pig Ginger Pantry "
             + "Muddle Fat Oat Cobble Larder Bacon Custard Bun Scone Jam Parsnip Radish Cress Bilberry Damson Medlar "
@@ -225,7 +228,7 @@ public static class SettlementNameLexicons
             (SiteClass.Market, "_Moot _Fair market"), (SiteClass.Fort, "bury _Moot _Hundred ton stead"),
             (SiteClass.Farm, "cote bottom wick by sett hollow side _Green _End burrow croft combe dale down bank"))),
 
-        ["gnome"] = One(Listed(1,
+        [RaceId.Gnome] = One(Listed(1,
             "Cog Coggle Lens Gear Tick Sprocket Quill Fobble Ratchet Penny Gimbal Tumbler Facet Gnarl Bevel Crankle Plumb "
             + "Riddle Wimble Quibble Spindle Brass Tinder Fennick Pinion Graft Milli Burrin Twistle Caliper Nibben Puzzle "
             + "Tickle Widget Tock Clinker Hallmark Key Dapple Snicker Bobbin Loupe Flange Gasket Dial Chime Bezel Fidget "
@@ -237,7 +240,7 @@ public static class SettlementNameLexicons
             (SiteClass.Fort, "bury hall holme gate _Warren _Cross"),
             (SiteClass.Farm, "warren burrow _Hollow wick worth dell root crook whistle bottle berry"))),
 
-        ["orc"] = Many(
+        [RaceId.Orc] = Many(
             // Orcish: short and guttural.
             Coined(5,
                 "",
@@ -266,7 +269,7 @@ public static class SettlementNameLexicons
 
         // ───────────────────────── The new races ─────────────────────────
 
-        ["hoarkin"] = Many(
+        [RaceId.Hoarkin] = Many(
             // Their own tongue: long and slow.
             Coined(6,
                 "",
@@ -287,7 +290,7 @@ public static class SettlementNameLexicons
                 (SiteClass.Fort, "_Moot table _Floe hold"),
                 (SiteClass.Farm, "drift snow wait wake pit heart table _Lying _Breath sleep beats"))),
 
-        ["hearthbloods"] = One(Listed(1,
+        [RaceId.Hearthbloods] = One(Listed(1,
             "Ember Warm Broth Kindle Forty Yak Steam Sweat Feast Coal Heat Oven Meal Fever Banked Simmer Hearth Snowmelt "
             + "Cinder Ration Sulphur Smoulder Plenty Kiln Flush Tallow Stoker Scald Boil Flame Furnace Stew Suet Blister "
             + "Toast Scorch Singe Sear Roast Fuel Char Soup Grill Brazier Griddle Poker",
@@ -296,7 +299,7 @@ public static class SettlementNameLexicons
             (SiteClass.Fort, "hall _Hall hold gate"),
             (SiteClass.Farm, "hall fold warm hollow rock stone wall cradle back breath fed"))),
 
-        ["widegaze"] = One(Listed(1,
+        [RaceId.Widegaze] = One(Listed(1,
             "Farsight All Mirror Brownwall Wide Horizon Smoke Stripe Open Kestrel Seen Edge Beacon Signal Rider Wind Bare "
             + "Glance Witness Herd Sight Glint Four Earth Hawk Tall Sentry Sky Lark Plover Haze Shimmer Mile League Flag "
             + "Lookout Vantage Clear Flat Level Distant Yonder Far Long Low Skyline Prairie",
@@ -304,7 +307,7 @@ public static class SettlementNameLexicons
             (SiteClass.Fort, "_Mound seat _Beacon _Watch watch"),
             (SiteClass.Farm, "_Rise _Knoll _Barrow mound barrow knoll rise mark range look line speck"))),
 
-        ["amberbloods"] = One(Listed(1,
+        [RaceId.Amberbloods] = One(Listed(1,
             "Resin Burl Amber Root Sap Pitch Larch Golden Bark Spruce Tear Birch Wound Pine Gum Knot Drip Freckle Wander Fir "
             + "Cedar Yew Tamarack Juniper Needle Cone Ooze Bead Honeydew Lichen Tap Bleed Varnish Rosin Copal Balsam "
             + "Myrrh Tannin Alburn Whorl Bough Sliver Catkin Pollen Timber Cambium",
@@ -312,7 +315,7 @@ public static class SettlementNameLexicons
             (SiteClass.Wood, "grove stand _Stand wood bole _Grove glade"), (SiteClass.Fort, "keep hold moot _Council fast"),
             (SiteClass.Farm, "holm well stand bole hollow seep root ward _Hollow _Ring face"))),
 
-        ["brinefolk"] = One(Listed(1,
+        [RaceId.Brinefolk] = One(Listed(1,
             "Dry Salt Bitter Ebb Seabed Shell Pink Brine Soda Wait Fin Crust Sweet Weep Stamp Shallow Dried Gypsum Bay Gone "
             + "Ninety Brack Fossil True Halite Alkali Natron Borax Selenite Chalk Lime Bleach Crystal Caked Parch Glare "
             + "Thirst White Briny Powder Flake Saline Bittern Rust Ashy Silt",
@@ -321,7 +324,7 @@ public static class SettlementNameLexicons
             (SiteClass.Market, "weight purse square"), (SiteClass.Fort, "_Keep harbour holm _Barrows gallery square"),
             (SiteClass.Farm, "harbour shore mark reef strand flat stone rim shelf wait lip"))),
 
-        ["duskreaders"] = One(Listed(1,
+        [RaceId.Duskreaders] = One(Listed(1,
             "Dusk Cool Canyon Midnight Shadow Kind Silent Blackeye Cellar Fading Veil Gloved Dim Hare Dark Quiet Dew After "
             + "Owl Lid Blind Vow Redrock Mute Gloam Twilight Umber Ochre Sand Bat Even Vesper Shade Nightjar Cricket Gecko "
             + "Agave Mesa Arroyo Sundown Slate Thick Heat Starlit Wane Lull Murmur",
@@ -330,7 +333,7 @@ public static class SettlementNameLexicons
             (SiteClass.Fort, "vault gate _Market wall _Wall hold"),
             (SiteClass.Farm, "wall seep stone script cut well sleep tale hour fall writ sill"))),
 
-        ["noonfolk"] = One(Listed(1,
+        [RaceId.Noonfolk] = One(Listed(1,
             "Noon Sun Bright Leaf Dawn Vigil Free Gruel Light Green Morning River Kola Water Midday Gold Cloud Smooth Guard "
             + "East Day Zenith Solar Radiant Yellow Blaze Meridian Summer Ray Halo Petal Frond Long First Grain "
             + "Seed Sprout Broad Full Mild Glad Honest Bud Sunlit Daybreak Stem",
@@ -338,7 +341,7 @@ public static class SettlementNameLexicons
             (SiteClass.Field, "field grass yard fold"), (SiteClass.Fort, "tower moot pact yard _Court"),
             (SiteClass.Farm, "yard fed well vein wake barn roof bowl feast stand fold sip face hand stone walk"))),
 
-        ["boughwalkers"] = One(Listed(1,
+        [RaceId.Boughwalkers] = One(Listed(1,
             "Vine Rope Fruit Dye Swing Mother Tree Liana Ripe Floor Hanging Mist Nectar Grip Nest Thousand Shoot Egg Woven "
             + "Top Rigger Fig Branch Feather Upper Bloom Sapling Rain Orchid Parrot Gibbon Canopy Creeper Tendril Mango "
             + "Papaya Palm Bamboo Rattan Monkey Hornbill Sloth Bromeliad Strangler Kapok Banyan Treetop Highest",
@@ -347,7 +350,7 @@ public static class SettlementNameLexicons
             (SiteClass.Fort, "market hall bridge _Span hold"),
             (SiteClass.Farm, "fork hang reach sway roof weave swing house hold fall light way tree"))),
 
-        ["shoalfolk"] = One(Listed(1,
+        [RaceId.Shoalfolk] = One(Listed(1,
             "Stilt Pearl Tide Plank Reef Oyster Drift Shoal Sponge Wreck Channel Hull Coral Float Post Pilot Swirl Raft "
             + "Slack Sunk Fog Glass Cowrie Nacre Crab Lagoon Wrack Neap Kelp Conch Whelk Limpet Barnacle Urchin Gull Tern "
             + "Heron Net Oar Buoy Anchor Mussel Eel Skiff Sandbar Breaker Spume Low",
@@ -356,7 +359,7 @@ public static class SettlementNameLexicons
             (SiteClass.Market, "moot row"), (SiteClass.Fort, "gate hold moot town fleet"),
             (SiteClass.Farm, "holm walk row bed stead town house post hold fast skin"))),
 
-        ["swiftborn"] = One(Listed(1,
+        [RaceId.Swiftborn] = One(Listed(1,
             "Quick Thirty Month Olive Swift Seven Arch Season Jig Heart Harvest Now Haste Torch Wild Class Song Race Fleet "
             + "Brisk Dash Spark Whirl Stride Flick Blink Dart Leap Rush Skip Flit Snap Trice Minute Hour Week Morrow Relay "
             + "Hand Hurry Sprint Bolt Zest Nimble Sudden Fortnight Instant",
@@ -365,7 +368,7 @@ public static class SettlementNameLexicons
             (SiteClass.Fort, "tower gate hold crown hill"),
             (SiteClass.Farm, "vine year feast leap run step shift dial row mark pass rush pick spent"))),
 
-        ["flinchless"] = One(Listed(1,
+        [RaceId.Flinchless] = One(Listed(1,
             "Look Marshal's Oath Round Luke Splint Line Count Mitten Paired Surgeon's Foot Cohort Steady Drill Test Rule "
             + "Stitch Captain's Mend Scalp Eagle Gauze Shield March Mourn Linen Empty Numb Double Pair Lancet Suture "
             + "Bandage Poultice Splice Rank File Muster Roll Sergeant's Tourniquet Probe Clamp Cautery Square Sworn "
@@ -374,7 +377,7 @@ public static class SettlementNameLexicons
             (SiteClass.Field, "field _Field yard"), (SiteClass.Fort, "hold wall yard _Post hall _Legion"),
             (SiteClass.Farm, "check log kept camp corner well stead fold watch break count warm mark"))),
 
-        ["lanternkin"] = One(Listed(1,
+        [RaceId.Lanternkin] = One(Listed(1,
             "Glow Vial Bell Fox Candle Glimmer Lumen Pale Wax Worm Lantern Never Lamp Cap Ghost Wan Spore Phial Wisp Gleam "
             + "Taper Moth Firefly Mycel Gill Opal Lustre Sheen Twinkle Beam Flare Mirk Murk Tinsel Puffball Morel "
             + "Bracket Hypha Dimmer Shine Lambent Gloss Flicker Glitter Dazzle Nimbus",
@@ -382,7 +385,7 @@ public static class SettlementNameLexicons
             (SiteClass.Market, "glass rack vials quarter _Court"), (SiteClass.Fort, "hall keep gate quarter _Court"),
             (SiteClass.Farm, "cap light glow vein water moss floor shine fire thread room _Hollow"))),
 
-        ["stillfaces"] = One(Listed(1,
+        [RaceId.Stillfaces] = One(Listed(1,
             "Still Musk Scent Fern Close Truffle Hound Wet Face Plain Clove Calm Hold South Perfume Under Mint Thyme Nettle "
             + "Beech Sage Rosemary Lavender Loam Peat Damp Wood Petrichor Bracken Heather Marjoram Fennel Anise Camphor "
             + "Incense Odour Whiff Spice Balm Tang Savour Fume Aroma Spoor Trail",
@@ -391,7 +394,7 @@ public static class SettlementNameLexicons
             (SiteClass.Field, "bank _and_Clover"), (SiteClass.Fort, "hall _Village _Posts _Place"),
             (SiteClass.Farm, "hollow smell post breath house ground mould scent note bank fog _Hollow _Village _Lodge"))),
 
-        ["twofold"] = Many(
+        [RaceId.Twofold] = Many(
             // Their own tongue: every name reads the same both ways.
             Coined(6,
                 "",
@@ -410,7 +413,7 @@ public static class SettlementNameLexicons
                 (SiteClass.Fort, "house hall _Hall shrine _Door"),
                 (SiteClass.Farm, "house field road faces ways hearth mothers going turn dawn fig"))),
 
-        ["bitterbloods"] = One(Listed(1,
+        [RaceId.Bitterbloods] = One(Listed(1,
             "Glove Venom Frog Toadstool Snake Mixing Seasoned Nightshade Mottle Speckle Cure Leech Sting Clean "
             + "Puffer Arrow Gall Taster Wormwood Hemlock Blend Sour Dead Rash Stun Rue Spit Swamp Hard Viper Newt Adder "
             + "Wasp Hornet Wolfsbane Henbane Mandrake Oleander Tincture Draught Philtre Antidote Dose Bile Canker Quinine",
@@ -418,7 +421,7 @@ public static class SettlementNameLexicons
             (SiteClass.Wood, "wood _Rise"), (SiteClass.Fort, "hold garden _Mound post"),
             (SiteClass.Farm, "fen well pen garden pool drop mire bank cup post hollow gut stilts _Stilts"))),
 
-        ["catfolk"] = One(Listed(1,
+        [RaceId.Catfolk] = One(Listed(1,
             "Mouse Granary Huntress Portion Roof Tail Pounce Whisker Tawny Nap Prowl Fish Slit Rat Sash Ledge Paw Stores "
             + "Lion Fowl Soft Squeak Ear Ambush Bread Cat Streak Litter Plains Purr Velvet Tabby Stalk Crouch Pad Mew Hiss "
             + "Yowl Scruff Whisk Pelt Tuft Lynx Serval Caracal Ocelot Civet Amble",

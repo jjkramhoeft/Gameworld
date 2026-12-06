@@ -48,7 +48,7 @@ places (a salt flat, a fjord coast, a river plain) and ages, never one location.
 region can hold a hall, a hold or a court of a race.
 
 **Ids.** The ids are those of the Catalogue. The five classic races and the Catfolk
-keep the ids of the earlier default list. `halfling` stands for the Hobbits that were
+keep the ids of the earlier default list. `Halfling` stands for the Hobbits that were
 asked for: "Hobbit" is a protected name of the Tolkien estate, so the race is called
 Halfling, and its lore is written fresh.
 
@@ -72,34 +72,34 @@ The histories share four ages, so that they fit together.
 
 | # | Race | Id | Group | Basis or origin | Home biomes |
 |---|---|---|---|---|---|
-| 1 | Northmen | `northmen` | Human | Scandinavian | Boreal forest, Temperate mixed forest |
-| 2 | Midlanders | `midlanders` | Human | European | Temperate grassland, Temperate broadleaf forest |
-| 3 | Saltroad folk | `saltroadFolk` | Human | African (brown) | Hot desert, Thorn scrub |
-| 4 | Sunlanders | `sunlanders` | Human | African (black) | Savanna, Tropical dry forest |
-| 5 | Grass riders | `grassRiders` | Human | Mongol | Cold steppe, Temperate grassland |
-| 6 | Rainkeepers | `rainkeepers` | Human | Indian | Tropical dry forest |
-| 7 | Canal folk | `canalFolk` | Human | Imperial Chinese | Temperate broadleaf forest, Temperate rain forest |
-| 8 | Elves | `elf` | Classic | First people | Temperate forests |
-| 9 | Dwarves | `dwarf` | Classic | First people | High land of the cold and temperate belts |
-| 10 | Halflings | `halfling` | Classic | Divergent evolution | Temperate grassland, Woodland & shrubland |
-| 11 | Gnomes | `gnome` | Classic | Divergent evolution | Temperate broadleaf forest |
-| 12 | Orcs | `orc` | Classic | Divergent evolution | Cold steppe |
-| 13 | Hoarkin | `hoarkin` | New | Divergent evolution | Ice & snow |
-| 14 | Hearthbloods | `hearthbloods` | New | Magical shaping | Tundra |
-| 15 | Widegaze | `widegaze` | New | Divergent evolution | Cold steppe, Temperate grassland |
-| 16 | Amberbloods | `amberbloods` | New | Magical shaping | Boreal forest, Temperate mixed forest |
-| 17 | Brinefolk | `brinefolk` | New | Convergent evolution | Cold desert |
-| 18 | Duskreaders | `duskreaders` | New | Divergent evolution | Hot desert |
-| 19 | Noonfolk | `noonfolk` | New | Artificial creation | Savanna, Thorn scrub |
-| 20 | Boughwalkers | `boughwalkers` | New | Divergent evolution | Tropical rain forest |
-| 21 | Shoalfolk | `shoalfolk` | New | Divergent evolution | Mangrove |
-| 22 | Swiftborn | `swiftborn` | New | Artificial creation | Woodland & shrubland |
-| 23 | Flinchless | `flinchless` | New | Artificial creation | Temperate grassland and farmland |
-| 24 | Lanternkin | `lanternkin` | New | Magical shaping | Wet forests, and towns everywhere |
-| 25 | Stillfaces | `stillfaces` | New | Convergent evolution | Temperate mixed forest |
-| 26 | Twofold | `twofold` | New | Divine shaping | Tropical dry forest |
-| 27 | Bitterbloods | `bitterbloods` | New | Artificial creation | Tropical rain forest, Mangrove |
-| 28 | Catfolk | `catfolk` | New | Divine shaping | Savanna |
+| 1 | Northmen | `Northmen` | Human | Scandinavian | Boreal forest, Temperate mixed forest |
+| 2 | Midlanders | `Midlanders` | Human | European | Temperate grassland, Temperate broadleaf forest |
+| 3 | Saltroad folk | `SaltroadFolk` | Human | African (brown) | Hot desert, Thorn scrub |
+| 4 | Sunlanders | `Sunlanders` | Human | African (black) | Savanna, Tropical dry forest |
+| 5 | Grass riders | `GrassRiders` | Human | Mongol | Cold steppe, Temperate grassland |
+| 6 | Rainkeepers | `Rainkeepers` | Human | Indian | Tropical dry forest |
+| 7 | Canal folk | `CanalFolk` | Human | Imperial Chinese | Temperate broadleaf forest, Temperate rain forest |
+| 8 | Elves | `Elf` | Classic | First people | Temperate forests |
+| 9 | Dwarves | `Dwarf` | Classic | First people | High land of the cold and temperate belts |
+| 10 | Halflings | `Halfling` | Classic | Divergent evolution | Temperate grassland, Woodland & shrubland |
+| 11 | Gnomes | `Gnome` | Classic | Divergent evolution | Temperate broadleaf forest |
+| 12 | Orcs | `Orc` | Classic | Divergent evolution | Cold steppe |
+| 13 | Hoarkin | `Hoarkin` | New | Divergent evolution | Ice & snow |
+| 14 | Hearthbloods | `Hearthbloods` | New | Magical shaping | Tundra |
+| 15 | Widegaze | `Widegaze` | New | Divergent evolution | Cold steppe, Temperate grassland |
+| 16 | Amberbloods | `Amberbloods` | New | Magical shaping | Boreal forest, Temperate mixed forest |
+| 17 | Brinefolk | `Brinefolk` | New | Convergent evolution | Cold desert |
+| 18 | Duskreaders | `Duskreaders` | New | Divergent evolution | Hot desert |
+| 19 | Noonfolk | `Noonfolk` | New | Artificial creation | Savanna, Thorn scrub |
+| 20 | Boughwalkers | `Boughwalkers` | New | Divergent evolution | Tropical rain forest |
+| 21 | Shoalfolk | `Shoalfolk` | New | Divergent evolution | Mangrove |
+| 22 | Swiftborn | `Swiftborn` | New | Artificial creation | Woodland & shrubland |
+| 23 | Flinchless | `Flinchless` | New | Artificial creation | Temperate grassland and farmland |
+| 24 | Lanternkin | `Lanternkin` | New | Magical shaping | Wet forests, and towns everywhere |
+| 25 | Stillfaces | `Stillfaces` | New | Convergent evolution | Temperate mixed forest |
+| 26 | Twofold | `Twofold` | New | Divine shaping | Tropical dry forest |
+| 27 | Bitterbloods | `Bitterbloods` | New | Artificial creation | Tropical rain forest, Mangrove |
+| 28 | Catfolk | `Catfolk` | New | Divine shaping | Savanna |
 
 ---
 
@@ -110,7 +110,7 @@ else: any two can have children, and a child raised by another people grows up a
 them. Each is built on a real historical people, but none is that people. Every
 description gives a range of looks, not a type.
 
-## 1. Northmen (`northmen`)
+## 1. Northmen (`Northmen`)
 
 > Farmers of the cold forest coast who took to the sea when the summers failed, and never quite came home.
 
@@ -176,7 +176,7 @@ whaler, trapper, tar burner, smith, rune carver, poet, law-speaker, sworn guard 
 fellowship that owns a hull in shares. A king's household troop. A trading town under
 its own law. A sworn guard in the pay of a foreign court.
 
-## 2. Midlanders (`midlanders`)
+## 2. Midlanders (`Midlanders`)
 
 > Plough farmers, knights and townsmen living in the shell of an Old Realm, each kingdom sure that it is the heir.
 
@@ -244,7 +244,7 @@ fuller, smith, merchant, clerk, priest, monk, knight, man-at-arms, bailiff, mine
 of towns. A craft guild. A monastery or a monastic order. An order of knights under a
 vow. A school of masters and students. A village commune that holds its own charter.
 
-## 3. Saltroad folk (`saltroadFolk`)
+## 3. Saltroad folk (`SaltroadFolk`)
 
 > The brown-skinned people of desert, oasis and dry highland, who carry salt one way and gold the other and kept the books when everyone else burned theirs.
 
@@ -313,7 +313,7 @@ mason, incense gatherer, coffee grower, veiled raider.
 city of scholars ruled by its judges. A river kingdom. A highland priest-king and his
 rock temples. A merchant house with partners in a dozen towns.
 
-## 4. Sunlanders (`sunlanders`)
+## 4. Sunlanders (`Sunlanders`)
 
 > The black-skinned people of the long grass and the deep forest, first to smelt iron, rich in gold, cattle and remembered words.
 
@@ -384,7 +384,7 @@ cavalryman, river trader, diviner, title-holder.
 cattle clan. An age-regiment. A caste of smiths. A brotherhood of hunters. A masked
 society that keeps the law. The court of a queen mother.
 
-## 5. Grass riders (`grassRiders`)
+## 5. Grass riders (`GrassRiders`)
 
 > Herders of the open steppe who live in the saddle, obey one law, and every few generations ride out together under a single khan.
 
@@ -457,7 +457,7 @@ conquered farmers.
 great assembly. The post relay. An overlordship that takes tribute from farming
 kingdoms. A band of landless riders for hire.
 
-## 6. Rainkeepers (`rainkeepers`)
+## 6. Rainkeepers (`Rainkeepers`)
 
 > Farmers of the monsoon lands who catch a season's rain in ten thousand reservoirs and are born into the work they will do.
 
@@ -527,7 +527,7 @@ jeweller, steel maker, sea merchant, dancer, ascetic.
 own ships and guards. An occupational community under its elders. An order of ascetics.
 An elephant corps. A village council of five.
 
-## 7. Canal folk (`canalFolk`)
+## 7. Canal folk (`CanalFolk`)
 
 > The people of the dike, the paddy and the written examination, who serve an empire that has fallen many times and has never agreed that it ended.
 
@@ -610,7 +610,7 @@ change hands.
 The five races every reader of fantasy expects. They keep the ids and the biome weights
 of the earlier default list. The lore is written for this world.
 
-## 8. Elves (`elf`)
+## 8. Elves (`Elf`)
 
 > The long-lived gardeners of the old forest, who remember the Dawn at second hand and are losing a very slow war.
 
@@ -685,7 +685,7 @@ herbalist, healer, harper, weaver, vintner, lore keeper, envoy, tutor at a human
 older than its neighbours' kingdoms. The rangers who hold the forest edge. An Open house
 that trades and teaches. A Closed house that admits no one. An embassy in a human city.
 
-## 9. Dwarves (`dwarf`)
+## 9. Dwarves (`Dwarf`)
 
 > Miners and smiths of the high rock, who keep every contract and every grudge in writing, and seven years of grain behind the gate.
 
@@ -753,7 +753,7 @@ hire.
 market and its wardens. A company of soldiers for hire. A venture sent to open a new
 mine. The keepers of the book of grudges.
 
-## 10. Halflings (`halfling`)
+## 10. Halflings (`Halfling`)
 
 > The small folk of garden, orchard and river barge, who came through the famine with full cellars and shared them.
 
@@ -826,7 +826,7 @@ the watch, keeper of genealogies.
 family with a hall and a hundred cousins. A barge family. A chain of inns along one
 road. A village watch. A yearly fair.
 
-## 11. Gnomes (`gnome`)
+## 11. Gnomes (`Gnome`)
 
 > Small makers of small exact things, who built the instruments of the sorcerer-kings and have refused a single master ever since.
 
@@ -899,7 +899,7 @@ map engraver, riddling tutor.
 town of the big folk. The college that registers makers' marks. A seed vault and its
 keepers. A family of travelling tinkers.
 
-## 12. Orcs (`orc`)
+## 12. Orcs (`Orc`)
 
 > A hard people of the poor land, soldiers of the fallen Realms, who can eat anything and so outlast everyone.
 
@@ -989,7 +989,7 @@ with light make-up, and a Catfolk with ears, a tail and a pair of lenses added.
 | Convergent evolution | Brinefolk, Stillfaces |
 | Artificial creation | Noonfolk, Swiftborn, Flinchless, Bitterbloods |
 
-## 13. Hoarkin (`hoarkin`)
+## 13. Hoarkin (`Hoarkin`)
 
 > The cold-bodied people of the sea ice, who gave up their own warmth and sleep through the dark half of the year.
 
@@ -1062,7 +1062,7 @@ courier, keeper of an ice cellar in a southern town.
 bright months. The summer moot on the shore. A brotherhood of ice pilots. A cold table
 partnership with a port. A stranded glacier band.
 
-## 14. Hearthbloods (`hearthbloods`)
+## 14. Hearthbloods (`Hearthbloods`)
 
 > A people of the high cold who took the fire inside them, and must now feed it twice a day or die.
 
@@ -1133,7 +1133,7 @@ hungry year.
 kingdom. A league of halls that share granaries. A company of forge hands in a dwarven
 hold. A raiding band of a famine winter.
 
-## 15. Widegaze (`widegaze`)
+## 15. Widegaze (`Widegaze`)
 
 > Bar-eyed watchers of the open plain, who see nearly the whole horizon at once and sell what they see to every side.
 
@@ -1206,7 +1206,7 @@ road warden.
 it. A herding kindred. A sworn company of sentries. A guild of witnesses. A circle of
 star watchers.
 
-## 16. Amberbloods (`amberbloods`)
+## 16. Amberbloods (`Amberbloods`)
 
 > Forest wardens with resin in their veins, who cannot bleed to death and who end their lives standing as trees.
 
@@ -1278,7 +1278,7 @@ wound healer, bowyer, archer, woodcarver, beekeeper, fire-watcher, tracker, herb
 timber court that sells felling rights. A band of the Unrooted. A hidden refuge
 founded by those who fled the tappers.
 
-## 17. Brinefolk (`brinefolk`)
+## 17. Brinefolk (`Brinefolk`)
 
 > Children of a sea that dried up, who weep salt, drink brine and hold the salt flats in trust until the water comes back.
 
@@ -1352,7 +1352,7 @@ across several regions. A brotherhood of miners. A company of carriers. A tax fa
 that collects a king's salt duty. The Keepers of the Bed, who tend the dead and wait
 for the sea.
 
-## 18. Duskreaders (`duskreaders`)
+## 18. Duskreaders (`Duskreaders`)
 
 > A night people of the hot desert, black-eyed, who see warmth as others see light and have sworn to keep quiet about it.
 
@@ -1426,7 +1426,7 @@ goat herd, trader of the midnight market.
 Day-and-Night Pact with a Noonfolk settlement. A house of examiners for hire. A guild
 of kiln readers. The Discreet.
 
-## 19. Noonfolk (`noonfolk`)
+## 19. Noonfolk (`Noonfolk`)
 
 > A people made to live on sunlight so that a king need not feed them, who fall asleep at sunset and have never seen the stars.
 
@@ -1504,7 +1504,7 @@ of the noon council. Never sailor, miner or sentry.
 whole region. A night guard company and the village that hires it. The keepers of the
 sealed granary. Those who have kept the Vigil. An estate where Noonfolk are still held.
 
-## 20. Boughwalkers (`boughwalkers`)
+## 20. Boughwalkers (`Boughwalkers`)
 
 > Long-armed people of the forest canopy, who see a colour nobody else can and write in it.
 
@@ -1578,7 +1578,7 @@ taster, rigger, topman, steeplejack, bridge builder, runner of the high roads.
 secret patterns. A root market, held jointly with a ground people. A company of
 riggers that serves the ships of one port. The wardens of a high road.
 
-## 21. Shoalfolk (`shoalfolk`)
+## 21. Shoalfolk (`Shoalfolk`)
 
 > Divers of the tidal shallows, who live on stilts and boats beyond the reach of any land law.
 
@@ -1650,7 +1650,7 @@ ferryman, smuggler, reef warden.
 that holds a reef. The pilots' guild of a harbour. A salvage company. A ring of
 smugglers. A pearl cooperative that sells to one merchant house.
 
-## 22. Swiftborn (`swiftborn`)
+## 22. Swiftborn (`Swiftborn`)
 
 > A people made to fill an empty land in one generation, who are grown at seven and old at thirty and spend every day accordingly.
 
@@ -1727,7 +1727,7 @@ chronicler, magistrate for a season.
 company of players. A relay of runners. A free company of soldiers. A year-class. A
 trust held for a town by an Elf or a Gnome.
 
-## 23. Flinchless (`flinchless`)
+## 23. Flinchless (`Flinchless`)
 
 > The descendants of a legion bred to feel no pain, who survive by examining each other at dawn and dusk and have become the world's surgeons.
 
@@ -1805,7 +1805,7 @@ secrets.
 The Oathkept in the service of a crown. The Released. A surgeons' hall in a town of
 another race. A fellowship of the made races.
 
-## 24. Lanternkin (`lanternkin`)
+## 24. Lanternkin (`Lanternkin`)
 
 > Pale people with light in their veins, whose shed blood glows for as long as they live, and who became the notaries, bankers and envoys of the world on the strength of it.
 
@@ -1882,7 +1882,7 @@ keeper of the lamp hall, clerk, bookkeeper, assayer, vial blower, fungus gardene
 covers the ships of one port. An envoy service. A home village in the forest. A
 secret society that frees Lanternkin who are held as living lamps.
 
-## 25. Stillfaces (`stillfaces`)
+## 25. Stillfaces (`Stillfaces`)
 
 > A forest people with faces that never move, who say everything by scent and think humans lie with the face and tell the truth with the skin.
 
@@ -1958,7 +1958,7 @@ customs searcher, grader of wine, tea and spice, beekeeper, swineherd.
 sells to the towns. A circle of diagnosticians. A customs service under contract to a
 kingdom. The Learned Faces.
 
-## 26. Twofold (`twofold`)
+## 26. Twofold (`Twofold`)
 
 > A people who each live the first half of adult life as a man and the second as a woman, and who have built their houses, their law and their god on it.
 
@@ -2032,7 +2032,7 @@ wealth.
 houses. The court of the Turning. A temple of the Pair. A council of the Staying. A
 war band under one of the long Going.
 
-## 27. Bitterbloods (`bitterbloods`)
+## 27. Bitterbloods (`Bitterbloods`)
 
 > Bred as the poison tasters of a court that ruled by poison, they became poisonous themselves, fled to the swamps, and now sell the cure.
 
@@ -2109,7 +2109,7 @@ villages disown.
 ports. The office of a court taster. The Clean Hands. A hidden school of poisoners.
 The Seasoned.
 
-## 28. Catfolk (`catfolk`)
+## 28. Catfolk (`Catfolk`)
 
 > A people with the ears and the tail of a cat and the body of a hunter, who cannot eat grain and so are trusted to guard it.
 
@@ -2229,34 +2229,34 @@ The Volcano has no column: the Dwarves have the weight 3 there and every other r
 
 | # | Id | Common | Ice | Tun | CSt | Bor | CDs | TGr | WSh | TMx | TBl | TRn | HDs | Thn | Sav | TDf | TRf | Mgv |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | `northmen` | 3 | 1 | 2 | 1 | 3 | 0 | 1 | 0 | 3 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 2 | `midlanders` | 5 | 0 | 0 | 1 | 1 | 0 | 3 | 2 | 2 | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 3 | `saltroadFolk` | 3 | 0 | 0 | 0 | 0 | 2 | 1 | 2 | 0 | 0 | 0 | 3 | 3 | 2 | 1 | 0 | 0 |
-| 4 | `sunlanders` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 2 | 3 | 3 | 2 | 1 |
-| 5 | `grassRiders` | 3 | 0 | 1 | 3 | 1 | 2 | 3 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| 6 | `rainkeepers` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 2 | 3 | 2 | 2 |
-| 7 | `canalFolk` | 5 | 0 | 0 | 1 | 0 | 0 | 2 | 1 | 2 | 3 | 3 | 0 | 0 | 0 | 2 | 1 | 1 |
-| 8 | `elf` | 2 | 0 | 0 | 0 | 2 | 0 | 1 | 1 | 3 | 3 | 3 | 0 | 0 | 0 | 1 | 2 | 0 |
-| 9 | `dwarf` | 2.3 | 1 | 2 | 1 | 2 | 1 | 1 | 1 | 2 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 10 | `halfling` | 2 | 0 | 0 | 1 | 1 | 0 | 3 | 3 | 2 | 2 | 1 | 0 | 0 | 1 | 1 | 1 | 0 |
-| 11 | `gnome` | 1 | 0 | 1 | 1 | 2 | 1 | 1 | 2 | 2 | 3 | 1 | 0 | 1 | 1 | 1 | 0 | 0 |
-| 12 | `orc` | 2 | 0 | 1 | 3 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | 2 | 2 | 2 | 1 | 0 | 0 |
-| 13 | `hoarkin` | 1 | 3 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 14 | `hearthbloods` | 0.5 | 2 | 3 | 1 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 15 | `widegaze` | 1 | 0 | 0 | 3 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 1 | 2 | 0 | 0 | 0 |
-| 16 | `amberbloods` | 1 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 3 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 17 | `brinefolk` | 1 | 0 | 0 | 1 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 2 | 1 | 0 | 0 | 0 | 1 |
-| 18 | `duskreaders` | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 3 | 2 | 1 | 0 | 0 | 0 |
-| 19 | `noonfolk` | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 2 | 3 | 3 | 1 | 0 | 0 |
-| 20 | `boughwalkers` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 | 3 | 1 |
-| 21 | `shoalfolk` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 1 | 1 | 3 |
-| 22 | `swiftborn` | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 3 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 0 |
-| 23 | `flinchless` | 0.5 | 0 | 0 | 1 | 0 | 0 | 2 | 2 | 1 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
-| 24 | `lanternkin` | 0.5 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 2 | 0 | 0 | 1 | 2 | 2 | 1 |
-| 25 | `stillfaces` | 1 | 0 | 0 | 0 | 2 | 0 | 0 | 1 | 3 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 26 | `twofold` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 2 | 3 | 2 | 1 |
-| 27 | `bitterbloods` | 0.5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 3 | 3 |
-| 28 | `catfolk` | 1 | 0 | 0 | 1 | 0 | 1 | 2 | 1 | 1 | 1 | 1 | 2 | 2 | 3 | 2 | 2 | 1 |
+| 1 | `Northmen` | 3 | 1 | 2 | 1 | 3 | 0 | 1 | 0 | 3 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2 | `Midlanders` | 5 | 0 | 0 | 1 | 1 | 0 | 3 | 2 | 2 | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 3 | `SaltroadFolk` | 3 | 0 | 0 | 0 | 0 | 2 | 1 | 2 | 0 | 0 | 0 | 3 | 3 | 2 | 1 | 0 | 0 |
+| 4 | `Sunlanders` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 2 | 3 | 3 | 2 | 1 |
+| 5 | `GrassRiders` | 3 | 0 | 1 | 3 | 1 | 2 | 3 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| 6 | `Rainkeepers` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 2 | 3 | 2 | 2 |
+| 7 | `CanalFolk` | 5 | 0 | 0 | 1 | 0 | 0 | 2 | 1 | 2 | 3 | 3 | 0 | 0 | 0 | 2 | 1 | 1 |
+| 8 | `Elf` | 2 | 0 | 0 | 0 | 2 | 0 | 1 | 1 | 3 | 3 | 3 | 0 | 0 | 0 | 1 | 2 | 0 |
+| 9 | `Dwarf` | 2.3 | 1 | 2 | 1 | 2 | 1 | 1 | 1 | 2 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 10 | `Halfling` | 2 | 0 | 0 | 1 | 1 | 0 | 3 | 3 | 2 | 2 | 1 | 0 | 0 | 1 | 1 | 1 | 0 |
+| 11 | `Gnome` | 1 | 0 | 1 | 1 | 2 | 1 | 1 | 2 | 2 | 3 | 1 | 0 | 1 | 1 | 1 | 0 | 0 |
+| 12 | `Orc` | 2 | 0 | 1 | 3 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | 2 | 2 | 2 | 1 | 0 | 0 |
+| 13 | `Hoarkin` | 1 | 3 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 14 | `Hearthbloods` | 0.5 | 2 | 3 | 1 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 15 | `Widegaze` | 1 | 0 | 0 | 3 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 1 | 2 | 0 | 0 | 0 |
+| 16 | `Amberbloods` | 1 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 3 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 17 | `Brinefolk` | 1 | 0 | 0 | 1 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 2 | 1 | 0 | 0 | 0 | 1 |
+| 18 | `Duskreaders` | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 3 | 2 | 1 | 0 | 0 | 0 |
+| 19 | `Noonfolk` | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 2 | 3 | 3 | 1 | 0 | 0 |
+| 20 | `Boughwalkers` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 | 3 | 1 |
+| 21 | `Shoalfolk` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 1 | 1 | 3 |
+| 22 | `Swiftborn` | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 3 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 0 |
+| 23 | `Flinchless` | 0.5 | 0 | 0 | 1 | 0 | 0 | 2 | 2 | 1 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
+| 24 | `Lanternkin` | 0.5 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 2 | 0 | 0 | 1 | 2 | 2 | 1 |
+| 25 | `Stillfaces` | 1 | 0 | 0 | 0 | 2 | 0 | 0 | 1 | 3 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 26 | `Twofold` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 2 | 3 | 2 | 1 |
+| 27 | `Bitterbloods` | 0.5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 3 | 3 |
+| 28 | `Catfolk` | 1 | 0 | 0 | 1 | 0 | 1 | 2 | 1 | 1 | 1 | 1 | 2 | 2 | 3 | 2 | 2 | 1 |
 
 **Height modifiers.** Control points `(height in m, factor)`, as in
 [adding-a-race.md](adding-a-race.md).

@@ -21,12 +21,12 @@ public class PersonTests
 
     private static Household Home(
         int slot, int family, WealthLevel wealth = WealthLevel.Common, Sex sex = Sex.Male, int age = 40,
-        int? faction = null, HouseholdKin? kin = null, params (string Race, long Persons)[] servants) =>
-        new(slot, 0, faction, "midlanders", wealth, "Alder", sex, age, family,
+        int? faction = null, HouseholdKin? kin = null, params (RaceId Race, long Persons)[] servants) =>
+        new(slot, 0, faction, RaceId.Midlanders, wealth, "Alder", sex, age, family,
             servants.Select(s => new RacePersons(s.Race, s.Persons)).ToArray(), kin);
 
-    private static Faction Faction(FactionType type, params string[] vocations) =>
-        new(0, FactionRole.Ruling, type, FactionForm.Crown, "midlanders", new PatchId(0, 0), null, vocations, null, 0.5);
+    private static Faction Faction(FactionType type, params VocationId[] vocations) =>
+        new(0, FactionRole.Ruling, type, FactionForm.Crown, RaceId.Midlanders, new PatchId(0, 0), null, vocations, null, 0.5);
 
     /// <summary>What holds for the persons of every household.</summary>
     private static void AssertSound(Household household, IReadOnlyList<Person> persons, ParameterSet parameters)
@@ -103,7 +103,7 @@ public class PersonTests
 
         // A vocation is one of the list, and nobody below the working age has one.
         var vocations = Catalogue.Default.Vocations.Where(v => v.Enabled).Select(v => v.Id).ToHashSet();
-        Assert.All(persons.Where(p => p.Vocation != null), p => Assert.Contains(p.Vocation!, vocations));
+        Assert.All(persons.Where(p => p.Vocation != null), p => Assert.Contains(p.Vocation!.Value, vocations));
         Assert.All(family.Where(p => p.Age < parameters.People.WorkingAge), p => Assert.Null(p.Vocation));
     }
 
@@ -111,18 +111,18 @@ public class PersonTests
     public void The_defaults_are_those_of_the_doc_and_are_read_from_a_file()
     {
         var p = ParameterSet.Default.People;
-        Assert.Equal((0.75, 14, 0.1, 0.6, "servant"), (p.SpouseChance, p.WorkingAge, p.LandWorkFactor, p.SameVocationChance, p.ServantVocation));
+        Assert.Equal((0.75, 14, 0.1, 0.6, VocationId.Servant), (p.SpouseChance, p.WorkingAge, p.LandWorkFactor, p.SameVocationChance, p.ServantVocation));
 
         var read = ParameterSet.FromJson("""{ "People": { "WorkingAge": 12 } }""").People;
         Assert.Equal((12, 0.75), (read.WorkingAge, read.SpouseChance));
 
         // Every default vocation has a standing on the scale of six, as research/vocations.md gives it.
         var vocations = Catalogue.Default.Vocations;
-        Assert.All(vocations, v => Assert.True(1 <= v.Standing.Min && v.Standing.Min <= v.Standing.Max && v.Standing.Max <= 6, v.Id));
-        IntRange Standing(string id) => vocations.Single(v => v.Id == id).Standing;
+        Assert.All(vocations, v => Assert.True(1 <= v.Standing.Min && v.Standing.Min <= v.Standing.Max && v.Standing.Max <= 6, v.Id.ToString()));
+        IntRange Standing(VocationId id) => vocations.Single(v => v.Id == id).Standing;
         Assert.Equal(
             (new IntRange(6, 6), new IntRange(4, 5), new IntRange(1, 5), new IntRange(2, 2), new IntRange(1, 1)),
-            (Standing("noble"), Standing("priest"), Standing("courtesan"), Standing("servant"), Standing("beggar")));
+            (Standing(VocationId.Noble), Standing(VocationId.Priest), Standing(VocationId.Courtesan), Standing(VocationId.Servant), Standing(VocationId.Beggar)));
         Assert.Equal(13, vocations.Count(v => v.Standing.Min < v.Standing.Max));
     }
 
@@ -131,15 +131,15 @@ public class PersonTests
     {
         var parameters = ParameterSet.Default;
         var rules = Rules();
-        var household = Home(4, family: 5, WealthLevel.Rich, Sex.Female, 44, servants: [("midlanders", 2), ("dwarf", 1)]);
+        var household = Home(4, family: 5, WealthLevel.Rich, Sex.Female, 44, servants: [(RaceId.Midlanders, 2), (RaceId.Dwarf, 1)]);
         var persons = rules.PersonsOf(Here, household, null, Capital);
         AssertSound(household, persons, parameters);
         Assert.Equal(8, persons.Count);
 
         // The servants have the vocation of a servant and a surname of their own.
         var servants = persons.Skip(5).ToList();
-        Assert.Equal(["midlanders", "midlanders", "dwarf"], servants.Select(p => p.Race));
-        Assert.All(servants, p => Assert.Equal("servant", p.Vocation));
+        Assert.Equal([RaceId.Midlanders, RaceId.Midlanders, RaceId.Dwarf], servants.Select(p => p.Race));
+        Assert.All(servants, p => Assert.Equal(VocationId.Servant, p.Vocation));
         Assert.All(servants, p => Assert.False(string.IsNullOrWhiteSpace(p.Surname)));
 
         // The same household gives the same persons; another household, region or seed gives others.
@@ -174,7 +174,7 @@ public class PersonTests
                 slot % 5 == 0 ? Sex.Female : Sex.Male,
                 age: 20 + slot * 7 % 46,
                 kin: slot % 6 == 0 ? new HouseholdKin(0, HouseholdRole.Sibling) : null,
-                servants: slot % 4 == 0 ? [("midlanders", 1 + slot % 3)] : []);
+                servants: slot % 4 == 0 ? [(RaceId.Midlanders, 1 + slot % 3)] : []);
             var persons = rules.PersonsOf(Here, household, null, slot % 2 == 0 ? Town : Capital);
             AssertSound(household, persons, parameters);
             foreach (var p in persons) roles[p.Role] = roles.GetValueOrDefault(p.Role) + 1;
@@ -204,14 +204,14 @@ public class PersonTests
         var parameters = ParameterSet.Default;
         var rules = Rules();
         var byId = Catalogue.Default.Vocations.ToDictionary(v => v.Id);
-        var seen = new Dictionary<WealthLevel, HashSet<string>>();
+        var seen = new Dictionary<WealthLevel, HashSet<VocationId>>();
         foreach (var wealth in Enum.GetValues<WealthLevel>())
             foreach (var place in new[] { Town, Capital, new HouseholdPlace(SettlementTier.City, false) })
                 for (var slot = 0; slot < 150; slot++)
                 {
                     var household = Home(slot, family: 4, wealth);
                     var persons = rules.PersonsOf(Here, household, null, place);
-                    var vocation = byId[persons[0].Vocation!];
+                    var vocation = byId[persons[0].Vocation!.Value];
                     Assert.True(PersonRules.Fits(vocation, wealth), $"{vocation.Id} for a {wealth} household.");
                     Assert.True(vocation.LowestTier <= place.Tier, $"{vocation.Id} in a {place.Tier}.");
                     Assert.True(!vocation.OnWater || place.OnWater, $"{vocation.Id} away from water.");
@@ -221,38 +221,37 @@ public class PersonTests
                     // The others of working age hold the vocation of the head or one that fits the same wealth.
                     foreach (var p in persons.Skip(1).Where(p => p.Vocation != null))
                     {
-                        var other = byId[p.Vocation!];
+                        var other = byId[p.Vocation!.Value];
                         Assert.True(other.Id == vocation.Id || PersonRules.Fits(other, wealth), $"{other.Id} in a {wealth} household.");
                         Assert.True(other.Id == vocation.Id || rules.WeightIn(other, place) > 0);
                     }
                 }
-        Assert.Contains("beggar", seen[WealthLevel.Destitute]);
-        Assert.Contains("labourer", seen[WealthLevel.Poor]);
-        Assert.Contains("weaver", seen[WealthLevel.Common]);
-        Assert.Contains("smith", seen[WealthLevel.Comfortable]);
-        Assert.Contains("merchant", seen[WealthLevel.Rich]);
-        Assert.DoesNotContain("merchant", seen[WealthLevel.Common]);
+        Assert.Contains(VocationId.Beggar, seen[WealthLevel.Destitute]);
+        Assert.Contains(VocationId.Labourer, seen[WealthLevel.Poor]);
+        Assert.Contains(VocationId.Weaver, seen[WealthLevel.Common]);
+        Assert.Contains(VocationId.Smith, seen[WealthLevel.Comfortable]);
+        Assert.Contains(VocationId.Merchant, seen[WealthLevel.Rich]);
+        Assert.DoesNotContain(VocationId.Merchant, seen[WealthLevel.Common]);
 
         // The standing of a vocation against the five levels of wealth.
         Assert.Equal((1, 1), PersonRules.StandingOf(WealthLevel.Destitute));
         Assert.Equal((5, 6), PersonRules.StandingOf(WealthLevel.Rich));
-        Assert.True(PersonRules.Fits(byId["noble"], WealthLevel.Rich));
-        Assert.False(PersonRules.Fits(byId["noble"], WealthLevel.Comfortable));
-        Assert.True(PersonRules.Fits(byId["healer"], WealthLevel.Common) && PersonRules.Fits(byId["healer"], WealthLevel.Rich));
+        Assert.True(PersonRules.Fits(byId[VocationId.Noble], WealthLevel.Rich));
+        Assert.False(PersonRules.Fits(byId[VocationId.Noble], WealthLevel.Comfortable));
+        Assert.True(PersonRules.Fits(byId[VocationId.Healer], WealthLevel.Common) && PersonRules.Fits(byId[VocationId.Healer], WealthLevel.Rich));
 
         // The work of the land is rare inside a city or a town, a city trade is not found in a town, and a sailor needs water.
-        Assert.Equal(3.5, rules.WeightIn(byId["farmer"], Town), 9);
-        Assert.Equal(0, rules.WeightIn(byId["merchant"], Town));
-        Assert.Equal(0.5, rules.WeightIn(byId["merchant"], Capital));
-        Assert.Equal(0, rules.WeightIn(byId["sailor"], Town));
-        Assert.Equal(1.2, rules.WeightIn(byId["sailor"], Capital));
+        Assert.Equal(3.5, rules.WeightIn(byId[VocationId.Farmer], Town), 9);
+        Assert.Equal(0, rules.WeightIn(byId[VocationId.Merchant], Town));
+        Assert.Equal(0.5, rules.WeightIn(byId[VocationId.Merchant], Capital));
+        Assert.Equal(0, rules.WeightIn(byId[VocationId.Sailor], Town));
+        Assert.Equal(1.2, rules.WeightIn(byId[VocationId.Sailor], Capital));
 
         // Where no vocation fits the wealth, the nearest lower level gives one; with no vocation at all there is none.
-        // (What is worn names vocations of the list, so the short lists go without the dress.)
-        var few = Catalogue.Default with { Vocations = [byId["labourer"], byId["smith"]], Hairstyles = [], Outfits = [], Accessories = [] };
-        Assert.Equal("smith", Rules(catalogue: few).FittingVocation(WealthLevel.Rich, Town, 0.5));
-        Assert.Equal("labourer", Rules(catalogue: few).FittingVocation(WealthLevel.Common, Town, 0.5));
-        Assert.Equal("labourer", Rules(catalogue: few).FittingVocation(WealthLevel.Destitute, Town, 0.5));
+        var few = Catalogue.Default with { Vocations = [byId[VocationId.Labourer], byId[VocationId.Smith]] };
+        Assert.Equal(VocationId.Smith, Rules(catalogue: few).FittingVocation(WealthLevel.Rich, Town, 0.5));
+        Assert.Equal(VocationId.Labourer, Rules(catalogue: few).FittingVocation(WealthLevel.Common, Town, 0.5));
+        Assert.Equal(VocationId.Labourer, Rules(catalogue: few).FittingVocation(WealthLevel.Destitute, Town, 0.5));
         Assert.Null(Rules(catalogue: few with { Vocations = [] }).FittingVocation(WealthLevel.Common, Town, 0.5));
     }
 
@@ -261,32 +260,32 @@ public class PersonTests
     {
         var parameters = ParameterSet.Default;
         var rules = Rules();
-        string? Head(Faction faction, PersonRules? with = null, WealthLevel wealth = WealthLevel.Rich) =>
+        VocationId? Head(Faction faction, PersonRules? with = null, WealthLevel wealth = WealthLevel.Rich) =>
             (with ?? rules).PersonsOf(Here, Home(1, family: 3, wealth, faction: 0), faction, Town)[0].Vocation;
 
         // Those who lead a faction that gathers no vocation, by its type. The tier of the place does not hold them back.
-        Assert.Equal("noble", Head(Faction(FactionType.Family)));
-        Assert.Equal("noble", Head(Faction(FactionType.Race)));
-        Assert.Equal("merchant", Head(Faction(FactionType.Vocation)));
-        Assert.Equal("priest", Head(Faction(FactionType.Belief)));
-        Assert.Equal("mage", Head(Faction(FactionType.Magic)));
-        Assert.Equal("official", Head(Faction(FactionType.Place)));
+        Assert.Equal(VocationId.Noble, Head(Faction(FactionType.Family)));
+        Assert.Equal(VocationId.Noble, Head(Faction(FactionType.Race)));
+        Assert.Equal(VocationId.Merchant, Head(Faction(FactionType.Vocation)));
+        Assert.Equal(VocationId.Priest, Head(Faction(FactionType.Belief)));
+        Assert.Equal(VocationId.Mage, Head(Faction(FactionType.Magic)));
+        Assert.Equal(VocationId.Official, Head(Faction(FactionType.Place)));
 
         // A faction that gathers vocations: one of them, whatever the wealth of the household.
-        Assert.Equal("smith", Head(Faction(FactionType.Vocation, "smith"), wealth: WealthLevel.Common));
+        Assert.Equal(VocationId.Smith, Head(Faction(FactionType.Vocation, VocationId.Smith), wealth: WealthLevel.Common));
         var company = Enumerable.Range(0, 60)
-            .Select(slot => rules.PersonsOf(Here, Home(slot, family: 1, faction: 0), Faction(FactionType.Vocation, "soldier", "guard"), Town)[0].Vocation)
+            .Select(slot => rules.PersonsOf(Here, Home(slot, family: 1, faction: 0), Faction(FactionType.Vocation, VocationId.Soldier, VocationId.Guard), Town)[0].Vocation)
             .ToHashSet();
-        Assert.Equal(["guard", "soldier"], company.OrderBy(v => v));
+        Assert.Equal([VocationId.Soldier, VocationId.Guard], company.OrderBy(v => v));
 
         // A vocation that is off is not held: the head gets one that fits the wealth of the household.
-        var off = Catalogue.Default with { Vocations = Catalogue.Default.Vocations.Select(v => v.Id is "noble" or "servant" ? v with { Enabled = false } : v).ToArray() };
+        var off = Catalogue.Default with { Vocations = Catalogue.Default.Vocations.Select(v => v.Id is VocationId.Noble or VocationId.Servant ? v with { Enabled = false } : v).ToArray() };
         var fallback = Head(Faction(FactionType.Family), Rules(catalogue: off));
-        Assert.NotEqual("noble", fallback);
+        Assert.NotEqual(VocationId.Noble, fallback);
         Assert.True(PersonRules.Fits(Catalogue.Default.Vocations.Single(v => v.Id == fallback), WealthLevel.Rich));
 
         // And a servant has no vocation when the vocation of the servants is off.
-        var served = Rules(catalogue: off).PersonsOf(Here, Home(2, family: 1, servants: [("midlanders", 2)]), null, Town);
+        var served = Rules(catalogue: off).PersonsOf(Here, Home(2, family: 1, servants: [(RaceId.Midlanders, 2)]), null, Town);
         Assert.All(served.Skip(1), p => Assert.Null(p.Vocation));
     }
 

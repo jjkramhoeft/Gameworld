@@ -135,7 +135,7 @@ internal sealed class Inspection
             slot, naming.Name, p.Patch, p.Spot, p.ForCity, p.Score, p.Class, p.OnShow,
             new ZoneId(new ZoneCellId(ZoneOf(p.Patch))),
             _plan.ProspectRaces[slot].Select(RaceName).ToArray(),
-            naming.Race is null ? null : RaceName(naming.Race),
+            naming.Race is { } namer ? RaceName(namer) : null,
             naming.Site,
             p.Patch.Coord == _info.Patch);
     }
@@ -266,7 +266,7 @@ internal sealed class Inspection
                 first.Slot, h.Kin!.Relation, _settled?.Places.Settlements.FirstOrDefault(s => s.Slot == first.Settlement)?.Name),
             _people?.Of(h).Select(p => new PersonLine(
                 p.Slot, p.GivenName, p.Surname, RaceName(p.Race), p.Sex, p.Age, p.Role,
-                p.Vocation is null ? null : VocationName(p.Vocation), LooksOf(p.Looks))).ToArray());
+                p.Vocation is { } held ? VocationName(held) : null, LooksOf(p.Looks))).ToArray());
     }).ToArray();
 
     /// <summary>The looks of a person, by the names of its portrait components. Null for a person without looks.</summary>
@@ -468,9 +468,9 @@ internal sealed class Inspection
 
     // ───────────────────────── Names ─────────────────────────
 
-    private string RaceName(string id) => _world.Catalogue.Races.FirstOrDefault(x => x.Id == id)?.Name ?? id;
+    private string RaceName(RaceId id) => _world.Catalogue.Races.FirstOrDefault(x => x.Id == id)?.Name ?? id.ToString();
 
-    private string VocationName(string id) => _world.Catalogue.Vocations.FirstOrDefault(x => x.Id == id)?.Name ?? id;
+    private string VocationName(VocationId id) => _world.Catalogue.Vocations.FirstOrDefault(x => x.Id == id)?.Name ?? id.ToString();
 
     private string BedrockName(Bedrock bedrock) => _world.Catalogue.Bedrocks.FirstOrDefault(x => x.Bedrock == bedrock)?.Name ?? bedrock.ToString();
 

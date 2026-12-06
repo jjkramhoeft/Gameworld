@@ -1,12 +1,13 @@
 # Adding a race
 
 The races are a list in the Catalogue, and the Catalogue is defined in code: the list is
-`Race.All` in [src/Gameworld.Domain/Races.cs](../src/Gameworld.Domain/Races.cs). No file
-loads a race, so a race is added in the code. There are two steps, and they differ a lot in
+`Race.All` in [src/Gameworld.Domain/Races.cs](../src/Gameworld.Domain/Races.cs), and the id of
+a race is a value of the enum `RaceId` in the same file. No file loads a race, so a race is
+added in the code. There are two steps, and they differ a lot in
 work:
 
-- **Try it out**: build the race in a test or add it to `Race.All`, and look at the regions
-  it gives. Nothing else changes yet.
+- **Try it out**: give the race its id, its entry in the list and its place words, and look
+  at the regions it gives.
 - **Make it a race of the game**: change everything that goes with the list. This touches
   code, tests and five docs.
 
@@ -23,7 +24,7 @@ A race is sixteen things:
 
 | Field | What to decide |
 |---|---|
-| `Id` | The id generated data knows the race by, in camelCase like `frostFolk`. It must be unique in the list. Keep it when the name changes. |
+| `Id` | The id generated data knows the race by: a new value of the enum `RaceId`, in PascalCase like `FrostFolk`. |
 | `Name` | The name shown for the race. |
 | `Enabled` | Whether the race lives in the world. A race that is off gets no population. |
 | `Human` | Optional. `true` for a human people. A region whose ruling faction it leads is then named from the word lists of the human races (society-generation.md section 4.10). Any other race does not set it. |
@@ -201,62 +202,52 @@ minority place once in every 29 regions.
 
 ## 2. Try the race out
 
-1. Build the race. The quickest way is a test, which leaves the list as it is: a world can
-   be created with a catalogue of its own.
+A world is generated with a new race once the race has three things:
+
+1. **Its id.** Add a value to the enum `RaceId` in
+   [src/Gameworld.Domain/Races.cs](../src/Gameworld.Domain/Races.cs), at the end.
+
+2. **Its entry.** Add a `Make(...)` line at the end of `Race.All` in the same file, and the
+   race to the tables above the list: `DefaultLeanings`, `DefaultRelations`,
+   `DefaultFavouriteColours`, `DefaultLooks` and `DefaultNameStyles`. `Make` reads each of
+   them, and the list is not built without them (see the first row of the table in step 3).
 
    ```csharp
-   var moonfolk = new Race("moonfolk", "Moon folk", true,
-       TestData.Everywhere(0) with { BorealForest = 2, TemperateMixedForest = 6, TemperateBroadleafForest = 4 })
-   {
-       NameStyle = NameStyle.Exotic,
-       HeightModifier = [new(100, 0), new(300, 1)],
-       FactionLeaning = new(Family: 1, Race: 3, Vocation: 1, Belief: 2, Magic: 2, Place: 1),
-       AppreciatedRaces = ["elf", "stillfaces"],
-       HatedRaces = ["orc"],
-       FavouriteColours = ["silver", "indigo", "white"],
-       SkinColours = ["frostPale", "veryFairCool"],
-       EyeColours = ["grey", "rimmedPaleGrey"],
-       HairColours = ["snowWhite", "ashGrey"],
-       Description = "Slight and pale, with hair the white of hoarfrost and grey eyes. They dress in undyed wool and wear a silver ring in the left ear.",
-       Lore = "They say the first of them walked out of a winter that did not end, and that the frost followed.",
-   };
-   var world = World.Create("cellgen", catalogue: Catalogue.Default with { Races = [.. Race.All, moonfolk] });
-   var plan = world.Advance(new RegionId(0, 0), RegionStage.Planned).Plan!;
+   Make(Moonfolk, "Moon folk", 1, /*           */ 0, 0, 0, 2, 0, 0, 0, 3, 2, 0, 0, 0, 0, 0, 0, 0) with { HeightModifier = [new(100, 0), new(300, 1)] },
    ```
 
-   Keep the other 28 races in the list. A catalogue with only the new race is a world with
-   only that race.
+   Its description and its lore can wait: without an entry in `DefaultTexts.Races.cs` it has
+   `**missing description**` for both.
 
-2. Or add the race to `Race.All` itself, as in step 3, and leave the rest of step 3 for
-   later. The apps then generate with it:
+3. **Its place words.** Add a lexicon under its id in
+   [src/Gameworld.Generation/Names/SettlementNameLexicons.cs](../src/Gameworld.Generation/Names/SettlementNameLexicons.cs).
+   Every race has one, and the generation stops with a message where a race without one
+   names a place. To try a race out, the lexicon of a race with a like tongue will do.
 
-   ```bash
-   dotnet run --project src/Gameworld.MapGenerator -c Release -- --stage Planned
-   ```
+Then generate:
 
-   The demo app shows it too: the potential population of a region lists the race where it
-   is a main race or a minority race of the region. The tests that count the races fail
-   until step 3 is done.
+```bash
+dotnet run --project src/Gameworld.MapGenerator -c Release -- --stage Planned
+```
 
-3. Check the result. The region files in `out/` hold the potential population per race,
-   with the standing of the race in the region: `Main`, `Minority` or `Absent`, and the
-   factions of the region with their lead race. A race has
-   0 persons in a region it is not a race of, so look at more than the nine regions of
-   the default block: `--rings 3` gives 49. A race that is on but is `Absent` everywhere
-   and never has 0.5 persons by the plain shares finds no land: check its biomes and its
-   height modifier against each other, with the tables of step 1. A race that only lives
-   from 1,000 m and up has 1.4 % of the land, and no patch lies above 2,000 m.
+The demo app shows the race too: the potential population of a region lists it where it is
+a main race or a minority race of the region. The tests that count the races fail until
+step 3 is done.
 
-A race that is only tried out has no word lists for the names of its cities and towns. A
-place it names gets a surname from the model of its `NameStyle` as its first part, and a
-place word of the trade tongue: "Goodby", "Tyrport" (society-generation.md section 5.3).
+Check the result. The region files in `out/` hold the potential population per race,
+with the standing of the race in the region: `Main`, `Minority` or `Absent`, and the
+factions of the region with their lead race. A race has
+0 persons in a region it is not a race of, so look at more than the nine regions of
+the default block: `--rings 3` gives 49. A race that is on but is `Absent` everywhere
+and never has 0.5 persons by the plain shares finds no land: check its biomes and its
+height modifier against each other, with the tables of step 1. A race that only lives
+from 1,000 m and up has 1.4 % of the land, and no patch lies above 2,000 m.
 
-A catalogue with a race without an id, or with the same id twice, is refused when the
-world is created. So is one where a race lists itself, an id that is not in the `Races`
-list, the same race as both appreciated and hated, or a favourite colour that is not in
-the `Colours` list. Taking a race out of the list
-therefore means taking its id out of the lists of the other races. Toggling it off does
-not.
+A catalogue with the same race twice is refused when the world is created. So is one where
+a race lists itself, the same race as both appreciated and hated, or a favourite colour
+that is not in the `Colours` list. Taking a race out of the game means taking its value
+out of `RaceId`: the compiler then points at every list that names it. Toggling it off
+changes nothing else.
 
 ## 3. Make it a race of the game
 
@@ -264,7 +255,7 @@ Do step 2 first and look at the numbers. Then change these together:
 
 | Where | What |
 |---|---|
-| [src/Gameworld.Domain/Races.cs](../src/Gameworld.Domain/Races.cs) | Add a `Make(...)` line to `Race.All`: id, name, `common`, then the 16 habitat weights in the order of the column header. The Volcano has no column: a seventeenth weight is the one on a Volcano, and without it the race has the frequency 0 there. Only the Dwarves have one. Every race of the list is on. Add `with { HeightModifier = ... }` for a height modifier; `OnlyFrom` and `OnlyBelow` make the two steps. Add the race to `DefaultLeanings` in the same record: its leaning to the six types of faction. Add it to `DefaultRelations` too: the races it appreciates and hates, and add its id to the lists of the races that appreciate or hate it. Add it to `DefaultFavouriteColours`: its favourite colours. Add it to `DefaultLooks`: its skin, eye and hair colours. Add it to `DefaultNameStyles`: its name style. A race without an entry in any of them fails when the list is built. Add a human race to `DefaultHumanRaces` too. |
+| [src/Gameworld.Domain/Races.cs](../src/Gameworld.Domain/Races.cs) | Move the value of `RaceId` and the `Make(...)` line of `Race.All` to the place of the race in the list: a test holds the enum and the list in the same order. The line is id, name, `common`, then the 16 habitat weights in the order of the column header. The Volcano has no column: a seventeenth weight is the one on a Volcano, and without it the race has the frequency 0 there. Only the Dwarves have one. Every race of the list is on. Add `with { HeightModifier = ... }` for a height modifier; `OnlyFrom` and `OnlyBelow` make the two steps. Add the race to `DefaultLeanings` in the same record: its leaning to the six types of faction. Add it to `DefaultRelations` too: the races it appreciates and hates, and add its id to the lists of the races that appreciate or hate it. Add it to `DefaultFavouriteColours`: its favourite colours. Add it to `DefaultLooks`: its skin, eye and hair colours. Add it to `DefaultNameStyles`: its name style. A race without an entry in any of them fails when the list is built. Add a human race to `DefaultHumanRaces` too. |
 | [src/Gameworld.Domain/DefaultTexts.Races.cs](../src/Gameworld.Domain/DefaultTexts.Races.cs) | Add the description and the lore of the race under its id: the parts "Appearance" and "History and lore" of its entry in races-basis.md, each paragraph on one line. Without an entry the race has `**missing description**` for both. |
 | [src/Gameworld.Domain/Looks.Defaults.cs](../src/Gameworld.Domain/Looks.Defaults.cs) | Name the race in the hairstyles, the outfits and the accessories it wears, or add entries for it, with their texts in `DefaultTexts.Hairstyles.cs`, `DefaultTexts.Outfits.cs` and `DefaultTexts.Accessories.cs`. A test checks that every race of the list has a hairstyle and an outfit for each sex at each wealth. A new entry is a row of [research/portrait-components.md](research/portrait-components.md) first: another test holds the names and the order of the lists against the tables of that note. |
 | [src/Gameworld.Generation/Names/SettlementNameLexicons.cs](../src/Gameworld.Generation/Names/SettlementNameLexicons.cs) | Add the lexicon of the race under its id: its first parts and its place words for the names of its cities and towns (society-generation.md section 5.3). A test checks that every race of the list has one, that every tongue has place words for a city and for a town, and that no first part or place word stands twice in a list. Adding a lexicon does not change the names the other races give. |
@@ -305,9 +296,8 @@ dotnet test -c Release
   and a race picks one of them with `NameStyle`. A new name model needs a new style in the
   code. See [NameGenerator-Reuse.md](NameGenerator-Reuse.md), "Making a new model". So far
   only the surname of a house that rules a region is drawn from the style
-  (society-generation.md section 4.10), and the first part of a place name of a race
-  without a lexicon (section 5.3). The names of cities and towns are another matter: every
-  race of the list has word lists of its own for them.
+  (society-generation.md section 4.10). The names of cities and towns are another matter:
+  every race has word lists of its own for them (section 5.3).
 - **Families and persons.** How they get their race is not decided. A faction has a lead
   race (society-generation.md section 4).
 - **Its own density.** A race changes its share of the land, not the capacity of the land.

@@ -10,7 +10,7 @@ namespace Gameworld.Tests;
 /// <summary>The cities and towns of a region: society-generation.md section 5.2.</summary>
 public class SettlementTests
 {
-    private static Race Race(string id, double frequency) => new(id, id, true, Everywhere(frequency));
+    private static Race Race(RaceId id, double frequency) => RaceOf(id, Everywhere(frequency));
 
     /// <summary>
     /// A Parameter Set at 10 persons per km², so that a patch of 100 km² with a food supply of 1
@@ -25,20 +25,20 @@ public class SettlementTests
         Settlement = settlement ?? new SettlementParameters(),
     };
 
-    /// <summary>The rules, and the races of a region of one patch: "a" with three quarters of its persons and "b" with a quarter.</summary>
+    /// <summary>The rules, and the races of a region of one patch: A with three quarters of its persons and B with a quarter.</summary>
     private static (SettlementRules Rules, RegionRaces Races) Rules(SettlementParameters? settlement = null, double areaKm2 = 100)
     {
         var parameters = With(settlement);
-        var population = new PopulationRules(parameters, Catalogue.Default with { Races = [Race("a", 3), Race("b", 1)] }, 7);
+        var population = new PopulationRules(parameters, Catalogue.Default with { Races = [Race(A, 3), Race(B, 1)] }, 7);
         var amounts = new ResourceAmount[ResourceCatalog.Count];
         var races = population.Share(default, [new PopulationPatch(Biome.TemperateGrassland, 100, areaKm2, new PatchResources(amounts, 1, 0), 0.5)]);
         return (new SettlementRules(parameters, population), races);
     }
 
-    /// <summary>A Prospect on show that holds both races, "a" three times as heavy as "b".</summary>
+    /// <summary>A Prospect on show that holds both races, A three times as heavy as B.</summary>
     private static SettlementSite Site(int slot, bool city) => new(slot, $"Place {slot}", new PatchId(slot, 0), city, [0, 1], [3, 1]);
 
-    private static long Of(IEnumerable<RacePersons> races, string race) => races.Where(r => r.Race == race).Sum(r => r.Persons);
+    private static long Of(IEnumerable<RacePersons> races, RaceId race) => races.Where(r => r.Race == race).Sum(r => r.Persons);
 
     [Fact]
     public void The_default_shares_are_a_tenth_in_cities_and_a_tenth_in_towns()
@@ -73,12 +73,12 @@ public class SettlementTests
         Assert.Equal([67L, 33, 43, 32, 25], built.Settlements.Select(s => s.Persons));
 
         // The persons of a place are shared between its races by their weight: three to one.
-        Assert.Equal([new RacePersons("a", 50), new RacePersons("b", 17)], built.Settlements[0].Races);
-        Assert.Equal([new RacePersons("a", 25), new RacePersons("b", 8)], built.Settlements[1].Races);
-        Assert.Equal([new RacePersons("a", 19), new RacePersons("b", 6)], built.Settlements[4].Races);
+        Assert.Equal([new RacePersons(A, 50), new RacePersons(B, 17)], built.Settlements[0].Races);
+        Assert.Equal([new RacePersons(A, 25), new RacePersons(B, 8)], built.Settlements[1].Races);
+        Assert.Equal([new RacePersons(A, 19), new RacePersons(B, 6)], built.Settlements[4].Races);
 
         // Every person of the region is in a city, in a town or on the land, race by race.
-        Assert.Equal([new RacePersons("a", 600), new RacePersons("b", 200)], built.Rural);
+        Assert.Equal([new RacePersons(A, 600), new RacePersons(B, 200)], built.Rural);
         foreach (var race in races.Population.Races)
             Assert.Equal(race.Persons, Of(built.Rural, race.Race) + built.Settlements.Sum(s => Of(s.Races, race.Race)));
     }
@@ -169,8 +169,8 @@ public class SettlementTests
         var all = rules.Build(races, sites, new PatchId(0, 0));
         Assert.Equal((600, 400, 0), (all.CityPersons, all.TownPersons, all.RuralPersons));
         Assert.All(all.Rural, r => Assert.Equal(0, r.Persons));
-        Assert.Equal(750, all.Settlements.Sum(s => Of(s.Races, "a")));
-        Assert.Equal(250, all.Settlements.Sum(s => Of(s.Races, "b")));
+        Assert.Equal(750, all.Settlements.Sum(s => Of(s.Races, A)));
+        Assert.Equal(250, all.Settlements.Sum(s => Of(s.Races, B)));
 
         // A rank exponent of 0 gives the cities the same size, and the towns the same size.
         (rules, races) = Rules(new SettlementParameters { RankExponent = 0 });
@@ -188,16 +188,16 @@ public class SettlementTests
     [Fact]
     public void A_race_is_never_placed_beyond_its_persons_in_the_region()
     {
-        // Half the region in one city that weighs "b" nine times as heavy as "a": "b" has 250 persons only.
+        // Half the region in one city that weighs B nine times as heavy as A: B has 250 persons only.
         var (rules, races) = Rules(new SettlementParameters { CityShare = 0.5, TownShare = 0 });
         var built = rules.Build(races, [new SettlementSite(0, "Alderbury", new PatchId(0, 0), true, [1, 0], [1, 9])], new PatchId(0, 0));
-        Assert.Equal([new RacePersons("b", 250), new RacePersons("a", 250)], built.Settlements[0].Races);
-        Assert.Equal([new RacePersons("a", 500), new RacePersons("b", 0)], built.Rural);
+        Assert.Equal([new RacePersons(B, 250), new RacePersons(A, 250)], built.Settlements[0].Races);
+        Assert.Equal([new RacePersons(A, 500), new RacePersons(B, 0)], built.Rural);
 
-        // A city that lists "b" only: the persons "b" cannot fill are of the other race of the region, last in the list.
+        // A city that lists B only: the persons B cannot fill are of the other race of the region, last in the list.
         var one = rules.Build(races, [new SettlementSite(0, "Alderbury", new PatchId(0, 0), true, [1], [1, 9])], new PatchId(0, 0));
         Assert.Equal(500, one.Settlements[0].Persons);
-        Assert.Equal([new RacePersons("b", 250), new RacePersons("a", 250)], one.Settlements[0].Races);
+        Assert.Equal([new RacePersons(B, 250), new RacePersons(A, 250)], one.Settlements[0].Races);
     }
 
     [Fact]

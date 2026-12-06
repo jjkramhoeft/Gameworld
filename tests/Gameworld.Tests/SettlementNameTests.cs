@@ -11,7 +11,7 @@ public class SettlementNameTests
 {
     private static readonly SiteClass[] AllSites = Enum.GetValues<SiteClass>();
 
-    private static SettlementNameLexicon Lexicon(string race) => SettlementNameLexicons.Of(race)!;
+    private static SettlementNameLexicon Lexicon(RaceId race) => SettlementNameLexicons.Of(race);
 
     /// <summary>The first valid names of a stream, each for a city or a town with one more site class.</summary>
     internal static string[] Names(SettlementNameLexicon lexicon, Sfc32 rng, int count)
@@ -29,28 +29,28 @@ public class SettlementNameTests
     /// Reference names: they catch a word list that was changed or reordered, and a change in
     /// the order of the draws. Changing them renames the cities and towns of every world.
     /// </summary>
-    public static TheoryData<string, string> ReferenceNames => new()
+    public static TheoryData<RaceId, string> ReferenceNames => new()
     {
-        { "northmen", "Grangard, Jarlhavn, Knarrheim, Grimgard, Skjaldby, Brandbu, Tjarstad, Jarlsjo" },
-        { "midlanders", "Gervaseburg, Priorshythe, Westryworth, Yeoburg, Ploughton, Harrowham, Corvenbourg, Bishopspool" },
-        { "saltroadFolk", "Ksar Tiharet, Marsa Nujum, Ifaraq, Qasr Mehret, Tin Midad, Bir Timfrar, Qalat Senaq, Birket Kheru" },
-        { "sunlanders", "Ile-Kingora, Ziruzabando, Kibidu, Mboyembakro, Ntandela, Sawa, Akabezi, Ogukowala" },
-        { "grassRiders", "Doloon Khot, Khadan Boomt, Baga Khoton, Davaan Khot, Mingghan Ordu, Jalgan Ordu, Ulaan Ordu, Khadan Nuur" },
-        { "rainkeepers", "Madhyakota, Amritaturai, Chandrahalli, Vijayakota, Bhadrapalli, Sravanagrama, Padmagarh, Amritavapi" },
-        { "canalFolk", "Tianhai, Beichuanjin, Wuyin, Lumencheng, Chuanhua, Xiangyuandu, Wanyu, Daishou" },
-        { "elf", "Orinrethys, Merethisaer, Aislelle, Aerseys, Melrenne, Liathvovel, Valovel, Navlaquen" },
-        { "dwarf", "Tholargrund, Adzemouth, Thrumumrum, Rokhold, Pledgeplate, Hadrim, Morr Dun, Vorbund" },
-        { "orc", "Krurnak Wall, Burghar Hold, Last Camp, Marrowfort, Clawpit, Sinewcamp, Old Garrison, Burlgal" },
-        { "twofold", "Tiraminimarit, Kovaseresavok, Tirakekekarit, Yoke Door, Coupledhearth, Atidita, Pavisivap, Miradududarim" },
+        { RaceId.Northmen, "Grangard, Jarlhavn, Knarrheim, Grimgard, Skjaldby, Brandbu, Tjarstad, Jarlsjo" },
+        { RaceId.Midlanders, "Gervaseburg, Priorshythe, Westryworth, Yeoburg, Ploughton, Harrowham, Corvenbourg, Bishopspool" },
+        { RaceId.SaltroadFolk, "Ksar Tiharet, Marsa Nujum, Ifaraq, Qasr Mehret, Tin Midad, Bir Timfrar, Qalat Senaq, Birket Kheru" },
+        { RaceId.Sunlanders, "Ile-Kingora, Ziruzabando, Kibidu, Mboyembakro, Ntandela, Sawa, Akabezi, Ogukowala" },
+        { RaceId.GrassRiders, "Doloon Khot, Khadan Boomt, Baga Khoton, Davaan Khot, Mingghan Ordu, Jalgan Ordu, Ulaan Ordu, Khadan Nuur" },
+        { RaceId.Rainkeepers, "Madhyakota, Amritaturai, Chandrahalli, Vijayakota, Bhadrapalli, Sravanagrama, Padmagarh, Amritavapi" },
+        { RaceId.CanalFolk, "Tianhai, Beichuanjin, Wuyin, Lumencheng, Chuanhua, Xiangyuandu, Wanyu, Daishou" },
+        { RaceId.Elf, "Orinrethys, Merethisaer, Aislelle, Aerseys, Melrenne, Liathvovel, Valovel, Navlaquen" },
+        { RaceId.Dwarf, "Tholargrund, Adzemouth, Thrumumrum, Rokhold, Pledgeplate, Hadrim, Morr Dun, Vorbund" },
+        { RaceId.Orc, "Krurnak Wall, Burghar Hold, Last Camp, Marrowfort, Clawpit, Sinewcamp, Old Garrison, Burlgal" },
+        { RaceId.Twofold, "Tiraminimarit, Kovaseresavok, Tirakekekarit, Yoke Door, Coupledhearth, Atidita, Pavisivap, Miradududarim" },
     };
 
     [Theory]
     [MemberData(nameof(ReferenceNames))]
-    public void The_lexicons_give_the_reference_names(string race, string expected) =>
+    public void The_lexicons_give_the_reference_names(RaceId race, string expected) =>
         Assert.Equal(expected, string.Join(", ", Names(Lexicon(race), Rng(SettlementNameRules.NamePurpose, 1), 8)));
 
     [Fact]
-    public void A_surname_model_gives_the_reference_names_of_a_race_without_a_lexicon()
+    public void The_surname_models_give_the_reference_names_of_the_lexicons_of_the_name_styles()
     {
         Assert.Equal("Tanlonborough, Goodby, Ashtonstrand, Drightchester, Mahonymeet, Storthorp", string.Join(", ", Names(SettlementNameLexicons.OfStyle(NameStyle.Common), Rng(SettlementNameRules.NamePurpose, 1), 6)));
         Assert.Equal("Waelvorborough, Tyrport, Firworth, Bravehithe, Moonbrynmeet, Vendoveford", string.Join(", ", Names(SettlementNameLexicons.OfStyle(NameStyle.Exotic), Rng(SettlementNameRules.NamePurpose, 1), 6)));
@@ -58,12 +58,10 @@ public class SettlementNameTests
     }
 
     [Fact]
-    public void Every_default_race_has_a_lexicon_of_its_own()
+    public void Every_race_has_a_lexicon_of_its_own()
     {
-        Assert.Equal(
-            Catalogue.Default.Races.Select(r => r.Id).Order(StringComparer.Ordinal),
-            SettlementNameLexicons.Races.Order(StringComparer.Ordinal));
-        Assert.Null(SettlementNameLexicons.Of("nobody"));
+        Assert.Equal(Enum.GetValues<RaceId>(), SettlementNameLexicons.Races.Order());
+        Assert.Equal(Enum.GetValues<RaceId>(), Catalogue.Default.Races.Select(r => r.Id));
     }
 
     [Fact]
@@ -71,7 +69,7 @@ public class SettlementNameTests
     {
         static bool Plain(string text) => text.All(c => c is (>= 'A' and <= 'Z') or (>= 'a' and <= 'z') or ' ' or '-' or '\'');
 
-        var lexicons = SettlementNameLexicons.Races.Select(race => (Name: race, Lexicon: Lexicon(race)))
+        var lexicons = SettlementNameLexicons.Races.Select(race => (Name: race.ToString(), Lexicon: Lexicon(race)))
             .Concat(Enum.GetValues<NameStyle>().Select(style => (Name: style.ToString(), Lexicon: SettlementNameLexicons.OfStyle(style))));
         foreach (var (name, lexicon) in lexicons)
         {
@@ -187,11 +185,11 @@ public class SettlementNameTests
     public void No_valid_name_doubles_its_place_word_or_a_letter_at_the_seam()
     {
         // The Midlanders keep their seams and have "Dun" beside "don" and "Mill" beside "lea".
-        var tongue = Lexicon("midlanders").Tongues[0];
+        var tongue = Lexicon(RaceId.Midlanders).Tongues[0];
         var rng = Rng(0x4c12, 0);
         for (var i = 0; i < 20_000; i++)
         {
-            var drawn = SettlementNameGenerator.Draw(rng, Lexicon("midlanders"), AllSites);
+            var drawn = SettlementNameGenerator.Draw(rng, Lexicon(RaceId.Midlanders), AllSites);
             if (!drawn.Valid) continue;
             var head = tongue.Heads.Where(h => drawn.Name.Contains(h, StringComparison.Ordinal)).MaxBy(h => h.Length)!;
             var word = drawn.Name.Replace(head, "").Trim();
@@ -204,7 +202,7 @@ public class SettlementNameTests
     [Fact]
     public void The_own_names_of_the_Twofold_read_the_same_both_ways()
     {
-        var own = new SettlementNameLexicon([Lexicon("twofold").Tongues[0]]);
+        var own = new SettlementNameLexicon([Lexicon(RaceId.Twofold).Tongues[0]]);
         var rng = Rng(0x4c13, 0);
         var distinct = new HashSet<string>();
         for (var i = 0; i < 2000; i++)
@@ -221,7 +219,7 @@ public class SettlementNameTests
     [Fact]
     public void The_site_gives_the_class_of_the_place_word()
     {
-        var northmen = Lexicon("northmen");
+        var northmen = Lexicon(RaceId.Northmen);
         var tongue = northmen.Tongues[0];
 
         // A town with nothing else to say is a homestead, and a city a fort.
@@ -313,24 +311,17 @@ public class SettlementNameTests
     }
 
     [Fact]
-    public void A_race_without_a_lexicon_takes_that_of_its_name_style()
+    public void A_Prospect_without_a_race_takes_the_lexicon_of_the_common_style()
     {
-        var catalogue = Catalogue.Default with
-        {
-            Races = [.. Catalogue.Default.Races, Catalogue.Default.Races[0] with { Id = "newcomers", NameStyle = NameStyle.Dark }],
-        };
-        var rules = new SettlementNameRules(catalogue, 7);
-        Assert.Same(SettlementNameLexicons.Of("elf"), rules.LexiconOf("elf"));
-        Assert.Same(SettlementNameLexicons.OfStyle(NameStyle.Dark), rules.LexiconOf("newcomers"));
-        Assert.Same(SettlementNameLexicons.OfStyle(NameStyle.Common), rules.LexiconOf("nobody"));
-        Assert.Same(SettlementNameLexicons.OfStyle(NameStyle.Common), rules.LexiconOf(null));
+        Assert.Same(SettlementNameLexicons.Of(RaceId.Elf), SettlementNameRules.LexiconOf(RaceId.Elf));
+        Assert.Same(SettlementNameLexicons.OfStyle(NameStyle.Common), SettlementNameRules.LexiconOf(null));
 
-        // Its first part is a surname of at most eight letters, and its place words are those of the trade tongue.
+        // The first part of the lexicon of a style is a surname of at most eight letters, and its place words are those of the trade tongue.
         var rng = Rng(0x4c15, 0);
         string[] words = ["ton", "ham", "by", "thorp", "stead", "worth"];
         for (var i = 0; i < 500; i++)
         {
-            var drawn = SettlementNameGenerator.Draw(rng, rules.LexiconOf("newcomers"), [SiteClass.Farm]);
+            var drawn = SettlementNameGenerator.Draw(rng, SettlementNameLexicons.OfStyle(NameStyle.Dark), [SiteClass.Farm]);
             if (drawn.Valid) Assert.Contains(words, word => drawn.Name.EndsWith(word[1..], StringComparison.Ordinal));
         }
     }
@@ -338,32 +329,32 @@ public class SettlementNameTests
     [Fact]
     public void The_race_that_names_a_place_is_drawn_by_its_weight_there()
     {
-        var prospect = new NamedProspect(new GridCoord(0, 0), ["a", "b", "c"], [6, 3, 1], [SiteClass.Farm]);
-        Assert.Equal("a", SettlementNameRules.NamerOf(prospect, 0));
-        Assert.Equal("a", SettlementNameRules.NamerOf(prospect, 0.599));
-        Assert.Equal("b", SettlementNameRules.NamerOf(prospect, 0.6));
-        Assert.Equal("b", SettlementNameRules.NamerOf(prospect, 0.899));
-        Assert.Equal("c", SettlementNameRules.NamerOf(prospect, 0.9));
-        Assert.Equal("c", SettlementNameRules.NamerOf(prospect, 0.9999999));
+        var prospect = new NamedProspect(new GridCoord(0, 0), [A, B, C], [6, 3, 1], [SiteClass.Farm]);
+        Assert.Equal(A, SettlementNameRules.NamerOf(prospect, 0));
+        Assert.Equal(A, SettlementNameRules.NamerOf(prospect, 0.599));
+        Assert.Equal(B, SettlementNameRules.NamerOf(prospect, 0.6));
+        Assert.Equal(B, SettlementNameRules.NamerOf(prospect, 0.899));
+        Assert.Equal(C, SettlementNameRules.NamerOf(prospect, 0.9));
+        Assert.Equal(C, SettlementNameRules.NamerOf(prospect, 0.9999999));
 
         // Without a weight the first race names the place, and a Prospect without a race has no race to name it.
-        Assert.Equal("a", SettlementNameRules.NamerOf(prospect with { Weights = [0, 0, 0] }, 0.7));
-        Assert.Equal("a", SettlementNameRules.NamerOf(prospect with { Weights = [] }, 0.7));
-        Assert.Equal("b", SettlementNameRules.NamerOf(prospect with { Weights = [-1, 2, double.NaN] }, 0.7));
+        Assert.Equal(A, SettlementNameRules.NamerOf(prospect with { Weights = [0, 0, 0] }, 0.7));
+        Assert.Equal(A, SettlementNameRules.NamerOf(prospect with { Weights = [] }, 0.7));
+        Assert.Equal(B, SettlementNameRules.NamerOf(prospect with { Weights = [-1, 2, double.NaN] }, 0.7));
         Assert.Null(SettlementNameRules.NamerOf(prospect with { Races = [], Weights = [] }, 0.7));
     }
 
     [Fact]
     public void No_two_Prospects_of_a_region_get_the_same_name()
     {
-        var rules = new SettlementNameRules(Catalogue.Default, 20261120);
+        var rules = new SettlementNameRules(20261120);
 
         // Twenty towns of one race with nothing to tell them apart.
         var towns = Enumerable.Range(0, 20)
-            .Select(i => new NamedProspect(new GridCoord(i, 3), ["halfling"], [1], [SiteClass.Farm])).ToArray();
+            .Select(i => new NamedProspect(new GridCoord(i, 3), [RaceId.Halfling], [1], [SiteClass.Farm])).ToArray();
         var names = rules.Name(towns);
         Assert.Equal(20, names.Select(n => n.Name).Distinct().Count());
-        Assert.All(names, n => Assert.Equal(("halfling", SiteClass.Farm), (n.Race, n.Site)));
+        Assert.All(names, n => Assert.Equal((RaceId.Halfling, SiteClass.Farm), (n.Race, n.Site)));
 
         // The same patch twice has the same stream: the second one draws on until its name is free.
         var twins = rules.Name([towns[0], towns[0], towns[0]]);
@@ -371,15 +362,15 @@ public class SettlementNameTests
         Assert.Equal(3, twins.Select(n => n.Name).Distinct().Count());
 
         // The name of a Prospect is that of its stream: the race first, then the name.
-        var mixed = new NamedProspect(new GridCoord(5, -2), ["northmen", "orc"], [1, 1], [SiteClass.Haven, SiteClass.Farm]);
+        var mixed = new NamedProspect(new GridCoord(5, -2), [RaceId.Northmen, RaceId.Orc], [1, 1], [SiteClass.Haven, SiteClass.Farm]);
         var rng = new Sfc32(Hashing.Hash4(20261120, SettlementNameRules.NamePurpose, 5, -2));
         var race = SettlementNameRules.NamerOf(mixed, rng.Next());
-        var drawn = SettlementNameGenerator.Draw(rng, Lexicon(race!), mixed.Sites);
-        while (!drawn.Valid) drawn = SettlementNameGenerator.Draw(rng, Lexicon(race!), mixed.Sites);
+        var drawn = SettlementNameGenerator.Draw(rng, Lexicon(race!.Value), mixed.Sites);
+        while (!drawn.Valid) drawn = SettlementNameGenerator.Draw(rng, Lexicon(race.Value), mixed.Sites);
         Assert.Equal(new SettlementNaming(drawn.Name, race, drawn.Site), rules.Name([mixed])[0]);
 
         // Another seed gives other names.
-        var other = new SettlementNameRules(Catalogue.Default, 7);
+        var other = new SettlementNameRules(7);
         Assert.NotEqual(names.Select(n => n.Name), other.Name(towns).Select(n => n.Name));
     }
 
@@ -406,7 +397,7 @@ public class SettlementNameTests
 
                 // The capital is named by the lead race of the ruling faction, any other place by one of its races.
                 if (capital) Assert.Equal(plan.Ruling!.LeadRace, naming.Race);
-                else if (naming.Race is not null) Assert.Contains(naming.Race, plan.ProspectRaces[slot]);
+                else if (naming.Race is { } namer) Assert.Contains(namer, plan.ProspectRaces[slot]);
 
                 // The place word is one of the site: a city is no homestead and a town no fort.
                 Assert.NotEqual(capital || prospect.ForCity ? SiteClass.Farm : SiteClass.Fort, naming.Site);

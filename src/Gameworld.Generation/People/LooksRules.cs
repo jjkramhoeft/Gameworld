@@ -14,7 +14,7 @@ namespace Gameworld.Generation.People;
 /// <param name="Wealth">The wealth of the household of the person.</param>
 /// <param name="Married">Whether the husband or the wife of the person lives in the household.</param>
 /// <param name="Vocation">The id of the vocation of the person. Null without one.</param>
-public readonly record struct Wearer(string Race, Sex Sex, int Age, WealthLevel Wealth, bool Married, string? Vocation)
+public readonly record struct Wearer(RaceId Race, Sex Sex, int Age, WealthLevel Wealth, bool Married, VocationId? Vocation)
 {
     /// <summary>The wearer a person of a household is.</summary>
     public static Wearer Of(Person person, Household household) =>
@@ -66,10 +66,10 @@ public sealed class LooksRules
 
     private readonly uint _seed;
     private readonly (string Id, double Lightness)[] _palette;
-    private readonly Dictionary<string, int[]> _favouriteOf = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, SkinColour[]> _skinColoursOf = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, EyeColour[]> _eyeColoursOf = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, HairColour[]> _hairColoursOf = new(StringComparer.Ordinal);
+    private readonly Dictionary<RaceId, int[]> _favouriteOf = new();
+    private readonly Dictionary<RaceId, SkinColour[]> _skinColoursOf = new();
+    private readonly Dictionary<RaceId, EyeColour[]> _eyeColoursOf = new();
+    private readonly Dictionary<RaceId, HairColour[]> _hairColoursOf = new();
     private readonly Dictionary<string, HairColour> _hairColours = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Colour> _colours = new(StringComparer.Ordinal);
     private readonly Hairstyle[] _hairstyles;
@@ -79,9 +79,8 @@ public sealed class LooksRules
     /// <exception cref="ArgumentException">
     /// An entry of one of the six lists has no id or shares its id; a race lists a colour that is
     /// not in its list; a hair colour greys into a colour that is not in the list, or the chain
-    /// does not end; a hairstyle, an outfit or an accessory is worn by a race or a vocation that
-    /// is not in the list, or its wealth or its ages run backwards; an outfit names a colour that
-    /// is not in the Colours list.
+    /// does not end; the wealth or the ages of who wears a hairstyle, an outfit or an accessory
+    /// run backwards; an outfit names a colour that is not in the Colours list.
     /// </exception>
     /// <param name="seed">The seed of the foundation: it gives the draws.</param>
     public LooksRules(Catalogue catalogue, uint seed = 0)
@@ -96,7 +95,6 @@ public sealed class LooksRules
             .ToArray();
         foreach (var race in catalogue.Races)
         {
-            if (race.Id is null) continue;
             // The place of a colour that is listed twice is its first one.
             var favourites = (race.FavouriteColours ?? []).Where(id => Array.Exists(_palette, c => c.Id == id)).Distinct().ToArray();
             _favouriteOf.TryAdd(race.Id, _palette.Select(c => Array.IndexOf(favourites, c.Id) + 1).ToArray());
@@ -122,29 +120,25 @@ public sealed class LooksRules
         }
 
         // The colours of a race are colours of the three lists.
-        var races = new HashSet<string>(StringComparer.Ordinal);
         foreach (var race in catalogue.Races)
         {
-            if (race.Id is null) continue; // the population rules refuse a race without an id
-            races.Add(race.Id);
             _skinColoursOf[race.Id] = Listed(race.SkinColours, skin, race.Id, nameof(race.SkinColours), "skin colour", catalogue);
             _eyeColoursOf[race.Id] = Listed(race.EyeColours, eyes, race.Id, nameof(race.EyeColours), "eye colour", catalogue);
             _hairColoursOf[race.Id] = Listed(race.HairColours, _hairColours, race.Id, nameof(race.HairColours), "hair colour", catalogue);
         }
 
-        var vocations = catalogue.Vocations.Select(v => v.Id).Where(id => id != null).ToHashSet(StringComparer.Ordinal);
         foreach (var hairstyle in ById(catalogue.Hairstyles, h => h.Id, "hairstyle", catalogue).Values)
-            Check(hairstyle.WornBy, $"The hairstyle \"{hairstyle.Id}\"", races, vocations, catalogue);
+            Check(hairstyle.WornBy, $"The hairstyle \"{hairstyle.Id}\"", catalogue);
         foreach (var outfit in ById(catalogue.Outfits, o => o.Id, "outfit", catalogue).Values)
         {
-            Check(outfit.WornBy, $"The outfit \"{outfit.Id}\"", races, vocations, catalogue);
+            Check(outfit.WornBy, $"The outfit \"{outfit.Id}\"", catalogue);
             foreach (var (colour, name) in new[] { (outfit.MainColour, nameof(outfit.MainColour)), (outfit.AccentColour, nameof(outfit.AccentColour)) })
                 if (colour != null && !_colours.ContainsKey(colour))
                     throw new ArgumentException($"The outfit \"{outfit.Id}\" has the {name} \"{colour}\", which is not a colour of the Catalogue.", nameof(catalogue));
         }
         foreach (var accessory in ById(catalogue.Accessories, a => a.Id, "accessory", catalogue).Values)
         {
-            Check(accessory.WornBy, $"The accessory \"{accessory.Id}\"", races, vocations, catalogue);
+            Check(accessory.WornBy, $"The accessory \"{accessory.Id}\"", catalogue);
             if (!Enum.IsDefined(accessory.Kind))
                 throw new ArgumentException($"The accessory \"{accessory.Id}\" has the kind {accessory.Kind}, which is not a kind of accessory.", nameof(catalogue));
         }
@@ -156,15 +150,15 @@ public sealed class LooksRules
     }
 
     /// <summary>The skin colours a person of a race can have, the commonest first. Empty for a race that lists none or is not in the list.</summary>
-    public IReadOnlyList<SkinColour> SkinColoursOf(string raceId) =>
+    public IReadOnlyList<SkinColour> SkinColoursOf(RaceId raceId) =>
         _skinColoursOf.TryGetValue(raceId, out var colours) ? colours : [];
 
     /// <summary>The eye colours a person of a race can have, the commonest first. Empty for a race that lists none or is not in the list.</summary>
-    public IReadOnlyList<EyeColour> EyeColoursOf(string raceId) =>
+    public IReadOnlyList<EyeColour> EyeColoursOf(RaceId raceId) =>
         _eyeColoursOf.TryGetValue(raceId, out var colours) ? colours : [];
 
     /// <summary>The hair colours a person of a race can have before the hair greys, the commonest first. Empty for a race without hair or not in the list.</summary>
-    public IReadOnlyList<HairColour> HairColoursOf(string raceId) =>
+    public IReadOnlyList<HairColour> HairColoursOf(RaceId raceId) =>
         _hairColoursOf.TryGetValue(raceId, out var colours) ? colours : [];
 
     /// <summary>The hair colour a hair colour turns into as the person greys. Null for one that does not change, or is not in the list.</summary>
@@ -191,9 +185,9 @@ public sealed class LooksRules
     {
         if (wornBy is null) return true;
         if (wornBy.Sex is { } sex && sex != wearer.Sex) return false;
-        if (wornBy.Races is { Count: > 0 } races && !races.Contains(wearer.Race, StringComparer.Ordinal)) return false;
+        if (wornBy.Races is { Count: > 0 } races && !races.Contains(wearer.Race)) return false;
         if (wearer.Wealth < wornBy.LowestWealth || wearer.Wealth > wornBy.HighestWealth) return false;
-        if (wornBy.Vocations is { Count: > 0 } vocations && (wearer.Vocation is null || !vocations.Contains(wearer.Vocation, StringComparer.Ordinal))) return false;
+        if (wornBy.Vocations is { Count: > 0 } vocations && (wearer.Vocation is not { } held || !vocations.Contains(held))) return false;
         if (wearer.Age < wornBy.LowestAge || wearer.Age > wornBy.HighestAge) return false;
         return wornBy.Married is not { } married || married == wearer.Married;
     }
@@ -326,7 +320,7 @@ public sealed class LooksRules
     }
 
     /// <summary>The colours of a person of a race: the k-th colour of each list of the race weighs 1/k.</summary>
-    private Colouring OfRace(string raceId, double uSkin, double uEyes, double uHair) => new(
+    private Colouring OfRace(RaceId raceId, double uSkin, double uEyes, double uHair) => new(
         Commonest(SkinColoursOf(raceId), uSkin)?.Id,
         Commonest(EyeColoursOf(raceId), uEyes)?.Id,
         Commonest(HairColoursOf(raceId), uHair)?.Id);
@@ -346,7 +340,7 @@ public sealed class LooksRules
     /// colour of the faction. Any other colour is drawn, mostly from the favourite colours of the
     /// race, and the accent colour is one that stands out against the main colour.
     /// </summary>
-    private (string? Main, string? Accent) ColoursOf(Outfit outfit, string raceId, Faction? faction, double uLivery, double uMain, double uAccent)
+    private (string? Main, string? Accent) ColoursOf(Outfit outfit, RaceId raceId, Faction? faction, double uLivery, double uMain, double uAccent)
     {
         var livery = faction?.MainColour != null && uLivery < LiveryChance;
         var favourite = _favouriteOf.GetValueOrDefault(raceId);
@@ -417,7 +411,7 @@ public sealed class LooksRules
         return byId;
     }
 
-    private static T[] Listed<T>(IReadOnlyList<string>? ids, Dictionary<string, T> byId, string race, string list, string what, Catalogue catalogue)
+    private static T[] Listed<T>(IReadOnlyList<string>? ids, Dictionary<string, T> byId, RaceId race, string list, string what, Catalogue catalogue)
     {
         var listed = new List<T>();
         foreach (var id in ids ?? [])
@@ -429,15 +423,9 @@ public sealed class LooksRules
         return listed.ToArray();
     }
 
-    private static void Check(WornBy? wornBy, string what, HashSet<string> races, HashSet<string> vocations, Catalogue catalogue)
+    private static void Check(WornBy? wornBy, string what, Catalogue catalogue)
     {
         if (wornBy is null) return;
-        foreach (var race in wornBy.Races ?? [])
-            if (race is null || !races.Contains(race))
-                throw new ArgumentException($"{what} lists \"{race}\" in WornBy.Races, which is not a race of the Catalogue.", nameof(catalogue));
-        foreach (var vocation in wornBy.Vocations ?? [])
-            if (vocation is null || !vocations.Contains(vocation))
-                throw new ArgumentException($"{what} lists \"{vocation}\" in WornBy.Vocations, which is not a vocation of the Catalogue.", nameof(catalogue));
         if (!Enum.IsDefined(wornBy.LowestWealth) || !Enum.IsDefined(wornBy.HighestWealth) || wornBy.LowestWealth > wornBy.HighestWealth)
             throw new ArgumentException($"{what} is worn from {wornBy.LowestWealth} to {wornBy.HighestWealth}: the lowest wealth must not be above the highest.", nameof(catalogue));
         if (wornBy.LowestAge < 0 || wornBy.HighestAge < 0 || wornBy.LowestAge > wornBy.HighestAge)

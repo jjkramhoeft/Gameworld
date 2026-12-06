@@ -36,8 +36,8 @@ public class DefaultTextTests
     public void Every_default_race_vocation_tool_and_fauna_has_a_description_and_a_lore()
     {
         var p = Catalogue.Default;
-        Assert.All(p.Races, r => AssertWritten(r.Id, r.Description, r.Lore));
-        Assert.All(p.Vocations, v => AssertWritten(v.Id, v.Description, v.Lore));
+        Assert.All(p.Races, r => AssertWritten(r.Id.ToString(), r.Description, r.Lore));
+        Assert.All(p.Vocations, v => AssertWritten(v.Id.ToString(), v.Description, v.Lore));
         Assert.All(p.Tools, t => AssertWritten(t.Id, t.Description, t.Lore));
         Assert.All(p.Fauna, f => AssertWritten(f.Id, f.Description, f.Lore));
     }
@@ -90,7 +90,7 @@ public class DefaultTextTests
     [Fact]
     public void A_kind_without_texts_has_the_missing_text()
     {
-        var tool = new Tool("hook", "Hook", true, ["fisher"]);
+        var tool = new Tool("hook", "Hook", true, [VocationId.Fisher]);
         Assert.Equal("**missing description**", tool.Description);
         Assert.Equal("**missing description**", tool.Lore);
         Assert.True(DefaultTexts.IsMissing(tool.Description));
@@ -152,7 +152,7 @@ public class DefaultTextTests
     {
         var p = Catalogue.Default;
         Assert.Equal(476, p.Vocations.Sum(v => v.Variants.Count));
-        var shepherd = p.Vocations.Single(v => v.Id == "herder").Variants.Single(v => v.Name == "shepherd");
+        var shepherd = p.Vocations.Single(v => v.Id == VocationId.Herder).Variants.Single(v => v.Name == "shepherd");
         Assert.StartsWith("Minds a flock of sheep", shepherd.Description);
         Assert.StartsWith("Alone for weeks with the flock", shepherd.Lore);
 

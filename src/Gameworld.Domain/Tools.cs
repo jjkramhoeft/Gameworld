@@ -15,14 +15,13 @@ namespace Gameworld.Domain;
 /// <param name="Name">The name shown for the tool.</param>
 /// <param name="Enabled">Whether the tool exists in the world. A tool that is off is no tool of any
 /// vocation.</param>
-/// <param name="Vocations">The ids of the vocations that work with the tool, the vocation it
-/// belongs to most first. Every id must be a vocation of the Vocations list, and a tool lists at
-/// least one (society §8.1).</param>
+/// <param name="Vocations">The vocations that work with the tool, the vocation it belongs to most
+/// first. A tool lists at least one (society §8.1).</param>
 public sealed partial record Tool(
     string Id,
     string Name,
     bool Enabled,
-    IReadOnlyList<string> Vocations)
+    IReadOnlyList<VocationId> Vocations)
 {
     /// <summary>
     /// How well the tool serves as the emblem of its vocations on a coat of arms, a banner or a
@@ -49,7 +48,7 @@ public sealed partial record Tool(
     /// </summary>
     public string Lore { get; init; } = DefaultTexts.Missing;
 
-    private static Tool Make(string id, string name, double emblemWeight, string[] vocations)
+    private static Tool Make(string id, string name, double emblemWeight, VocationId[] vocations)
     {
         var (description, lore) = DefaultTexts.Of(DefaultTexts.Tools, id);
         return new(id, name, true, vocations) { EmblemWeight = emblemWeight, Description = description, Lore = lore };

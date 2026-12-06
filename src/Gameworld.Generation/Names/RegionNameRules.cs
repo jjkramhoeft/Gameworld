@@ -30,7 +30,7 @@ public sealed class RegionNameRules
     public const int HouseNameAttempts = 10;
 
     private readonly RegionNameParameters _parameters;
-    private readonly Dictionary<string, Race> _races = new(StringComparer.Ordinal);
+    private readonly Dictionary<RaceId, Race> _races = new();
     private readonly uint _seed;
 
     /// <param name="seed">The seed of the foundation: it gives the draws.</param>
@@ -48,10 +48,10 @@ public sealed class RegionNameRules
         : RegionNameSize.Middling;
 
     /// <summary>Whether a race is human; false for an id that is not a race of the Catalogue.</summary>
-    public bool IsHuman(string race) => _races.TryGetValue(race, out var r) && r.Human;
+    public bool IsHuman(RaceId race) => _races.TryGetValue(race, out var r) && r.Human;
 
     /// <summary>The name style of a race; Common for an id that is not a race of the Catalogue.</summary>
-    public NameStyle StyleOf(string race) => _races.TryGetValue(race, out var r) ? r.NameStyle : NameStyle.Common;
+    public NameStyle StyleOf(RaceId race) => _races.TryGetValue(race, out var r) ? r.NameStyle : NameStyle.Common;
 
     /// <summary>
     /// The surname of the house that rules a region, from the surname model of a name style:

@@ -3,6 +3,65 @@ using System.Text.Json.Serialization;
 
 namespace Gameworld.Domain;
 
+/// <summary>
+/// The id of a vocation: the 51 vocations of the Catalogue, in the order of the list
+/// (society-generation.md section 8). Generated data points at a vocation by it.
+/// </summary>
+public enum VocationId
+{
+    Farmer,
+    Gardener,
+    Herder,
+    Fisher,
+    Hunter,
+    Forester,
+    Miner,
+    Quarryman,
+    Salter,
+    Miller,
+    Baker,
+    Brewer,
+    Butcher,
+    CharcoalBurner,
+    Smelter,
+    Tanner,
+    Weaver,
+    Smith,
+    Carpenter,
+    Shipwright,
+    Mason,
+    Potter,
+    Glassmaker,
+    Leatherworker,
+    Tailor,
+    Jeweller,
+    Artist,
+    Artificer,
+    Merchant,
+    Shopkeeper,
+    Carter,
+    Sailor,
+    Innkeeper,
+    Healer,
+    Servant,
+    Entertainer,
+    Courtesan,
+    Noble,
+    Official,
+    Soldier,
+    Guard,
+    Priest,
+    Scribe,
+    Scholar,
+    Mage,
+    Alchemist,
+    Seer,
+    Labourer,
+    Beggar,
+    Thief,
+    Bandit,
+}
+
 /// <summary>The nine sectors the vocations are grouped in.</summary>
 public enum VocationSector
 {
@@ -35,15 +94,15 @@ public enum SettlementTier
 /// (society-generation.md section 7); how the vocations of a place follow from its land is not
 /// specified yet (section 8).
 /// </summary>
-/// <param name="Id">The id the generated data knows the vocation by. Unique in the list; keep it
-/// when the name changes.</param>
+/// <param name="Id">The id the generated data knows the vocation by: a value of
+/// <see cref="VocationId"/>, once in the list.</param>
 /// <param name="Name">The name shown for the vocation.</param>
 /// <param name="Enabled">Whether the vocation exists in the world.</param>
 /// <param name="Sector">The sector of the vocation: one of nine (society §8).</param>
 /// <param name="LowestTier">The lowest tier of place in which the vocation is found: Countryside,
 /// Town, City or Capital (society §8).</param>
 public sealed partial record Vocation(
-    string Id,
+    VocationId Id,
     string Name,
     bool Enabled,
     VocationSector Sector,
@@ -94,7 +153,7 @@ public sealed partial record Vocation(
     public string Lore { get; init; } = DefaultTexts.Missing;
 
     private static Vocation Make(
-        string id, string name, VocationSector sector, SettlementTier lowestTier, double sharePercent,
+        VocationId id, string name, VocationSector sector, SettlementTier lowestTier, double sharePercent,
         int lowestStanding, int highestStanding, bool onWater, string[] variants)
     {
         var (description, lore) = DefaultTexts.Of(DefaultTexts.Vocations, id);
@@ -105,7 +164,7 @@ public sealed partial record Vocation(
             OnWater = onWater,
             Variants = variants.Select(v =>
             {
-                var text = DefaultTexts.Of(DefaultTexts.VocationVariants, id + "/" + v);
+                var text = DefaultTexts.Of(DefaultTexts.VocationVariants, (id, v));
                 return new VocationVariant(v) { Description = text.Description, Lore = text.Lore };
             }).ToArray(),
             Description = description,

@@ -9,8 +9,8 @@ namespace Gameworld.Tests;
 /// <summary>The factions of a region: society-generation.md section 4.</summary>
 public class FactionTests
 {
-    private static Race Race(string id, double frequency, PerFactionType<double> leaning) =>
-        new(id, id, true, Everywhere(frequency)) { FactionLeaning = leaning };
+    private static Race Race(RaceId id, double frequency, PerFactionType<double> leaning) =>
+        RaceOf(id, Everywhere(frequency)) with { FactionLeaning = leaning };
 
     /// <summary>A leaning to one type only.</summary>
     private static PerFactionType<double> Only(FactionType type) => new(
@@ -74,10 +74,10 @@ public class FactionTests
     public void The_default_races_carry_the_leanings_of_the_appendix()
     {
         var races = Catalogue.Default.Races.ToDictionary(r => r.Id);
-        Assert.Equal(new PerFactionType<double>(3, 1, 2, 2, 1, 2), races["midlanders"].FactionLeaning);
-        Assert.Equal(new PerFactionType<double>(2, 3, 1, 1, 1, 0), races["grassRiders"].FactionLeaning);
-        Assert.Equal(new PerFactionType<double>(1, 3, 3, 1, 1, 1), races["dwarf"].FactionLeaning);
-        Assert.Equal(new PerFactionType<double>(0, 1, 2, 2, 1, 3), races["noonfolk"].FactionLeaning);
+        Assert.Equal(new PerFactionType<double>(3, 1, 2, 2, 1, 2), races[RaceId.Midlanders].FactionLeaning);
+        Assert.Equal(new PerFactionType<double>(2, 3, 1, 1, 1, 0), races[RaceId.GrassRiders].FactionLeaning);
+        Assert.Equal(new PerFactionType<double>(1, 3, 3, 1, 1, 1), races[RaceId.Dwarf].FactionLeaning);
+        Assert.Equal(new PerFactionType<double>(0, 1, 2, 2, 1, 3), races[RaceId.Noonfolk].FactionLeaning);
         foreach (var race in races.Values)
             foreach (var type in Enum.GetValues<FactionType>())
             {
@@ -87,17 +87,17 @@ public class FactionTests
             }
 
         // A race that says nothing leans to every type alike.
-        Assert.Equal(new PerFactionType<double>(1, 1, 1, 1, 1, 1), new Race("x", "X", true, Everywhere(1)).FactionLeaning);
+        Assert.Equal(new PerFactionType<double>(1, 1, 1, 1, 1, 1), new Race(A, "X", true, Everywhere(1)).FactionLeaning);
     }
 
     [Fact]
     public void The_default_races_carry_the_appreciated_and_hated_races_of_the_appendix()
     {
         var races = Catalogue.Default.Races.ToDictionary(r => r.Id);
-        Assert.Equal(["halfling", "dwarf", "gnome", "flinchless", "catfolk"], races["midlanders"].AppreciatedRaces);
-        Assert.Equal(["northmen", "grassRiders", "elf"], races["midlanders"].HatedRaces);
-        Assert.Equal(["northmen"], races["hoarkin"].AppreciatedRaces);
-        Assert.Equal(["hearthbloods"], races["hoarkin"].HatedRaces);
+        Assert.Equal([RaceId.Halfling, RaceId.Dwarf, RaceId.Gnome, RaceId.Flinchless, RaceId.Catfolk], races[RaceId.Midlanders].AppreciatedRaces);
+        Assert.Equal([RaceId.Northmen, RaceId.GrassRiders, RaceId.Elf], races[RaceId.Midlanders].HatedRaces);
+        Assert.Equal([RaceId.Northmen], races[RaceId.Hoarkin].AppreciatedRaces);
+        Assert.Equal([RaceId.Hearthbloods], races[RaceId.Hoarkin].HatedRaces);
         foreach (var race in races.Values)
         {
             // Every default race appreciates and hates some race, each another race of the list, and none in both.
@@ -111,16 +111,15 @@ public class FactionTests
         _ = new PopulationRules(ParameterSet.Default, Catalogue.Default); // the default list passes the check of the lists
 
         // A race that says nothing has empty lists.
-        var plain = new Race("x", "X", true, Everywhere(1));
+        var plain = new Race(A, "X", true, Everywhere(1));
         Assert.Empty(plain.AppreciatedRaces);
         Assert.Empty(plain.HatedRaces);
 
-        // A race that lists itself, an unknown race, or one race in both lists is refused.
-        var other = new Race("y", "Y", true, Everywhere(1));
-        Assert.Throws<ArgumentException>(() => With(null, plain with { HatedRaces = ["x"] }, other).Population());
-        Assert.Throws<ArgumentException>(() => With(null, plain with { AppreciatedRaces = ["z"] }, other).Population());
-        Assert.Throws<ArgumentException>(() => With(null, plain with { AppreciatedRaces = ["y"], HatedRaces = ["y"] }, other).Population());
-        _ = With(null, plain with { AppreciatedRaces = ["y"] }, other with { HatedRaces = ["x"], Enabled = false }).Population();
+        // A race that lists itself, or one race in both lists, is refused.
+        var other = new Race(B, "Y", true, Everywhere(1));
+        Assert.Throws<ArgumentException>(() => With(null, plain with { HatedRaces = [A] }, other).Population());
+        Assert.Throws<ArgumentException>(() => With(null, plain with { AppreciatedRaces = [B], HatedRaces = [B] }, other).Population());
+        _ = With(null, plain with { AppreciatedRaces = [B] }, other with { HatedRaces = [A], Enabled = false }).Population();
     }
 
     [Fact]
@@ -143,7 +142,7 @@ public class FactionTests
     [Fact]
     public void A_region_without_persons_has_no_faction()
     {
-        var parameters = With(null, Race("a", 1, Only(FactionType.Family)));
+        var parameters = With(null, Race(A, 1, Only(FactionType.Family)));
         var work = Build(parameters, [GrainLand(food: 0)]);
         Assert.Empty(work.Factions);
         Assert.Null(work.Reading);
@@ -157,7 +156,7 @@ public class FactionTests
     {
         foreach (var type in Enum.GetValues<FactionType>())
         {
-            var parameters = With(null, Race("a", 1, Only(type)));
+            var parameters = With(null, Race(A, 1, Only(type)));
             // Supernatural grain land: every type has a fit above 0, the mages too.
             var land = GrainLand() with { Supernatural = 100 };
             for (var i = 0; i < 20; i++)
@@ -167,7 +166,7 @@ public class FactionTests
                 Assert.Same(work.Factions[0], ruling);
                 Assert.Equal(Faction.RulingSlot, ruling.Slot);
                 Assert.Equal(type, ruling.Type);
-                Assert.Equal("a", ruling.LeadRace);
+                Assert.Equal(A, ruling.LeadRace);
                 // The best Prospect on show that holds the lead race.
                 Assert.Equal(new PatchId(0, 0), ruling.Seat);
                 Assert.Null(ruling.Ground);
@@ -182,9 +181,9 @@ public class FactionTests
         // Two races that lean alike, one with twice the persons of the other.
         Setup Parameters(double power) => With(
             new FactionParameters { RacePower = power },
-            Race("large", 2, Only(FactionType.Family)), Race("small", 1, Only(FactionType.Family)));
+            Race(A, 2, Only(FactionType.Family)), Race(B, 1, Only(FactionType.Family)));
         int Led(Setup parameters) => Enumerable.Range(0, 400)
-            .Count(i => Build(parameters, [GrainLand()], new GridCoord(i, 0)).Factions[0].LeadRace == "large");
+            .Count(i => Build(parameters, [GrainLand()], new GridCoord(i, 0)).Factions[0].LeadRace == A);
 
         var byShare = Led(Parameters(1));     // 2 : 1
         var byDefault = Led(Parameters(5));   // 32 : 1
@@ -197,11 +196,11 @@ public class FactionTests
     [Fact]
     public void The_land_moves_the_fits()
     {
-        var rules = With(null, Race("a", 1, Only(FactionType.Family))).Factions(1);
+        var rules = With(null, Race(A, 1, Only(FactionType.Family))).Factions(1);
         // One patch of the given kind, as large as it takes to feed the persons at 30 per km².
         FactionReading Reading(FactionPatch patch, int persons)
         {
-            var population = With(null, Race("a", 1, Only(FactionType.Family))).Population(1);
+            var population = With(null, Race(A, 1, Only(FactionType.Family))).Population(1);
             FactionPatch[] land = [patch with { AreaKm2 = persons / 30.0 }];
             var races = population.Share(default, land.Select(x => new PopulationPatch(x.Biome, 100, x.AreaKm2, x.Resources, 0.5)).ToArray());
             Assert.Equal(persons, races.Persons.Sum(), 6);
@@ -250,8 +249,8 @@ public class FactionTests
 
         var ids = colours.Select(c => c.Id).ToHashSet();
         var races = Catalogue.Default.Races.ToDictionary(r => r.Id);
-        Assert.Equal(["saffron", "indigo", "gold"], races["twofold"].FavouriteColours);
-        Assert.Equal(["forestGreen", "grey", "brown", "silver"], races["elf"].FavouriteColours);
+        Assert.Equal(["saffron", "indigo", "gold"], races[RaceId.Twofold].FavouriteColours);
+        Assert.Equal(["forestGreen", "grey", "brown", "silver"], races[RaceId.Elf].FavouriteColours);
         foreach (var race in races.Values)
         {
             Assert.InRange(race.FavouriteColours.Count, 3, 4);
@@ -260,7 +259,7 @@ public class FactionTests
         }
 
         // A race that says nothing has no favourite colour.
-        var plain = new Race("x", "X", true, Everywhere(1));
+        var plain = new Race(A, "X", true, Everywhere(1));
         Assert.Empty(plain.FavouriteColours);
 
         // A favourite colour that is no colour, a colour twice and a value that is no colour are refused.
@@ -275,9 +274,9 @@ public class FactionTests
     {
         Race[] races =
         [
-            Race("a", 3, new(3, 2, 2, 2, 1, 2)) with { FavouriteColours = ["red", "blue", "silver"] },
-            Race("b", 2, new(2, 3, 2, 1, 1, 2)) with { FavouriteColours = ["black", "gold", "white"] },
-            Race("c", 1, new(1, 1, 3, 2, 1, 3)),
+            Race(A, 3, new(3, 2, 2, 2, 1, 2)) with { FavouriteColours = ["red", "blue", "silver"] },
+            Race(B, 2, new(2, 3, 2, 1, 1, 2)) with { FavouriteColours = ["black", "gold", "white"] },
+            Race(C, 1, new(1, 1, 3, 2, 1, 3)),
         ];
         FactionPatch[] land = [GrainLand(), GrainLand(), new(64, Biome.BorealForest, ElevationType.Mountains, Resources(0.9, (Resource.Gold, 0.5), (Resource.Salt, 0.5)), 0)];
         var parameters = With(new FactionParameters { OppositionTension = 0, TensionJitter = 0, LesserFit = 0 }, races);
@@ -296,7 +295,7 @@ public class FactionTests
                 Assert.NotEqual(f.MainColour, f.SecondaryColour);
                 // The secondary colour stands out against the main colour: every default colour has one that does.
                 Assert.True(Math.Abs(lightness[f.MainColour!] - lightness[f.SecondaryColour!]) >= 0.25, $"{f.MainColour} and {f.SecondaryColour}");
-                if (f.LeadRace == "c") continue;
+                if (f.LeadRace == C) continue;
                 factions++;
                 if (favourites[f.LeadRace].Contains(f.MainColour)) favourite++;
             }
@@ -346,7 +345,7 @@ public class FactionTests
     {
         Race[] races =
         [
-            Race("a", 3, new(3, 2, 2, 2, 1, 2)), Race("b", 2, new(2, 3, 2, 1, 1, 2)), Race("c", 1, new(1, 1, 3, 2, 1, 3)),
+            Race(A, 3, new(3, 2, 2, 2, 1, 2)), Race(B, 2, new(2, 3, 2, 1, 1, 2)), Race(C, 1, new(1, 1, 3, 2, 1, 3)),
         ];
         FactionPatch[] land = [GrainLand(), new(64, Biome.BorealForest, ElevationType.Mountains, Resources(0.6, (Resource.Gold, 0.5)), 0)];
 
@@ -362,7 +361,7 @@ public class FactionTests
             Assert.Equal(FactionRole.Opposition, opposition.Role);
             Assert.Equal(Faction.OppositionSlot, opposition.Slot);
             Assert.NotNull(opposition.Ground);
-            Assert.Contains(opposition.LeadRace, new[] { "a", "b", "c" });
+            Assert.Contains(opposition.LeadRace, new[] { A, B, C });
             // A people does not oppose a ruler of its own people as a people.
             if (opposition.Type == FactionType.Race) Assert.NotEqual(ruling.LeadRace, opposition.LeadRace);
             // No mages against the ruler where the land is not supernatural.
@@ -384,7 +383,7 @@ public class FactionTests
     [Fact]
     public void Lesser_factions_follow_the_persons_and_the_fit()
     {
-        Race[] races = [Race("a", 3, new(3, 1, 2, 2, 1, 2)), Race("b", 1, new(1, 3, 3, 1, 1, 1))];
+        Race[] races = [Race(A, 3, new(3, 1, 2, 2, 1, 2)), Race(B, 1, new(1, 3, 3, 1, 1, 1))];
         // Three patch cells of full land feed 5,760 persons.
         FactionPatch[] land = [GrainLand(), GrainLand(), new(64, Biome.TemperateGrassland, ElevationType.FlatLand, Resources(1, (Resource.Salt, 0.5)), 0)];
 
@@ -429,13 +428,13 @@ public class FactionTests
     [Fact]
     public void A_kind_whose_vocations_are_all_off_is_not_taken()
     {
-        var races = new[] { Race("a", 1, new(3, 1, 2, 2, 1, 2)) };
+        var races = new[] { Race(A, 1, new(3, 1, 2, 2, 1, 2)) };
         var open = With(new FactionParameters { LesserFit = 0, LesserJitter = 0, MaxLesserFactions = 20, PersonsPerLesserFaction = 1, OppositionTension = 5 }, races);
         var kinds = Build(open, [GrainLand()]).Factions.Where(f => f.Role == FactionRole.Lesser).Select(f => f.Kind).ToArray();
         Assert.Contains("merchants", kinds);
         Assert.Contains("order", kinds);
 
-        string[] off = ["merchant", "shopkeeper", "carter"];
+        VocationId[] off = [VocationId.Merchant, VocationId.Shopkeeper, VocationId.Carter];
         var without = open with
         {
             Catalogue = open.Catalogue with { Vocations = open.Catalogue.Vocations.Select(v => v with { Enabled = !off.Contains(v.Id) }).ToArray() },
@@ -443,13 +442,13 @@ public class FactionTests
         var left = Build(without, [GrainLand()]).Factions.Where(f => f.Role == FactionRole.Lesser).ToArray();
         Assert.DoesNotContain(left, f => f.Kind == "merchants");
         // The caravan company loses two of its three vocations and keeps the third.
-        Assert.Equal(["innkeeper"], left.Single(f => f.Kind == "caravaneers").Vocations);
+        Assert.Equal([VocationId.Innkeeper], left.Single(f => f.Kind == "caravaneers").Vocations);
     }
 
     [Fact]
     public void The_factions_of_a_region_are_a_pure_function_of_the_region_and_the_seed()
     {
-        Race[] races = [Race("a", 3, new(3, 2, 2, 2, 1, 2)), Race("b", 2, new(2, 3, 2, 1, 1, 2))];
+        Race[] races = [Race(A, 3, new(3, 2, 2, 2, 1, 2)), Race(B, 2, new(2, 3, 2, 1, 1, 2))];
         // Without sharpness the leanings alone decide the type, so the rulers vary.
         var parameters = With(new FactionParameters { Sharpness = 0 }, races);
         FactionPatch[] land = [GrainLand(), GrainLand()];

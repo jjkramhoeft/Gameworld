@@ -10,7 +10,7 @@ public class LooksTests
 {
     private static readonly Sex[] Sexes = [Sex.Female, Sex.Male];
 
-    private static Wearer Adult(string race, Sex sex = Sex.Female, int age = 30, WealthLevel wealth = WealthLevel.Common, bool married = false, string? vocation = null) =>
+    private static Wearer Adult(RaceId race, Sex sex = Sex.Female, int age = 30, WealthLevel wealth = WealthLevel.Common, bool married = false, VocationId? vocation = null) =>
         new(race, sex, age, wealth, married, vocation);
 
     [Fact]
@@ -42,7 +42,7 @@ public class LooksTests
         Assert.Equal(Enum.GetValues<AccessoryKind>(), p.Accessories.Select(a => a.Kind).Distinct().Order());
 
         // The world of the defaults has the rules.
-        Assert.NotEmpty(World.Create("looks").LooksRules.SkinColoursOf("elf"));
+        Assert.NotEmpty(World.Create("looks").LooksRules.SkinColoursOf(RaceId.Elf));
     }
 
     private static string Flat(Hairstyle h) => $"{h.Id}|{h.Name}|{h.Enabled}|{h.Description}|{h.Lore}|{Flat(h.WornBy)}";
@@ -90,11 +90,11 @@ public class LooksTests
             Assert.Equal(race.EyeColours, rules.EyeColoursOf(race.Id).Select(c => c.Id));
             Assert.Equal(race.HairColours, rules.HairColoursOf(race.Id).Select(c => c.Id));
             // The Noonfolk have no hair at all; every other race has a hair colour.
-            Assert.Equal(race.Id == "noonfolk", rules.HairColoursOf(race.Id).Count == 0);
+            Assert.Equal(race.Id == RaceId.Noonfolk, rules.HairColoursOf(race.Id).Count == 0);
         }
-        Assert.Equal(["frostPale"], p.Races.Single(r => r.Id == "hoarkin").SkinColours);
-        Assert.Equal(["silverGrey"], p.Races.Single(r => r.Id == "flinchless").EyeColours);
-        Assert.Equal(12, p.Races.Single(r => r.Id == "flinchless").SkinColours.Count);
+        Assert.Equal(["frostPale"], p.Races.Single(r => r.Id == RaceId.Hoarkin).SkinColours);
+        Assert.Equal(["silverGrey"], p.Races.Single(r => r.Id == RaceId.Flinchless).EyeColours);
+        Assert.Equal(12, p.Races.Single(r => r.Id == RaceId.Flinchless).SkinColours.Count);
 
         // Every colour of the three lists is the colour of some race.
         Assert.Equal(p.SkinColours.Select(c => c.Id).Order(), p.Races.SelectMany(r => r.SkinColours).Distinct().Order());
@@ -113,9 +113,10 @@ public class LooksTests
         Assert.Null(rules.GreyingOf("no such colour"));
 
         // A race that is not in the list has no colours.
-        Assert.Empty(rules.SkinColoursOf("goblin"));
-        Assert.Empty(rules.EyeColoursOf("goblin"));
-        Assert.Empty(rules.HairColoursOf("goblin"));
+        var without = new LooksRules(p with { Races = p.Races.Where(r => r.Id != RaceId.Orc).ToArray() });
+        Assert.Empty(without.SkinColoursOf(RaceId.Orc));
+        Assert.Empty(without.EyeColoursOf(RaceId.Orc));
+        Assert.Empty(without.HairColoursOf(RaceId.Orc));
     }
 
     [Fact]
@@ -141,7 +142,7 @@ public class LooksTests
             from wealth in Enum.GetValues<WealthLevel>()
             from age in new[] { 20, 50 }
             from married in new[] { false, true }
-            from vocation in p.Vocations.Select(v => (string?)v.Id).Append(null)
+            from vocation in p.Vocations.Select(v => (VocationId?)v.Id).Append(null)
             select new Wearer(race.Id, sex, age, wealth, married, vocation)).ToArray();
         Assert.Equal(p.Hairstyles.Select(h => h.Id), p.Hairstyles.Where(h => wearers.Any(w => LooksRules.Fits(h.WornBy, w))).Select(h => h.Id));
         Assert.Equal(p.Outfits.Select(o => o.Id), p.Outfits.Where(o => wearers.Any(w => LooksRules.Fits(o.WornBy, w))).Select(o => o.Id));
@@ -157,45 +158,45 @@ public class LooksTests
         string[] Jewels(Wearer w) => rules.AccessoriesOf(w).Select(a => a.Id).ToArray();
 
         // A race with one dress wears it whatever the sex and the wealth.
-        Assert.Equal(["singleSealskin"], Dress(Adult("hoarkin", Sex.Male, wealth: WealthLevel.Rich)));
-        Assert.Equal(["ringedBeardBraids"], Hair(Adult("dwarf")));
-        Assert.Equal(["hairless"], Hair(Adult("noonfolk", Sex.Male)));
+        Assert.Equal(["singleSealskin"], Dress(Adult(RaceId.Hoarkin, Sex.Male, wealth: WealthLevel.Rich)));
+        Assert.Equal(["ringedBeardBraids"], Hair(Adult(RaceId.Dwarf)));
+        Assert.Equal(["hairless"], Hair(Adult(RaceId.Noonfolk, Sex.Male)));
 
         // The wealth: a Midlander woman from rags to the surcoat.
-        Assert.Equal(["beggarsRags"], Dress(Adult("midlanders", wealth: WealthLevel.Destitute)));
-        Assert.Equal(["kirtleAndApron"], Dress(Adult("midlanders", wealth: WealthLevel.Poor)));
-        Assert.Equal(["kirtleAndApron", "guildCutTownDress"], Dress(Adult("midlanders")));
-        Assert.Equal(["sidelessSurcoat", "highBeltedGown"], Dress(Adult("midlanders", wealth: WealthLevel.Rich)));
+        Assert.Equal(["beggarsRags"], Dress(Adult(RaceId.Midlanders, wealth: WealthLevel.Destitute)));
+        Assert.Equal(["kirtleAndApron"], Dress(Adult(RaceId.Midlanders, wealth: WealthLevel.Poor)));
+        Assert.Equal(["kirtleAndApron", "guildCutTownDress"], Dress(Adult(RaceId.Midlanders)));
+        Assert.Equal(["sidelessSurcoat", "highBeltedGown"], Dress(Adult(RaceId.Midlanders, wealth: WealthLevel.Rich)));
 
         // The vocation: only a smith wears the apron, a Dwarf smith too.
-        Assert.Contains("smithsLeatherApron", Dress(Adult("midlanders", Sex.Male, vocation: "smith")));
-        Assert.DoesNotContain("smithsLeatherApron", Dress(Adult("midlanders", Sex.Male, vocation: "farmer")));
-        Assert.Equal(["smithsLeatherApron", "thickWoolAndToolBelt"], Dress(Adult("dwarf", vocation: "smith")));
-        Assert.Contains("tonsure", Hair(Adult("midlanders", Sex.Male, vocation: "priest")));
-        Assert.DoesNotContain("tonsure", Hair(Adult("midlanders", Sex.Male)));
+        Assert.Contains("smithsLeatherApron", Dress(Adult(RaceId.Midlanders, Sex.Male, vocation: VocationId.Smith)));
+        Assert.DoesNotContain("smithsLeatherApron", Dress(Adult(RaceId.Midlanders, Sex.Male, vocation: VocationId.Farmer)));
+        Assert.Equal(["smithsLeatherApron", "thickWoolAndToolBelt"], Dress(Adult(RaceId.Dwarf, vocation: VocationId.Smith)));
+        Assert.Contains("tonsure", Hair(Adult(RaceId.Midlanders, Sex.Male, vocation: VocationId.Priest)));
+        Assert.DoesNotContain("tonsure", Hair(Adult(RaceId.Midlanders, Sex.Male)));
 
         // The age: the sash of a Twofold changes at the Turning.
-        Assert.Equal(["wrappedCottonSaffronSash"], Dress(Adult("twofold", age: 29)));
-        Assert.Equal(["wrappedCottonIndigoSash"], Dress(Adult("twofold", age: 30)));
+        Assert.Equal(["wrappedCottonSaffronSash"], Dress(Adult(RaceId.Twofold, age: 29)));
+        Assert.Equal(["wrappedCottonIndigoSash"], Dress(Adult(RaceId.Twofold, age: 30)));
 
         // The marriage: a wife covers her hair, and wears the ring.
-        Assert.Contains("veilAndWimple", Hair(Adult("midlanders", married: true)));
-        Assert.DoesNotContain("veilAndWimple", Hair(Adult("midlanders")));
-        Assert.Contains("looseWithCirclet", Hair(Adult("midlanders", age: 20)));
-        Assert.DoesNotContain("looseWithCirclet", Hair(Adult("midlanders", age: 20, married: true)));
-        Assert.Contains("claspedHandsRing", Jewels(Adult("midlanders", married: true)));
-        Assert.DoesNotContain("claspedHandsRing", Jewels(Adult("midlanders")));
+        Assert.Contains("veilAndWimple", Hair(Adult(RaceId.Midlanders, married: true)));
+        Assert.DoesNotContain("veilAndWimple", Hair(Adult(RaceId.Midlanders)));
+        Assert.Contains("looseWithCirclet", Hair(Adult(RaceId.Midlanders, age: 20)));
+        Assert.DoesNotContain("looseWithCirclet", Hair(Adult(RaceId.Midlanders, age: 20, married: true)));
+        Assert.Contains("claspedHandsRing", Jewels(Adult(RaceId.Midlanders, married: true)));
+        Assert.DoesNotContain("claspedHandsRing", Jewels(Adult(RaceId.Midlanders)));
 
         // The sex and the race.
-        Assert.Contains("amberAndGlassBeadString", Jewels(Adult("northmen")));
-        Assert.DoesNotContain("amberAndGlassBeadString", Jewels(Adult("northmen", Sex.Male)));
-        Assert.DoesNotContain("amberAndGlassBeadString", Jewels(Adult("amberbloods")));
-        Assert.Empty(Jewels(Adult("duskreaders", wealth: WealthLevel.Rich)));
+        Assert.Contains("amberAndGlassBeadString", Jewels(Adult(RaceId.Northmen)));
+        Assert.DoesNotContain("amberAndGlassBeadString", Jewels(Adult(RaceId.Northmen, Sex.Male)));
+        Assert.DoesNotContain("amberAndGlassBeadString", Jewels(Adult(RaceId.Amberbloods)));
+        Assert.Empty(Jewels(Adult(RaceId.Duskreaders, wealth: WealthLevel.Rich)));
 
         // The person of a household.
-        var household = new Household(0, 0, null, "midlanders", WealthLevel.Rich, "Alder", Sex.Male, 41, 2, []);
-        var head = new Person(0, 0, "Edric", "Alder", "midlanders", Sex.Male, 41, HouseholdRole.Head, "noble", Spouse: 1);
-        Assert.Equal(new Wearer("midlanders", Sex.Male, 41, WealthLevel.Rich, true, "noble"), Wearer.Of(head, household));
+        var household = new Household(0, 0, null, RaceId.Midlanders, WealthLevel.Rich, "Alder", Sex.Male, 41, 2, []);
+        var head = new Person(0, 0, "Edric", "Alder", RaceId.Midlanders, Sex.Male, 41, HouseholdRole.Head, VocationId.Noble, Spouse: 1);
+        Assert.Equal(new Wearer(RaceId.Midlanders, Sex.Male, 41, WealthLevel.Rich, true, VocationId.Noble), Wearer.Of(head, household));
         Assert.Contains("kingsMantleAndCrown", Dress(Wearer.Of(head, household)));
     }
 
@@ -237,22 +238,22 @@ public class LooksTests
     public void A_limit_that_is_left_out_limits_nothing()
     {
         var everybody = new WornBy();
-        Assert.True(LooksRules.Fits(everybody, Adult("orc", Sex.Male, 3, WealthLevel.Destitute)));
-        Assert.True(LooksRules.Fits(null, Adult("orc")));
+        Assert.True(LooksRules.Fits(everybody, Adult(RaceId.Orc, Sex.Male, 3, WealthLevel.Destitute)));
+        Assert.True(LooksRules.Fits(null, Adult(RaceId.Orc)));
 
         var limits = new WornBy
         {
-            Sex = Sex.Female, Races = ["elf", "orc"], LowestWealth = WealthLevel.Poor, HighestWealth = WealthLevel.Comfortable,
-            Vocations = ["smith"], LowestAge = 20, HighestAge = 40, Married = false,
+            Sex = Sex.Female, Races = [RaceId.Elf, RaceId.Orc], LowestWealth = WealthLevel.Poor, HighestWealth = WealthLevel.Comfortable,
+            Vocations = [VocationId.Smith], LowestAge = 20, HighestAge = 40, Married = false,
         };
-        var fits = Adult("orc", vocation: "smith");
+        var fits = Adult(RaceId.Orc, vocation: VocationId.Smith);
         Assert.True(LooksRules.Fits(limits, fits));
         Assert.False(LooksRules.Fits(limits, fits with { Sex = Sex.Male }));
-        Assert.False(LooksRules.Fits(limits, fits with { Race = "dwarf" }));
+        Assert.False(LooksRules.Fits(limits, fits with { Race = RaceId.Dwarf }));
         Assert.False(LooksRules.Fits(limits, fits with { Wealth = WealthLevel.Destitute }));
         Assert.False(LooksRules.Fits(limits, fits with { Wealth = WealthLevel.Rich }));
         Assert.True(LooksRules.Fits(limits, fits with { Wealth = WealthLevel.Poor }));
-        Assert.False(LooksRules.Fits(limits, fits with { Vocation = "farmer" }));
+        Assert.False(LooksRules.Fits(limits, fits with { Vocation = VocationId.Farmer }));
         Assert.False(LooksRules.Fits(limits, fits with { Vocation = null }));
         Assert.False(LooksRules.Fits(limits, fits with { Age = 19 }));
         Assert.False(LooksRules.Fits(limits, fits with { Age = 41 }));
@@ -267,9 +268,9 @@ public class LooksTests
             Accessories = [new("bead", "Bead", true, AccessoryKind.Necklace), new("off", "Off", false, AccessoryKind.Ring)],
         };
         var rules = new LooksRules(p);
-        Assert.Equal(["plain"], rules.HairstylesOf(Adult("orc")).Select(h => h.Id));
-        Assert.Equal(["smock"], rules.OutfitsOf(Adult("orc")).Select(o => o.Id));
-        Assert.Equal(["bead"], rules.AccessoriesOf(Adult("orc")).Select(a => a.Id));
+        Assert.Equal(["plain"], rules.HairstylesOf(Adult(RaceId.Orc)).Select(h => h.Id));
+        Assert.Equal(["smock"], rules.OutfitsOf(Adult(RaceId.Orc)).Select(o => o.Id));
+        Assert.Equal(["bead"], rules.AccessoriesOf(Adult(RaceId.Orc)).Select(a => a.Id));
     }
 
     [Fact]
@@ -277,11 +278,11 @@ public class LooksTests
     {
         var set = Catalogue.Default with
         {
-            Hairstyles = [new("plain", "Plain", true), new("bun", "Bun", true) { WornBy = new() { Sex = Sex.Female, Races = ["elf"], Married = true } }],
+            Hairstyles = [new("plain", "Plain", true), new("bun", "Bun", true) { WornBy = new() { Sex = Sex.Female, Races = [RaceId.Elf], Married = true } }],
             Outfits = [new("smock", "Smock", true) { MainColour = "grey", Description = "A grey smock." }],
             Accessories = [new("bead", "Bead", true, AccessoryKind.BodyJewellery)],
             HairColours = [new("black", "Black", "black hair") { Greying = "grey" }, new("grey", "Grey", "grey hair")],
-            Races = [new("elf", "Elves", true, TestData.Everywhere(0) with { Tundra = 1 }) { HairColours = ["black"] }],
+            Races = [new(RaceId.Elf, "Elves", true, TestData.Everywhere(0) with { Tundra = 1 }) { HairColours = ["black"] }],
         };
         Assert.Equal((null, 0, WealthLevel.Destitute, WealthLevel.Rich, 0, null, null, null),
             (set.Hairstyles[0].WornBy.Sex, set.Hairstyles[0].WornBy.Races.Count, set.Hairstyles[0].WornBy.LowestWealth, set.Hairstyles[0].WornBy.HighestWealth,
@@ -297,11 +298,11 @@ public class LooksTests
         Assert.Empty(elf.SkinColours);
         Assert.Empty(elf.EyeColours);
         var rules = new LooksRules(set);
-        Assert.Empty(rules.SkinColoursOf("elf"));
-        Assert.Equal(["black"], rules.HairColoursOf("elf").Select(c => c.Id));
+        Assert.Empty(rules.SkinColoursOf(RaceId.Elf));
+        Assert.Equal(["black"], rules.HairColoursOf(RaceId.Elf).Select(c => c.Id));
         Assert.Equal("grey", rules.GreyingOf("black")!.Id);
-        Assert.Equal(["plain"], rules.HairstylesOf(Adult("elf")).Select(h => h.Id));
-        Assert.Equal(["plain", "bun"], rules.HairstylesOf(Adult("elf", married: true)).Select(h => h.Id));
+        Assert.Equal(["plain"], rules.HairstylesOf(Adult(RaceId.Elf)).Select(h => h.Id));
+        Assert.Equal(["plain", "bun"], rules.HairstylesOf(Adult(RaceId.Elf, married: true)).Select(h => h.Id));
     }
 
     [Fact]
@@ -314,7 +315,7 @@ public class LooksTests
             Assert.Contains(because, e.Message);
             Assert.Throws<ArgumentException>(() => World.Create("looks", catalogue: set));
         }
-        static WornBy By(string[]? races = null, string[]? vocations = null, WealthLevel from = WealthLevel.Destitute, WealthLevel to = WealthLevel.Rich, int? fromAge = null, int? toAge = null) =>
+        static WornBy By(RaceId[]? races = null, VocationId[]? vocations = null, WealthLevel from = WealthLevel.Destitute, WealthLevel to = WealthLevel.Rich, int? fromAge = null, int? toAge = null) =>
             new() { Races = races ?? [], Vocations = vocations ?? [], LowestWealth = from, HighestWealth = to, LowestAge = fromAge, HighestAge = toAge };
 
         // An id is given and unique in its list.
@@ -325,8 +326,8 @@ public class LooksTests
         Refused(p with { Accessories = [new("", "A", true, AccessoryKind.Ring)] }, "An accessory of the Catalogue has no id.");
 
         // A race lists colours of the three lists.
-        var elf = p.Races.Single(r => r.Id == "elf");
-        Refused(p with { Races = [elf with { SkinColours = ["mauve"] }] }, "The race \"elf\" lists \"mauve\" in SkinColours");
+        var elf = p.Races.Single(r => r.Id == RaceId.Elf);
+        Refused(p with { Races = [elf with { SkinColours = ["mauve"] }] }, "The race \"Elf\" lists \"mauve\" in SkinColours");
         Refused(p with { Races = [elf with { EyeColours = ["mauve"] }] }, "in EyeColours, which is not an eye colour");
         Refused(p with { Races = [elf with { HairColours = ["mauve"] }] }, "in HairColours, which is not a hair colour");
 
@@ -335,9 +336,7 @@ public class LooksTests
         Refused(p with { HairColours = [new("a", "A", "a") { Greying = "b" }, new("b", "B", "b") { Greying = "a" }], Races = [] }, "does not end");
         Refused(p with { HairColours = [new("a", "A", "a") { Greying = "a" }], Races = [] }, "does not end");
 
-        // What is worn is worn by races and vocations of the lists, within a wealth and ages that do not run backwards.
-        Refused(p with { Hairstyles = [new("a", "A", true) { WornBy = By(races: ["goblin"]) }] }, "The hairstyle \"a\" lists \"goblin\" in WornBy.Races");
-        Refused(p with { Outfits = [new("a", "A", true) { WornBy = By(vocations: ["dentist"]) }] }, "The outfit \"a\" lists \"dentist\" in WornBy.Vocations");
+        // What is worn is worn within a wealth and ages that do not run backwards.
         Refused(p with { Accessories = [new("a", "A", true, AccessoryKind.Ring) { WornBy = By(from: WealthLevel.Rich, to: WealthLevel.Poor) }] }, "The accessory \"a\" is worn from Rich to Poor");
         Refused(p with { Hairstyles = [new("a", "A", true) { WornBy = By(fromAge: 40, toAge: 30) }] }, "is worn from the age 40 to 30");
         Refused(p with { Hairstyles = [new("a", "A", true) { WornBy = By(fromAge: -1) }] }, "the ages must be 0 or more");
@@ -348,14 +347,14 @@ public class LooksTests
         Refused(p with { Outfits = [new("a", "A", true) { AccentColour = "mauve" }] }, "has the AccentColour \"mauve\"");
 
         // An entry that is off is checked like the others, and limits that are left out are fine.
-        Refused(p with { Hairstyles = [new("a", "A", false) { WornBy = By(races: ["goblin"]) }] }, "goblin");
+        Refused(p with { Hairstyles = [new("a", "A", false) { WornBy = By(fromAge: 40, toAge: 30) }] }, "is worn from the age 40 to 30");
         _ = new LooksRules(p with { Hairstyles = [new("a", "A", true) { WornBy = null! }], Outfits = [], Accessories = [] });
     }
 
     [Fact]
     public void The_looks_of_a_person_are_written_and_read_back()
     {
-        var bare = new Person(0, 0, "Edric", "Alder", "midlanders", Sex.Male, 41, HouseholdRole.Head, "noble");
+        var bare = new Person(0, 0, "Edric", "Alder", RaceId.Midlanders, Sex.Male, 41, HouseholdRole.Head, VocationId.Noble);
         Assert.Null(bare.Looks);
 
         var looks = new Looks("ruddyFair", "blue", "greyingDark", "chestnut", "chinLengthBob", "furredGownAndWoundHood", "blue", "gold", ["goldSignetRing", "ringBrooch"]);
@@ -395,7 +394,7 @@ public class LooksTests
         return (new PersonRules(ParameterSet.Default, c, looks, seed), looks);
     }
 
-    private static Household Home(int slot, string race, int family, WealthLevel wealth = WealthLevel.Common, Sex sex = Sex.Male, int age = 40, int? faction = null, int servants = 0) =>
+    private static Household Home(int slot, RaceId race, int family, WealthLevel wealth = WealthLevel.Common, Sex sex = Sex.Male, int age = 40, int? faction = null, int servants = 0) =>
         new(slot, 0, faction, race, wealth, "Alder", sex, age, family, servants > 0 ? [new RacePersons(race, servants)] : []);
 
     /// <summary>Households of every default race, wealth and size, with their persons.</summary>
@@ -498,7 +497,7 @@ public class LooksTests
         for (var slot = 0; slot < 600; slot++)
         {
             // The Midlanders have five skin colours, eight eye colours and ten hair colours.
-            var household = Home(slot, "midlanders", family: 3 + slot % 6, age: 30 + slot % 30, servants: slot % 3);
+            var household = Home(slot, RaceId.Midlanders, family: 3 + slot % 6, age: 30 + slot % 30, servants: slot % 3);
             var persons = rules.PersonsOf(Here, household, null, Capital);
 
             // With its father and its mother in the household, every colour of a person is one of theirs.
@@ -561,7 +560,7 @@ public class LooksTests
         var seen = 0;
         for (var slot = 0; slot < 200; slot++)
         {
-            var persons = rules.PersonsOf(Here, Home(slot, "sunlanders", family: 5, age: 62 + slot % 4), null, Capital);
+            var persons = rules.PersonsOf(Here, Home(slot, RaceId.Sunlanders, family: 5, age: 62 + slot % 4), null, Capital);
             Assert.All(persons, p => Assert.Equal("black", p.Looks!.NaturalHairColour));
             Assert.Contains(persons[0].Looks!.HairColour, new[] { "greyingDark", "ironGrey", "white" });
             foreach (var child in persons.Where(p => p.Father == 0 && p.Age < LooksRules.GreyingFrom))
@@ -579,9 +578,9 @@ public class LooksTests
         var p = Catalogue.Default;
         var (rules, _) = Rules();
         var outfits = p.Outfits.ToDictionary(o => o.Id);
-        var faction = new Faction(0, FactionRole.Ruling, FactionType.Family, FactionForm.Crown, "midlanders", new PatchId(0, 0), null, [], null, 0.5,
+        var faction = new Faction(0, FactionRole.Ruling, FactionType.Family, FactionForm.Crown, RaceId.Midlanders, new PatchId(0, 0), null, [], null, 0.5,
             MainColour: "teal", SecondaryColour: "saffron");
-        var favourites = p.Races.Single(r => r.Id == "midlanders").FavouriteColours;
+        var favourites = p.Races.Single(r => r.Id == RaceId.Midlanders).FavouriteColours;
         Assert.DoesNotContain("teal", favourites);
 
         var open = 0;
@@ -590,7 +589,7 @@ public class LooksTests
         var plain = (Open: 0, Teal: 0, Favourite: 0);
         for (var slot = 0; slot < 400; slot++)
         {
-            foreach (var person in rules.PersonsOf(Here, Home(slot, "midlanders", family: 4, WealthLevel.Rich, faction: 0), faction, Capital))
+            foreach (var person in rules.PersonsOf(Here, Home(slot, RaceId.Midlanders, family: 4, WealthLevel.Rich, faction: 0), faction, Capital))
             {
                 if (person.Looks!.Outfit is not { } id || outfits[id].MainColour != null) continue;
                 open++;
@@ -604,7 +603,7 @@ public class LooksTests
                     if (person.Looks.OutfitAccentColour == "saffron") trimmed.Saffron++;
                 }
             }
-            foreach (var person in rules.PersonsOf(Here, Home(slot, "midlanders", family: 4, WealthLevel.Rich), null, Capital))
+            foreach (var person in rules.PersonsOf(Here, Home(slot, RaceId.Midlanders, family: 4, WealthLevel.Rich), null, Capital))
             {
                 if (person.Looks!.Outfit is not { } id || outfits[id].MainColour != null) continue;
                 plain.Open++;
@@ -625,7 +624,7 @@ public class LooksTests
     public void The_looks_are_drawn_from_streams_of_their_own()
     {
         var (rules, looks) = Rules();
-        var household = Home(4, "midlanders", family: 6, WealthLevel.Rich, servants: 2);
+        var household = Home(4, RaceId.Midlanders, family: 6, WealthLevel.Rich, servants: 2);
         var persons = rules.PersonsOf(Here, household, null, Capital);
 
         // The same household gives the same looks; another household, region or seed gives others.

@@ -29,7 +29,7 @@ public sealed class HouseholdRules
     public const double BranchChildChance = 0.5;
 
     private readonly HousingParameters _parameters;
-    private readonly Dictionary<string, NameStyle> _styles = new(StringComparer.Ordinal);
+    private readonly Dictionary<RaceId, NameStyle> _styles = new();
     private readonly uint _seed;
 
     /// <param name="seed">The seed of the foundation: it gives the draws.</param>
@@ -187,14 +187,14 @@ public sealed class HouseholdRules
                     var faction = factions[f];
                     var kept = round > 0 && faction.Type == FactionType.Family
                         ? settlements[heads[f][0].Settlement].Races[heads[f][0].Race].Race
-                        : null;
+                        : (RaceId?)null;
                     if (!leadRace && (kept != null || faction.Type == FactionType.Race)) continue;
-                    var wanted = leadRace ? kept ?? faction.LeadRace : null;
+                    var wanted = leadRace ? kept ?? faction.LeadRace : (RaceId?)null;
 
                     for (var s = 0; s < settlements.Count; s++)
                     {
                         if (atSeat != (s == seats[f])) continue;
-                        var r = wanted != null ? IndexOf(settlements[s], wanted, left[s]) : MostLeft(left[s]);
+                        var r = wanted is { } race ? IndexOf(settlements[s], race, left[s]) : MostLeft(left[s]);
                         if (r < 0) continue;
                         left[s][r]--;
                         heads[f].Add((s, r));
@@ -205,10 +205,10 @@ public sealed class HouseholdRules
     }
 
     /// <summary>The index of a race in the list of a city or a town when a person of it is left; −1 otherwise.</summary>
-    private static int IndexOf(Settlement settlement, string race, long[] left)
+    private static int IndexOf(Settlement settlement, RaceId race, long[] left)
     {
         for (var r = 0; r < settlement.Races.Count; r++)
-            if (left[r] > 0 && string.Equals(settlement.Races[r].Race, race, StringComparison.Ordinal)) return r;
+            if (left[r] > 0 && settlement.Races[r].Race == race) return r;
         return -1;
     }
 
@@ -312,9 +312,9 @@ public sealed class HouseholdRules
     }
 
     /// <summary>The name style of a race; Common for an id that is not a race of the Catalogue.</summary>
-    public NameStyle StyleOf(string race) => _styles.GetValueOrDefault(race, NameStyle.Common);
+    public NameStyle StyleOf(RaceId race) => _styles.GetValueOrDefault(race, NameStyle.Common);
 
     /// <summary>The surname of a household, in the name style of its race: one that no earlier household of the region has, where the stream gives one.</summary>
-    private string Surname(GridCoord region, int slot, string race, HashSet<string> taken) =>
+    private string Surname(GridCoord region, int slot, RaceId race, HashSet<string> taken) =>
         RegionNameRules.Surname(StyleOf(race), new Sfc32(Key(_seed, SurnamePurpose, region, slot, 0)), taken.Contains);
 }

@@ -49,7 +49,7 @@ public enum RaceStanding
 /// <param name="Race">The id of the race in the Catalogue.</param>
 /// <param name="Persons">How many persons of the race the land of the region can feed. 0 for a race that is not a race of the region.</param>
 /// <param name="Standing">Whether the race is a main race or a minority race of the region, or not a race of it.</param>
-public sealed record RacePopulation(string Race, long Persons, RaceStanding Standing = RaceStanding.Main);
+public sealed record RacePopulation(RaceId Race, long Persons, RaceStanding Standing = RaceStanding.Main);
 
 /// <summary>
 /// The potential population of a region: how many persons its land can feed, by its food
@@ -67,16 +67,16 @@ public sealed record PotentialPopulation(IReadOnlyList<RacePopulation> Races)
     public long Total => Races.Sum(r => r.Persons);
 
     /// <summary>The potential population of one race; 0 for a race that is off, not in the Catalogue or not a race of the region.</summary>
-    public long Of(string race) => Races.FirstOrDefault(r => r.Race == race)?.Persons ?? 0;
+    public long Of(RaceId race) => Races.FirstOrDefault(r => r.Race == race)?.Persons ?? 0;
 
     /// <summary>The ids of the races of the region, main and minority, in the order of the Catalogue.</summary>
-    public IEnumerable<string> RegionRaces => Races.Where(r => r.Standing != RaceStanding.Absent).Select(r => r.Race);
+    public IEnumerable<RaceId> RegionRaces => Races.Where(r => r.Standing != RaceStanding.Absent).Select(r => r.Race);
 
     /// <summary>The ids of the main races of the region, in the order of the Catalogue.</summary>
-    public IEnumerable<string> MainRaces => Races.Where(r => r.Standing == RaceStanding.Main).Select(r => r.Race);
+    public IEnumerable<RaceId> MainRaces => Races.Where(r => r.Standing == RaceStanding.Main).Select(r => r.Race);
 
     /// <summary>The ids of the minority races of the region, in the order of the Catalogue.</summary>
-    public IEnumerable<string> MinorityRaces => Races.Where(r => r.Standing == RaceStanding.Minority).Select(r => r.Race);
+    public IEnumerable<RaceId> MinorityRaces => Races.Where(r => r.Standing == RaceStanding.Minority).Select(r => r.Race);
 }
 
 /// <summary>
@@ -91,7 +91,7 @@ public sealed record PotentialPopulation(IReadOnlyList<RacePopulation> Races)
 public sealed record RegionPlan(
     IReadOnlyList<Prospect> Prospects,
     PotentialPopulation Population,
-    IReadOnlyList<IReadOnlyList<string>> ProspectRaces,
+    IReadOnlyList<IReadOnlyList<RaceId>> ProspectRaces,
     IReadOnlyList<string> ProspectNames,
     IReadOnlyList<Faction> Factions,
     string? Name = null)
@@ -117,7 +117,7 @@ public enum SettlementKind
 
 /// <summary>A number of persons of one race.</summary>
 /// <param name="Race">The id of the race in the Catalogue.</param>
-public sealed record RacePersons(string Race, long Persons);
+public sealed record RacePersons(RaceId Race, long Persons);
 
 /// <summary>
 /// A city or a town as a Stub: an actual settlement on a Prospect on show
