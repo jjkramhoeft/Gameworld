@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
 namespace Gameworld.Domain;
@@ -98,14 +97,12 @@ public sealed record WornBy
     public IReadOnlyList<VocationId> Vocations { get; init; } = [];
 
     /// <summary>The lowest age it is worn at, in years. By default, no lower limit.</summary>
-    [Range(0, 1000)]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int? LowestAge { get; init; }
 
     /// <summary>
     /// The highest age it is worn at, in years. Not below LowestAge. By default, no upper limit.
     /// </summary>
-    [Range(0, 1000)]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int? HighestAge { get; init; }
 
@@ -125,12 +122,9 @@ public sealed record WornBy
 /// <param name="Id">The id the generated data knows the hairstyle by, in camelCase like crownBraid.
 /// Unique in the list; keep it when the name changes.</param>
 /// <param name="Name">The name shown for the hairstyle.</param>
-/// <param name="Enabled">Whether the hairstyle exists in the world. A hairstyle that is off is worn
-/// by nobody.</param>
 public sealed partial record Hairstyle(
     string Id,
-    string Name,
-    bool Enabled)
+    string Name)
 {
     /// <summary>
     /// Who wears the hairstyle: the sex, the races, the wealth, the vocations, the ages and whether
@@ -156,7 +150,7 @@ public sealed partial record Hairstyle(
     private static Hairstyle Make(string id, string name, WornBy wornBy)
     {
         var (description, lore) = DefaultTexts.Of(DefaultTexts.Hairstyles, id);
-        return new(id, name, true) { WornBy = wornBy, Description = description, Lore = lore };
+        return new(id, name) { WornBy = wornBy, Description = description, Lore = lore };
     }
 }
 
@@ -169,12 +163,9 @@ public sealed partial record Hairstyle(
 /// <param name="Id">The id the generated data knows the outfit by, in camelCase like
 /// kirtleAndApron. Unique in the list; keep it when the name changes.</param>
 /// <param name="Name">The name shown for the outfit.</param>
-/// <param name="Enabled">Whether the outfit exists in the world. An outfit that is off is worn by
-/// nobody.</param>
 public sealed partial record Outfit(
     string Id,
-    string Name,
-    bool Enabled)
+    string Name)
 {
     /// <summary>What stands for the main colour of the outfit of the person in a description.</summary>
     public const string MainColourMark = "{main}";
@@ -234,7 +225,7 @@ public sealed partial record Outfit(
     private static Outfit Make(string id, string name, WornBy wornBy, string? main = null, string? accent = null)
     {
         var (description, lore) = DefaultTexts.Of(DefaultTexts.Outfits, id);
-        return new(id, name, true) { WornBy = wornBy, MainColour = main, AccentColour = accent, Description = description, Lore = lore };
+        return new(id, name) { WornBy = wornBy, MainColour = main, AccentColour = accent, Description = description, Lore = lore };
     }
 }
 
@@ -267,15 +258,12 @@ public enum AccessoryKind
 /// <param name="Id">The id the generated data knows the accessory by, in camelCase like
 /// goldSignetRing. Unique in the list; keep it when the name changes.</param>
 /// <param name="Name">The name shown for the accessory.</param>
-/// <param name="Enabled">Whether the accessory exists in the world. An accessory that is off is
-/// worn by nobody.</param>
 /// <param name="Kind">The kind of the accessory: Necklace, Earrings, Bracelet, Ring, Brooch, Crown,
 /// BodyJewellery or HairJewellery. It says where the piece sits, and a person wears at most one of
 /// a kind (society §9.5).</param>
 public sealed partial record Accessory(
     string Id,
     string Name,
-    bool Enabled,
     AccessoryKind Kind)
 {
     /// <summary>
@@ -302,7 +290,7 @@ public sealed partial record Accessory(
     private static Accessory Make(string id, string name, AccessoryKind kind, WornBy wornBy)
     {
         var (description, lore) = DefaultTexts.Of(DefaultTexts.Accessories, id);
-        return new(id, name, true, kind) { WornBy = wornBy, Description = description, Lore = lore };
+        return new(id, name, kind) { WornBy = wornBy, Description = description, Lore = lore };
     }
 }
 

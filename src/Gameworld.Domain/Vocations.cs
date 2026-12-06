@@ -97,14 +97,12 @@ public enum SettlementTier
 /// <param name="Id">The id the generated data knows the vocation by: a value of
 /// <see cref="VocationId"/>, once in the list.</param>
 /// <param name="Name">The name shown for the vocation.</param>
-/// <param name="Enabled">Whether the vocation exists in the world.</param>
 /// <param name="Sector">The sector of the vocation: one of nine (society §8).</param>
 /// <param name="LowestTier">The lowest tier of place in which the vocation is found: Countryside,
 /// Town, City or Capital (society §8).</param>
 public sealed partial record Vocation(
     VocationId Id,
     string Name,
-    bool Enabled,
     VocationSector Sector,
     SettlementTier LowestTier)
 {
@@ -113,7 +111,6 @@ public sealed partial record Vocation(
     /// cent. The shares of the defaults sum to 100. They are starting values, not tuned (society
     /// §8).
     /// </summary>
-    [Range(0, 100)]
     public double SharePercent { get; init; }
 
     /// <summary>
@@ -157,7 +154,7 @@ public sealed partial record Vocation(
         int lowestStanding, int highestStanding, bool onWater, string[] variants)
     {
         var (description, lore) = DefaultTexts.Of(DefaultTexts.Vocations, id);
-        return new(id, name, true, sector, lowestTier)
+        return new(id, name, sector, lowestTier)
         {
             SharePercent = sharePercent,
             Standing = new IntRange(lowestStanding, highestStanding),

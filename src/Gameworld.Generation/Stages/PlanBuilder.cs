@@ -37,7 +37,7 @@ public sealed class PlanWork
     /// <summary>The races of the region and how they share its land patches, in the order of the Elevated patches.</summary>
     public required RegionRaces Races { get; init; }
 
-    /// <summary>The potential population of the region, per race that is on.</summary>
+    /// <summary>The potential population of the region, per race.</summary>
     public PotentialPopulation Population => Races.Population;
 
     /// <summary>For each Prospect, in the order of <see cref="Prospects"/>: the ids of the races of a city or a town on it.</summary>

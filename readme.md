@@ -91,7 +91,7 @@ The set of all map and world parameters: the numbers the generation rules work w
 
 The lists of what the world is made of: the bedrocks, the races, the vocations, the tools, the colours, the six lists of portrait components (skin colours, eye colours, hair colours, hairstyles, outfits and accessories), the flora, the fauna and the texts of the resources, of the biomes, of the elevation types, of the types and the forms of faction, of the city and the town and of the settlement tiers.
 
-The Catalogue is defined in code, in `src/Gameworld.Domain`: every list is written out there as the entries of its type, and no file loads one. A race is added, changed or switched off in the code. A race and a vocation have an id that is a fixed value in the code, like a bedrock, a biome and a resource, and generated data points at them by it. The Catalogue belongs to the generator like the algorithms do: derived data depends on it, so after phase 1 a change to a list that changes derived data is a new generator version.
+The Catalogue is defined in code, in `src/Gameworld.Domain`: every list is written out there as the entries of its type, and no file loads one. A race is added, changed or taken out in the code. A race and a vocation have an id that is a fixed value in the code, like a bedrock, a biome and a resource, and generated data points at them by it. The Catalogue belongs to the generator like the algorithms do: derived data depends on it, so after phase 1 a change to a list that changes derived data is a new generator version.
 
 A race, a vocation and each of its variants, a tool, a kind of flora or fauna, a resource and each of its variants, a biome, a bedrock type, an elevation type, a type and a form of faction, a kind of settlement and a settlement tier each have a description and a lore: the texts a picture of it is to be drawn from, so that an invented thing looks the same every time. So do a hairstyle, an outfit and an accessory, and a skin, eye or hair colour has a description. No generation rule reads them. A text that is not written yet is `**missing description**`.
 
@@ -238,7 +238,7 @@ Ice & snow, Tundra, Cold steppe, Boreal forest, Cold desert, Temperate grassland
 
 The plants and the creatures of a patch. Flora has eleven types: Tree, Shrub, Flower, Herb, Fruit, Grass, Vine, Fungus, Moss, Aquatic and Arcane. Fauna has four: Critter, Animal, Beast and Monster. A kind is one entry of either: the oak, the grey wolf, the griffin.
 
-The flora and the fauna are two lists in the Catalogue. Each kind has an id, a name, a type, a toggle, the biomes it lives in (or the sea), a frequency, the Supernatural it needs, a description and a lore. A kind of flora can also stand in for a type: a patch that gets it gets no kind of that type. The lists hold 208 kinds of flora and 167 kinds of fauna. Only the arcane plants and the monsters need the Supernatural Field, so they are found where it is high. One arcane plant, the giant mushrooms, stands in for the trees: a rare patch of the forests where the Supernatural is high has mushrooms of tree height and no trees.
+The flora and the fauna are two lists in the Catalogue. Each kind has an id, a name, a type, the biomes it lives in (or the sea), a frequency, the Supernatural it needs, a description and a lore. A kind of flora can also stand in for a type: a patch that gets it gets no kind of that type. The lists hold 208 kinds of flora and 167 kinds of fauna. Only the arcane plants and the monsters need the Supernatural Field, so they are found where it is high. One arcane plant, the giant mushrooms, stands in for the trees: a rare patch of the forests where the Supernatural is high has mushrooms of tree height and no trees.
 
 A patch gets a few kinds of each (3 to 6 by default), drawn by frequency from the kinds that fit it, when its biome is chosen. The flora and fauna of a patch do not change its resources yet.
 
@@ -266,7 +266,7 @@ The peoples that live on the map. The Stub of every entity in this group is deri
 
 A people that can live in the world: Northmen, Elves, Dwarves and so on. Races are needed to generate factions, households and persons. Race is the only level: a race has no sub-races, and each human people is a race of its own, so there is no plain human race.
 
-The races are a list in the Catalogue. Each race has an id, a name, a toggle (on or off), a mark for a human race, a name style (which of the three name models its names come from), a frequency for each biome, a height modifier, a leaning to each type of faction, two lists of other races (the races it appreciates and the races it hates), a list of favourite colours, the skin, eye and hair colours its persons can have, a description (what a person of the race looks like) and a lore. The list holds 28 races, all on: seven human races (Northmen, Midlanders, Saltroad folk, Sunlanders, Grass riders, Rainkeepers, Canal folk), five classic races (Elves, Dwarves, Halflings, Gnomes, Orcs) and sixteen new near-human races (docs/society-generation.md Appendix A). A faction has a lead race. A household has the race of its family, one of the races of its city or town, and a person of the family has that race. A servant can be of another race of the place.
+The races are a list in the Catalogue. Each race has an id, a name, a mark for a human race, a name style (which of the three name models its names come from), a frequency for each biome, a height modifier, a leaning to each type of faction, two lists of other races (the races it appreciates and the races it hates), a list of favourite colours, the skin, eye and hair colours its persons can have, a description (what a person of the race looks like) and a lore. The list holds 28 races: seven human races (Northmen, Midlanders, Saltroad folk, Sunlanders, Grass riders, Rainkeepers, Canal folk), five classic races (Elves, Dwarves, Halflings, Gnomes, Orcs) and sixteen new near-human races (docs/society-generation.md Appendix A). A faction has a lead race. A household has the race of its family, one of the races of its city or town, and a person of the family has that race. A servant can be of another race of the place.
 
 #### Main race and minority race
 
@@ -276,7 +276,7 @@ A region does not hold every race. It holds up to six: four main races and two m
 
 An estimate of how many persons the land of a region can feed, for each race of the region. It is not a count of people that exist: cities and towns come in the Settled stage, where the potential population becomes the persons of the cities, the towns and the land. The persons of the cities and towns then get their households and become individual persons in the Housed and Peopled stages.
 
-Every land patch has a capacity that comes from its area, its food resources and the Prosperity field. The races of the region share it by their frequency in the biome of the patch and their height modifier at its height. So the races compete for the same land, and toggling a race off leaves its share to the others. A minority race is lifted towards a twentieth of the region, so that it is large enough to be met. A patch where no race of the region lives holds nobody. The potential population is calculated in the Planned stage.
+Every land patch has a capacity that comes from its area, its food resources and the Prosperity field. The races of the region share it by their frequency in the biome of the patch and their height modifier at its height. So the races compete for the same land, and taking a race out of the list leaves its share to the others. A minority race is lifted towards a twentieth of the region, so that it is large enough to be met. A patch where no race of the region lives holds nobody. The potential population is calculated in the Planned stage.
 
 #### Faction
 
@@ -334,13 +334,13 @@ The Stub of a person holds name, sex, age, race, vocation, role, family links an
 
 #### Vocation
 
-The work a person does: farmer, smith, priest. A person has one vocation and can have a by-work, a second vocation beside it. The vocation is not the role: the role is the position of the person in the household, in the vocation or in a faction. The vocations are a list in the Catalogue, like the races. Each vocation has an id, a name, a toggle, a sector (one of nine), the lowest tier of place it is found in (countryside, town, city or capital), a starting share of the labour force, a standing (a range on a scale of six, from outcast to ruling), its variants (the shepherd is a variant of the herder), a description and a lore. A variant has a name, a description and a lore of its own. The list holds 51 vocations.
+The work a person does: farmer, smith, priest. A person has one vocation and can have a by-work, a second vocation beside it. The vocation is not the role: the role is the position of the person in the household, in the vocation or in a faction. The vocations are a list in the Catalogue, like the races. Each vocation has an id, a name, a sector (one of nine), the lowest tier of place it is found in (countryside, town, city or capital), a starting share of the labour force, a standing (a range on a scale of six, from outcast to ruling), its variants (the shepherd is a variant of the herder), a description and a lore. A variant has a name, a description and a lore of its own. The list holds 51 vocations.
 
 A person of a city or a town gets its vocation in the Peopled stage. The head of a household of a faction holds a vocation of the faction. Any other head holds a vocation that is found in the place and whose standing fits the wealth of the household. The others of the family hold the vocation of the head or one of their own, a child holds none, and a servant is a servant. The variant, the by-work and the vocations of the countryside are not generated yet.
 
 #### Tool
 
-A thing a vocation works with: the anvil of the smith, the sickle of the farmer, the fleam of the healer. The tools are a list in the Catalogue, like the vocations. Each tool has an id, a name, a toggle, the vocations that work with it (the vocation it belongs to most first) an emblem weight (how well it serves as the emblem of its vocations on a coat of arms), a description and a lore. A tool can serve several vocations, and the tools of a vocation are the tools that list it. The list holds 146 tools, at least two for each vocation (docs/society-generation.md section 8.1).
+A thing a vocation works with: the anvil of the smith, the sickle of the farmer, the fleam of the healer. The tools are a list in the Catalogue, like the vocations. Each tool has an id, a name, the vocations that work with it (the vocation it belongs to most first) an emblem weight (how well it serves as the emblem of its vocations on a coat of arms), a description and a lore. A tool can serve several vocations, and the tools of a vocation are the tools that list it. The list holds 146 tools, at least two for each vocation (docs/society-generation.md section 8.1).
 
 Nothing draws a tool yet. The coats of arms of houses, guilds and some cities are to take their charges from the tools of a vocation, as a smiths' guild bears hammers, and a portrait can show what a person holds at work. A tool is not the produced resource group Tools: the group is goods a place makes, a tool of the list is a kind of thing a person works with.
 
@@ -362,19 +362,19 @@ The colour of the skin, the eyes and the hair of a person. Each has an id, a nam
 
 #### Hairstyle
 
-How a person wears the hair, with the beard or the head covering where that is the point of it: a crown braid, a topknot, a veil and wimple. Each hairstyle has an id, a name, a toggle, who wears it, a description and a lore.
+How a person wears the hair, with the beard or the head covering where that is the point of it: a crown braid, a topknot, a veil and wimple. Each hairstyle has an id, a name, who wears it, a description and a lore.
 
 Who wears a hairstyle, an outfit or an accessory is a set of limits: the sex, the races, the wealth of the household, the vocations, the ages and whether married. A person can wear the thing only when every limit holds, and a limit that is left out limits nothing.
 
 #### Outfit
 
-What a person wears, from the head covering to the shoes: a kirtle and apron, a wrapped riding coat, a monk's habit. Each outfit has an id, a name, a toggle, who wears it, a description and a lore.
+What a person wears, from the head covering to the shoes: a kirtle and apron, a wrapped riding coat, a monk's habit. Each outfit has an id, a name, who wears it, a description and a lore.
 
 The outfit of a person has a main colour and an accent colour, two colours of the colour list: the body of the outfit, and its trim, sash or lining. An outfit either decides a colour, as a habit is black, or leaves it to the person. The description of an outfit marks where a colour that is left to the person stands.
 
 #### Accessory
 
-A piece of jewellery worn on the body or in the hair: a signet ring, a string of amber beads, a circlet. Each accessory has an id, a name, a toggle, a kind, who wears it, a description and a lore. The kind says where the piece sits, and there are eight: necklace, earrings, bracelet, ring, brooch, crown, body jewellery and hair jewellery. A person wears at most one of a kind.
+A piece of jewellery worn on the body or in the hair: a signet ring, a string of amber beads, a circlet. Each accessory has an id, a name, a kind, who wears it, a description and a lore. The kind says where the piece sits, and there are eight: necklace, earrings, bracelet, ring, brooch, crown, body jewellery and hair jewellery. A person wears at most one of a kind.
 
 #### Colour
 

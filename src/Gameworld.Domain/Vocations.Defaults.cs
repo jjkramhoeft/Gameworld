@@ -7,7 +7,7 @@ namespace Gameworld.Domain;
 
 public sealed partial record Vocation
 {
-    /// <summary>The default list: 51 vocations in nine sectors, all on. The shares sum to 100.</summary>
+    /// <summary>The default list: 51 vocations in nine sectors. The shares sum to 100.</summary>
     public static IReadOnlyList<Vocation> All { get; } =
     [
         Make(VocationId.Farmer, "Farmer", VocationSector.LandAndWater, SettlementTier.Countryside, 35, 3, 3, false, ["ploughman", "peasant", "free farmer", "tenant", "share-cropper", "paddy farmer", "rice farmer", "millet farmer", "yam farmer"]),

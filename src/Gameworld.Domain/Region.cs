@@ -58,7 +58,7 @@ public sealed record RacePopulation(RaceId Race, long Persons, RaceStanding Stan
 /// a few races only: its main races and its minority races. It is an estimate of what the land
 /// can carry, not a count of people that exist.
 /// </summary>
-/// <param name="Races">One entry for every race that is on, in the order of the Catalogue. A race that is not a race of the region has 0 persons.</param>
+/// <param name="Races">One entry for every race, in the order of the Catalogue. A race that is not a race of the region has 0 persons.</param>
 public sealed record PotentialPopulation(IReadOnlyList<RacePopulation> Races)
 {
     public static PotentialPopulation None { get; } = new([]);
@@ -66,7 +66,7 @@ public sealed record PotentialPopulation(IReadOnlyList<RacePopulation> Races)
     /// <summary>The potential population of all races together.</summary>
     public long Total => Races.Sum(r => r.Persons);
 
-    /// <summary>The potential population of one race; 0 for a race that is off, not in the Catalogue or not a race of the region.</summary>
+    /// <summary>The potential population of one race; 0 for a race that is not in the Catalogue or not a race of the region.</summary>
     public long Of(RaceId race) => Races.FirstOrDefault(r => r.Race == race)?.Persons ?? 0;
 
     /// <summary>The ids of the races of the region, main and minority, in the order of the Catalogue.</summary>
@@ -151,7 +151,7 @@ public sealed record Settlement(
 /// persons that live on the land between them.
 /// </summary>
 /// <param name="Settlements">The cities and towns of the region, by rank: one on every Prospect on show.</param>
-/// <param name="Rural">The persons on the land, outside the cities and towns: one entry for every race that is on, in the order of the Catalogue.</param>
+/// <param name="Rural">The persons on the land, outside the cities and towns: one entry for every race, in the order of the Catalogue.</param>
 /// <remarks>The households of the cities and towns come in the Housed stage and their persons in the Peopled stage.</remarks>
 public sealed record RegionSettlement(
     TravelNetwork Travel,

@@ -162,7 +162,7 @@ public sealed partial record HairColour
 
 public sealed partial record Hairstyle
 {
-    /// <summary>The default list: 46 hairstyles, all on. Every default race has one for each sex.</summary>
+    /// <summary>The default list: 46 hairstyles. Every default race has one for each sex.</summary>
     public static IReadOnlyList<Hairstyle> All { get; } =
     [
         // Women
@@ -219,7 +219,7 @@ public sealed partial record Hairstyle
 
 public sealed partial record Outfit
 {
-    /// <summary>The default list: 72 outfits, all on. Every default race has one for each sex at each wealth.</summary>
+    /// <summary>The default list: 72 outfits. Every default race has one for each sex at each wealth.</summary>
     public static IReadOnlyList<Outfit> All { get; } =
     [
         // Women
@@ -302,7 +302,7 @@ public sealed partial record Outfit
 
 public sealed partial record Accessory
 {
-    /// <summary>The default list: 51 accessories, all on, of eight kinds.</summary>
+    /// <summary>The default list: 51 accessories of eight kinds.</summary>
     public static IReadOnlyList<Accessory> All { get; } =
     [
         // Necklaces

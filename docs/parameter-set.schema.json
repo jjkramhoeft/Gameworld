@@ -687,7 +687,7 @@
           "default": 62
         },
         "Population": {
-          "description": "The potential population of a region: how many persons its land can feed. The races that are on share it (society §3).",
+          "description": "The potential population of a region: how many persons its land can feed. The races share it (society §3).",
           "type": "object",
           "properties": {
             "PersonsPerKm2": {
@@ -704,13 +704,13 @@
               "default": 0.5
             },
             "RacesPerRegion": {
-              "description": "The most races a region holds: its main races and its minority races. Only they share the potential population of the region. A number at or above the number of races that are on, with no minority races, gives every race its plain share (society §3.3).",
+              "description": "The most races a region holds: its main races and its minority races. Only they share the potential population of the region. A number at or above the number of races, with no minority races, gives every race its plain share (society §3.3).",
               "type": "integer",
               "minimum": 0,
               "default": 6
             },
             "MinorityRacesPerRegion": {
-              "description": "How many of the races of a region are minority races: the last places, which go to the race whose turn it is in the region. The other places go to the main races, the largest by their plain shares. Every race that is on has one turn per place in every 6 × 5 block of regions with the default 28 races (society §3.3).",
+              "description": "How many of the races of a region are minority races: the last places, which go to the race whose turn it is in the region. The other places go to the main races, the largest by their plain shares. Every race has one turn per place in every 6 × 5 block of regions with the default 28 races (society §3.3).",
               "type": "integer",
               "minimum": 0,
               "default": 2
@@ -2253,7 +2253,7 @@
           "default": 0.6
         },
         "ServantVocation": {
-          "description": "The vocation of a servant of a household. A servant has no vocation when that vocation is off or not in the list (society §7).",
+          "description": "The vocation of a servant of a household. A servant has no vocation when that vocation is not in the list (society §7).",
           "enum": [
             "Farmer",
             "Gardener",

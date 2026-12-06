@@ -21,9 +21,9 @@ public sealed class RegionRaces
     public required int[] Races { get; init; }
     /// <summary>How many of <see cref="Races"/> are main races.</summary>
     public required int MainCount { get; init; }
-    /// <summary>Per race that is on: the persons the land would feed by the plain shares, with every race that is on sharing it.</summary>
+    /// <summary>Per race: the persons the land would feed by the plain shares, with every race sharing it.</summary>
     public required double[] Plain { get; init; }
-    /// <summary>Per race that is on: its potential population, not rounded. 0 for a race that is not a race of the region.</summary>
+    /// <summary>Per race: its potential population, not rounded. 0 for a race that is not a race of the region.</summary>
     public required double[] Persons { get; init; }
     /// <summary>Per race of the region, in the order of <see cref="Races"/>: the factor on its weights. 1 for a main race.</summary>
     public required double[] Boost { get; init; }
@@ -59,10 +59,10 @@ public sealed class PopulationRules
 
     private readonly PopulationParameters _parameters;
     private readonly Race[] _races;
-    /// <summary>Per race that is on: the control points of its height modifier, by height; empty when the height does not matter to it.</summary>
+    /// <summary>Per race: the control points of its height modifier, by height; empty when the height does not matter to it.</summary>
     private readonly HeightFactorPoint[][] _heightPoints;
     private readonly uint _seed;
-    /// <summary>The turn pattern: the races that are on in the order of their turns.</summary>
+    /// <summary>The turn pattern: the races in the order of their turns.</summary>
     private readonly int[] _turnOrder;
     private readonly int _turnOffset;
 
@@ -72,38 +72,7 @@ public sealed class PopulationRules
         _seed = seed;
         _parameters = parameters.Planning.Population;
 
-        var ids = new HashSet<RaceId>();
-        foreach (var race in catalogue.Races)
-            if (!ids.Add(race.Id))
-                throw new ArgumentException($"The Catalogue lists the race {race.Id} more than once.", nameof(catalogue));
-        // The colours have an id each and are colours, and a favourite colour of a race is one of them.
-        var colours = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var colour in catalogue.Colours)
-        {
-            if (string.IsNullOrWhiteSpace(colour.Id))
-                throw new ArgumentException("A colour of the Catalogue has no id.", nameof(catalogue));
-            if (!colours.Add(colour.Id))
-                throw new ArgumentException($"The Catalogue lists the colour id \"{colour.Id}\" more than once.", nameof(catalogue));
-            if (!Colour.TryLightness(colour.Hex, out _))
-                throw new ArgumentException($"The colour \"{colour.Id}\" has the value \"{colour.Hex}\", which is not a colour as #RRGGBB.", nameof(catalogue));
-        }
-        foreach (var race in catalogue.Races)
-            foreach (var colour in race.FavouriteColours ?? [])
-                if (colour is null || !colours.Contains(colour))
-                    throw new ArgumentException($"The race \"{race.Id}\" lists \"{colour}\" in FavouriteColours, which is not a colour of the Catalogue.", nameof(catalogue));
-
-        // The races a race appreciates and hates are other races, and no race is in both.
-        foreach (var race in catalogue.Races)
-        {
-            foreach (var (list, name) in new[] { (race.AppreciatedRaces, nameof(race.AppreciatedRaces)), (race.HatedRaces, nameof(race.HatedRaces)) })
-                foreach (var other in list ?? [])
-                    if (other == race.Id)
-                        throw new ArgumentException($"The race \"{race.Id}\" lists itself in {name}.", nameof(catalogue));
-            var both = (race.AppreciatedRaces ?? []).Intersect(race.HatedRaces ?? []).Cast<RaceId?>().FirstOrDefault();
-            if (both is not null)
-                throw new ArgumentException($"The race \"{race.Id}\" both appreciates and hates \"{both}\".", nameof(catalogue));
-        }
-        _races = catalogue.Races.Where(r => r.Enabled).ToArray();
+        _races = [.. catalogue.Races];
 
         // Sorted by height; points at the same height keep the order of the list (the sort is stable).
         _heightPoints = _races
@@ -123,7 +92,7 @@ public sealed class PopulationRules
         TurnStride = StrideFor(count);
     }
 
-    /// <summary>The races that are on, in the order of the Catalogue.</summary>
+    /// <summary>The races, in the order of the Catalogue.</summary>
     public IReadOnlyList<Race> Races => _races;
 
     /// <summary>3.1 The food supply of a land patch, 0 to 1: the food summary of its resources and a share of its fish.</summary>
@@ -141,7 +110,7 @@ public sealed class PopulationRules
     }
 
     /// <summary>
-    /// 3.2 The height factor of a race that is on (by its index in <see cref="Races"/>) at a height:
+    /// 3.2 The height factor of a race (by its index in <see cref="Races"/>) at a height:
     /// a straight line between its control points and constant beyond them. Of two points at the
     /// same height the first holds below that height and the second from it and up. 1 for a
     /// race without a height modifier.
@@ -163,7 +132,7 @@ public sealed class PopulationRules
     }
 
     /// <summary>
-    /// 3.2 The share of each race that is on in a biome at a height, in the order of
+    /// 3.2 The share of each race in a biome at a height, in the order of
     /// <see cref="Races"/>: its frequency in the biome times its height factor, over the sum of
     /// these. Empty when none of them lives there.
     /// </summary>
@@ -183,7 +152,7 @@ public sealed class PopulationRules
 
     /// <summary>
     /// 3.3 The stride W of the turn pattern: region (i, j) has the turn number (i + W·j + offset) mod M,
-    /// with M the number of races that are on. 6 for 28 races.
+    /// with M the number of races. 6 for 28 races.
     /// </summary>
     public int TurnStride { get; }
 
@@ -249,7 +218,7 @@ public sealed class PopulationRules
     {
         var count = _races.Length;
 
-        // The plain shares: every race that is on shares every patch.
+        // The plain shares: every race shares every patch.
         var capacity = new double[landPatches.Count];
         var shares = new double[landPatches.Count][];
         var plain = new double[count];

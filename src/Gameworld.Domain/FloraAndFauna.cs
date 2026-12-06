@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
 namespace Gameworld.Domain;
@@ -45,22 +44,19 @@ public enum FaunaType
 
 /// <summary>
 /// A kind of flora: a plant that can grow in the world. The flora are a list in the Catalogue,
-/// so a kind is added, changed or switched off without touching the generation code.
+/// so a kind is added, changed or taken out without touching the generation code.
 /// </summary>
 /// <param name="Id">The id the generated data knows the kind by. Unique in the list; keep it when
 /// the name changes.</param>
 /// <param name="Name">The name shown for the kind.</param>
 /// <param name="Type">The type of the kind: Tree, Shrub, Flower, Herb, Fruit, Grass, Vine, Fungus,
 /// Moss, Aquatic or Arcane.</param>
-/// <param name="Enabled">Whether the kind grows in the world. A kind that is off is never drawn for
-/// a patch.</param>
 /// <param name="Biomes">The biomes the kind grows in. A land patch can only get a kind that lists
 /// its biome (§13.4).</param>
 public sealed partial record FloraKind(
     string Id,
     string Name,
     FloraType Type,
-    bool Enabled,
     IReadOnlyList<Biome> Biomes)
 {
     /// <summary>
@@ -80,7 +76,6 @@ public sealed partial record FloraKind(
     /// The Supernatural (0 to 100) a patch needs for the kind to grow there. 0 means anywhere. The
     /// arcane plants of the defaults need 60, 75 or 90 (§13.4).
     /// </summary>
-    [Range(0, 100)]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public double MinSupernatural { get; init; }
 
@@ -107,11 +102,11 @@ public sealed partial record FloraKind(
     /// </summary>
     public string Lore { get; init; } = DefaultTexts.Missing;
 
-    /// <summary>A kind from the biome codes of its entry. An arcane plant is rare beside the ordinary plants.</summary>
-    private static FloraKind Make(string id, string name, FloraType type, string habitat, double minSupernatural = 0, FloraType? standsInFor = null) =>
-        new(id, name, type, true, BiomeCodes.Biomes(habitat))
+    /// <summary>A kind of the default list. An arcane plant is rare beside the ordinary plants.</summary>
+    private static FloraKind Make(string id, string name, FloraType type, Biome[] habitat, double minSupernatural = 0, FloraType? standsInFor = null, bool sea = false) =>
+        new(id, name, type, habitat)
         {
-            Sea = BiomeCodes.Sea(habitat),
+            Sea = sea,
             Frequency = type == FloraType.Arcane ? 0.25 : 1,
             MinSupernatural = minSupernatural,
             StandsInFor = standsInFor,
@@ -129,15 +124,12 @@ public sealed partial record FloraKind(
 /// <param name="Name">The name shown for the kind.</param>
 /// <param name="Type">The type of the kind: Critter (small), Animal (ordinary wildlife and
 /// livestock), Beast (large or dangerous) or Monster (supernatural or legendary).</param>
-/// <param name="Enabled">Whether the kind lives in the world. A kind that is off is never drawn for
-/// a patch.</param>
 /// <param name="Biomes">The biomes the kind lives in. A land patch can only get a kind that lists
 /// its biome (§13.4).</param>
 public sealed partial record FaunaKind(
     string Id,
     string Name,
     FaunaType Type,
-    bool Enabled,
     IReadOnlyList<Biome> Biomes)
 {
     /// <summary>
@@ -157,7 +149,6 @@ public sealed partial record FaunaKind(
     /// The Supernatural (0 to 100) a patch needs for the kind to live there. 0 means anywhere. The
     /// monsters of the defaults need 60, 75 or 90 (§13.4).
     /// </summary>
-    [Range(0, 100)]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public double MinSupernatural { get; init; }
 
@@ -176,11 +167,11 @@ public sealed partial record FaunaKind(
     /// </summary>
     public string Lore { get; init; } = DefaultTexts.Missing;
 
-    /// <summary>A kind from the biome codes of its entry. A beast is less frequent than the smaller animals, and a monster is rare.</summary>
-    private static FaunaKind Make(string id, string name, FaunaType type, string habitat, double minSupernatural = 0) =>
-        new(id, name, type, true, BiomeCodes.Biomes(habitat))
+    /// <summary>A kind of the default list. A beast is less frequent than the smaller animals, and a monster is rare.</summary>
+    private static FaunaKind Make(string id, string name, FaunaType type, Biome[] habitat, double minSupernatural = 0, bool sea = false) =>
+        new(id, name, type, habitat)
         {
-            Sea = BiomeCodes.Sea(habitat),
+            Sea = sea,
             Frequency = type switch
             {
                 FaunaType.Beast => 0.5,
@@ -193,39 +184,28 @@ public sealed partial record FaunaKind(
         };
 }
 
-/// <summary>The biome codes of docs/society-generation.md Appendix A, and Sea for the ocean patches.</summary>
+/// <summary>
+/// The biome codes of docs/society-generation.md Appendix A: short names for the biomes, for the
+/// rows of the default lists.
+/// </summary>
 internal static class BiomeCodes
 {
-    private const string SeaCode = "Sea";
-
-    private static readonly Dictionary<string, Biome> ByCode = new()
-    {
-        ["Ice"] = Biome.IceAndSnow,
-        ["Tun"] = Biome.Tundra,
-        ["CSt"] = Biome.ColdSteppe,
-        ["Bor"] = Biome.BorealForest,
-        ["CDs"] = Biome.ColdDesert,
-        ["TGr"] = Biome.TemperateGrassland,
-        ["WSh"] = Biome.WoodlandAndShrubland,
-        ["TMx"] = Biome.TemperateMixedForest,
-        ["TBl"] = Biome.TemperateBroadleafForest,
-        ["TRn"] = Biome.TemperateRainForest,
-        ["HDs"] = Biome.HotDesert,
-        ["Thn"] = Biome.ThornScrub,
-        ["Sav"] = Biome.Savanna,
-        ["TDf"] = Biome.TropicalDryForest,
-        ["TRf"] = Biome.TropicalRainForest,
-        ["Mgv"] = Biome.Mangrove,
-        ["Vol"] = Biome.Volcano,
-    };
-
-    /// <summary>The biomes of a list of codes separated by spaces. The code Sea is not a biome and is skipped.</summary>
-    public static IReadOnlyList<Biome> Biomes(string codes) =>
-        codes.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .Where(c => c != SeaCode)
-            .Select(c => ByCode.TryGetValue(c, out var biome) ? biome : throw new ArgumentException($"Unknown biome code {c}.", nameof(codes)))
-            .ToArray();
-
-    public static bool Sea(string codes) =>
-        codes.Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(SeaCode);
+    internal const Biome
+        Ice = Biome.IceAndSnow,
+        Tun = Biome.Tundra,
+        CSt = Biome.ColdSteppe,
+        Bor = Biome.BorealForest,
+        CDs = Biome.ColdDesert,
+        TGr = Biome.TemperateGrassland,
+        WSh = Biome.WoodlandAndShrubland,
+        TMx = Biome.TemperateMixedForest,
+        TBl = Biome.TemperateBroadleafForest,
+        TRn = Biome.TemperateRainForest,
+        HDs = Biome.HotDesert,
+        Thn = Biome.ThornScrub,
+        Sav = Biome.Savanna,
+        TDf = Biome.TropicalDryForest,
+        TRf = Biome.TropicalRainForest,
+        Mgv = Biome.Mangrove,
+        Vol = Biome.Volcano;
 }

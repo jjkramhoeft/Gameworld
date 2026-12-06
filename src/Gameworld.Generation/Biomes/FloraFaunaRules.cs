@@ -39,16 +39,14 @@ public sealed class FloraFaunaRules
     public FloraFaunaRules(ParameterSet parameters, Catalogue catalogue)
     {
         _flora = catalogue.Flora
-            .Select((f, k) => (Kind: new Kind(
+            .Select((f, k) => new Kind(
                 f.Id, k, Habitats(f.Biomes, f.Sea), f.Frequency, f.MinSupernatural,
-                (int)f.Type, f.StandsInFor is { } type && type != f.Type ? (int)type : NoType), f.Enabled))
-            .Where(x => x.Enabled && x.Kind.Frequency > 0)
-            .Select(x => x.Kind)
+                (int)f.Type, f.StandsInFor is { } type && type != f.Type ? (int)type : NoType))
+            .Where(kind => kind.Frequency > 0)
             .ToArray();
         _fauna = catalogue.Fauna
-            .Select((f, k) => (Kind: new Kind(f.Id, k, Habitats(f.Biomes, f.Sea), f.Frequency, f.MinSupernatural), f.Enabled))
-            .Where(x => x.Enabled && x.Kind.Frequency > 0)
-            .Select(x => x.Kind)
+            .Select((f, k) => new Kind(f.Id, k, Habitats(f.Biomes, f.Sea), f.Frequency, f.MinSupernatural))
+            .Where(kind => kind.Frequency > 0)
             .ToArray();
         _floraPerPatch = parameters.Elevation.Biomes.FloraPerPatch;
         _faunaPerPatch = parameters.Elevation.Biomes.FaunaPerPatch;

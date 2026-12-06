@@ -48,23 +48,20 @@ public sealed record HeightFactorPoint(
 
 /// <summary>
 /// A race: a people that can live in the world. The races are a list in the Catalogue, so a
-/// race is added, changed or switched off in <see cref="All"/> without touching the generation
+/// race is added, changed or taken out in <see cref="All"/> without touching the generation
 /// code. The list is in Races.Defaults.cs.
 /// </summary>
 /// <param name="Id">The id the generated data knows the race by: a value of <see cref="RaceId"/>, once
 /// in the list.</param>
 /// <param name="Name">The name shown for the race.</param>
-/// <param name="Enabled">Whether the race lives in the world. A race that is off gets no
-/// population, and the races that are on share the land without it.</param>
 /// <param name="BiomeFrequency">How frequent the race is in each biome, relative to the other
-/// races. The potential population of a patch is shared between the races that are on in proportion
+/// races. The potential population of a patch is shared between the races in proportion
 /// to these numbers, so only the proportions between the races within one biome matter. A biome
 /// the race does not live in is left out or has the frequency 0, and a negative number counts as 0
 /// (society §3.2).</param>
 public sealed partial record Race(
     RaceId Id,
     string Name,
-    bool Enabled,
     IReadOnlyDictionary<Biome, double> BiomeFrequency)
 {
     /// <summary>

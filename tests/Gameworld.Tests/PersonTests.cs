@@ -102,7 +102,7 @@ public class PersonTests
             Assert.True(Math.Abs(p.Age - head.Age) <= PersonRules.SiblingAgeSpread && p.Age >= PersonRules.MinSiblingAge));
 
         // A vocation is one of the list, and nobody below the working age has one.
-        var vocations = Catalogue.Default.Vocations.Where(v => v.Enabled).Select(v => v.Id).ToHashSet();
+        var vocations = Catalogue.Default.Vocations.Select(v => v.Id).ToHashSet();
         Assert.All(persons.Where(p => p.Vocation != null), p => Assert.Contains(p.Vocation!.Value, vocations));
         Assert.All(family.Where(p => p.Age < parameters.People.WorkingAge), p => Assert.Null(p.Vocation));
     }
@@ -278,13 +278,13 @@ public class PersonTests
             .ToHashSet();
         Assert.Equal([VocationId.Soldier, VocationId.Guard], company.OrderBy(v => v));
 
-        // A vocation that is off is not held: the head gets one that fits the wealth of the household.
-        var off = Catalogue.Default with { Vocations = Catalogue.Default.Vocations.Select(v => v.Id is VocationId.Noble or VocationId.Servant ? v with { Enabled = false } : v).ToArray() };
+        // A vocation that is not in the list is not held: the head gets one that fits the wealth of the household.
+        var off = Catalogue.Default with { Vocations = Catalogue.Default.Vocations.Where(v => v.Id is not (VocationId.Noble or VocationId.Servant)).ToArray() };
         var fallback = Head(Faction(FactionType.Family), Rules(catalogue: off));
         Assert.NotEqual(VocationId.Noble, fallback);
         Assert.True(PersonRules.Fits(Catalogue.Default.Vocations.Single(v => v.Id == fallback), WealthLevel.Rich));
 
-        // And a servant has no vocation when the vocation of the servants is off.
+        // And a servant has no vocation when the vocation of the servants is not in the list.
         var served = Rules(catalogue: off).PersonsOf(Here, Home(2, family: 1, servants: [(RaceId.Midlanders, 2)]), null, Town);
         Assert.All(served.Skip(1), p => Assert.Null(p.Vocation));
     }

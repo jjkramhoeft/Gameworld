@@ -175,9 +175,9 @@ public sealed partial class WorldHost
                 resources.Food,
                 resources.Wealth,
                 Kinds(flora, (land + ocean) * sampleKm2,
-                    world.Catalogue.Flora.Where(k => k.Enabled).Select(k => (k.Id, k.Name, Type: k.Type.ToString())).ToArray()),
+                    world.Catalogue.Flora.Select(k => (k.Id, k.Name, Type: k.Type.ToString())).ToArray()),
                 Kinds(fauna, (land + ocean) * sampleKm2,
-                    world.Catalogue.Fauna.Where(k => k.Enabled).Select(k => (k.Id, k.Name, Type: k.Type.ToString())).ToArray()),
+                    world.Catalogue.Fauna.Select(k => (k.Id, k.Name, Type: k.Type.ToString())).ToArray()),
                 CountProspects(world, plans.Select(p => p.Plan).ToArray(), landZones.Values),
                 Population(world, plans),
                 Factions(plans.Select(p => p.Plan).ToArray()),
@@ -194,16 +194,16 @@ public sealed partial class WorldHost
         public int Samples { get; set; }
     }
 
-    /// <summary>The kinds of flora or of fauna in view: how many of the kinds that are on show up, by type, and the most widespread ones.</summary>
-    private static KindStatistics Kinds(AreaSum<string> found, double viewKm2, (string Id, string Name, string Type)[] enabled)
+    /// <summary>The kinds of flora or of fauna in view: how many of the kinds of the Catalogue show up, by type, and the most widespread ones.</summary>
+    private static KindStatistics Kinds(AreaSum<string> found, double viewKm2, (string Id, string Name, string Type)[] kinds)
     {
         var byId = new Dictionary<string, (string Id, string Name, string Type)>();
-        foreach (var kind in enabled) byId.TryAdd(kind.Id, kind);
+        foreach (var kind in kinds) byId.TryAdd(kind.Id, kind);
         var shares = found.Shares(viewKm2, id => id);
         return new KindStatistics(
             shares.Length,
-            enabled.Length,
-            enabled.GroupBy(k => k.Type)
+            kinds.Length,
+            kinds.GroupBy(k => k.Type)
                 .Select(g => new KindTypeCount(g.Key, shares.Count(s => byId.TryGetValue(s.Name, out var k) && k.Type == g.Key), g.Count()))
                 .ToArray(),
             shares.Take(TopKinds)
@@ -382,11 +382,11 @@ public sealed record WaterStatistics(double River, double NavigableRiver, double
 
 /// <summary>The kinds of flora, or of fauna, in a rectangle.</summary>
 /// <param name="Found">How many kinds have a patch in the rectangle.</param>
-/// <param name="Enabled">How many kinds of the Catalogue are on.</param>
+/// <param name="Total">How many kinds the Catalogue holds.</param>
 /// <param name="Top">The most widespread kinds, by the share of the rectangle in patches that hold them.</param>
-public sealed record KindStatistics(int Found, int Enabled, KindTypeCount[] Types, KindShare[] Top);
+public sealed record KindStatistics(int Found, int Total, KindTypeCount[] Types, KindShare[] Top);
 
-public sealed record KindTypeCount(string Type, int Found, int Enabled);
+public sealed record KindTypeCount(string Type, int Found, int Total);
 
 /// <param name="Share">The share of the rectangle, land and sea, in patches that hold the kind, 0–1.</param>
 public sealed record KindShare(string Name, string Type, double Share);

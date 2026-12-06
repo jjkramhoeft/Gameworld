@@ -624,8 +624,8 @@ function renderStatistics(s) {
     c.LandPatches ? ['Land patch', `${num(c.CellsPerLandPatch)} cells <span class="muted">· about ${km2(c.CellsPerLandPatch * patchKm2)} km²</span>`] : null,
     c.OceanPatches ? ['Sea patch', `${num(c.CellsPerOceanPatch)} cells <span class="muted">· about ${km2(c.CellsPerOceanPatch * patchKm2)} km²</span>`] : null,
   ], 'one');
-  const kinds = (name, k) => sub(`${name}: ${k.Found} of the ${k.Enabled} kinds are in view`) +
-    chips(k.Types.map(t => `${esc(t.Type)} <small>${t.Found}/${t.Enabled}</small>`)) +
+  const kinds = (name, k) => sub(`${name}: ${k.Found} of the ${k.Total} kinds are in view`) +
+    chips(k.Types.map(t => `${esc(t.Type)} <small>${t.Found}/${t.Total}</small>`)) +
     (k.Top.length ? sub('The most widespread, by the share of the view in patches that hold them') + meters(k.Top.map(x => ({
       name: `${esc(x.Name)} <span class="muted">${esc(x.Type.toLowerCase())}</span>`, value: x.Share / Math.max(k.Top[0].Share, 1e-9), text: pct(x.Share),
       title: `${x.Name} (${x.Type}): ${pct(x.Share)} of the view` }))) : '');

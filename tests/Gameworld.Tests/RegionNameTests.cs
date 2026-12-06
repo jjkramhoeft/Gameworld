@@ -176,7 +176,7 @@ public class RegionNameTests
         Assert.All(races.Take(7), r => Assert.True(r.Human));
 
         // A race that says nothing is not human.
-        Assert.False(new Race(A, "X", true, Everywhere(1)).Human);
+        Assert.False(new Race(A, "X", Everywhere(1)).Human);
     }
 
     [Fact]
@@ -199,7 +199,7 @@ public class RegionNameTests
         Assert.All(races.Where(r => r.Human), r => Assert.Equal(NameStyle.Common, r.NameStyle));
 
         // A race that says nothing has the common style.
-        Assert.Equal(NameStyle.Common, new Race(A, "X", true, Everywhere(1)).NameStyle);
+        Assert.Equal(NameStyle.Common, new Race(A, "X", Everywhere(1)).NameStyle);
 
         // Every style has its three models.
         foreach (var style in Enum.GetValues<NameStyle>())

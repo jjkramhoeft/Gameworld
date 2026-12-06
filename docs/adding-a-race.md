@@ -20,13 +20,12 @@ new generator version (readme, "Catalogue").
 
 ## 1. Decide what the race is
 
-A race is sixteen things:
+A race is fifteen things:
 
 | Field | What to decide |
 |---|---|
 | `Id` | The id generated data knows the race by: a new value of the enum `RaceId`, in PascalCase like `FrostFolk`. |
 | `Name` | The name shown for the race. |
-| `Enabled` | Whether the race lives in the world. A race that is off gets no population. |
 | `Human` | Optional. `true` for a human people. A region whose ruling faction it leads is then named from the word lists of the human races (society-generation.md section 4.10). Any other race does not set it. |
 | `NameStyle` | Optional. Which name model the names of the race come from: `Common` (British), `Exotic` (elven) or `Dark` (dark elven). Not set, the race has `Common`. |
 | `BiomeFrequency` | How frequent the race is in each of the 17 biomes, relative to the other races. A biome that is left out has the frequency 0. |
@@ -41,7 +40,7 @@ A race is sixteen things:
 | `Description` | Optional. What a person of the race looks like: build, skin, hair, eyes, dress and the marks that tell the race apart. A portrait is drawn from it, so write what a picture must show. Not set, the race has `**missing description**`. |
 | `Lore` | Optional. Where the race comes from and what it tells about itself. Not set, the race has `**missing description**`. |
 
-**The frequencies.** By the plain shares, the races that are on share a patch in proportion
+**The frequencies.** By the plain shares, the races share a patch in proportion
 to their frequency in its biome. Only the proportions between the races within one biome
 matter. The plain shares decide the main races of a region and are the weights its races
 share the land by (society-generation.md sections 3.2 to 3.4). The list builds each frequency as
@@ -181,7 +180,7 @@ drawn from these lists in the Peopled stage (section 9.7): a person of a race th
 nowhere has no hairstyle, no outfit and no accessory, and one whose race lists no colours
 has none. The favourite colours of the race are the commonest colours of its outfits.
 
-**What a new race does to the world.** Adding a race, or toggling one on, does not change
+**What a new race does to the world.** Adding a race does not change
 how many persons the land could feed. It changes how the land is shared: the new race takes
 its share from the races already there. The one exception is land where nobody lived before.
 With the 28 races the only such land by the plain shares is a Volcano patch below
@@ -196,7 +195,7 @@ minority place and the land feeds at least half a person of it. A race that is n
 largest is in about one region in ten. Elsewhere it has 0 persons.
 
 **The turns move.** The order of the turns and the stride of the turn pattern follow from
-the races that are on. So one more race gives other minority races to regions all over
+the races of the list. So one more race gives other minority races to regions all over
 the world, not only where the new race lives. With 29 races a race has its turn in a
 minority place once in every 29 regions.
 
@@ -257,16 +256,15 @@ Check the result. The region files in `out/` hold the potential population per r
 with the standing of the race in the region: `Main`, `Minority` or `Absent`, and the
 factions of the region with their lead race. A race has
 0 persons in a region it is not a race of, so look at more than the nine regions of
-the default block: `--rings 3` gives 49. A race that is on but is `Absent` everywhere
+the default block: `--rings 3` gives 49. A race that is `Absent` everywhere
 and never has 0.5 persons by the plain shares finds no land: check its biomes and its
 height modifier against each other, with the tables of step 1. A race that only lives
 from 1,000 m and up has 1.4 % of the land, and no patch lies above 2,000 m.
 
-A catalogue with the same race twice is refused when the world is created. So is one where
-a race lists itself, the same race as both appreciated and hated, or a favourite colour
-that is not in the `Colours` list. Taking a race out of the game means taking its value
-out of `RaceId`: the compiler then points at every list that names it. Toggling it off
-changes nothing else.
+A race is in the list once, does not list itself, does not list the same race as both
+appreciated and hated, and names only colours of the colour lists. Tests hold the list to
+this; nothing checks it when the world is created. Taking a race out of the game means
+taking its value out of `RaceId`: the compiler then points at every list that names it.
 
 ## 3. Make it a race of the game
 
@@ -275,12 +273,12 @@ Do step 2 first and look at the numbers. Then change these together:
 | Where | What |
 |---|---|
 | [src/Gameworld.Domain/Races.cs](../src/Gameworld.Domain/Races.cs) | Move the value of `RaceId` to the place of the race in the list: a test holds the enum and the list in the same order. |
-| [src/Gameworld.Domain/Races.Defaults.cs](../src/Gameworld.Domain/Races.Defaults.cs) | Move the entry of the race in `Race.All` and its rows in the two grids to the same place. The entry is the id and the name, then what is the race's own: `Human = true` for a human race, its `NameStyle` where it is not Common, a `HeightModifier` (`OnlyFrom` and `OnlyBelow` make the two steps), the races it appreciates and hates, its favourite colours, and its skin, eye and hair colours. Add its id to the lists of the races that appreciate or hate it. Its row in the `Habitat` grid is `common`, then the 17 habitat weights in the order of the column header, the Volcano last. Its row in the `Leaning` grid is its leaning to the six types of faction. Every race of the list is on. |
+| [src/Gameworld.Domain/Races.Defaults.cs](../src/Gameworld.Domain/Races.Defaults.cs) | Move the entry of the race in `Race.All` and its rows in the two grids to the same place. The entry is the id and the name, then what is the race's own: `Human = true` for a human race, its `NameStyle` where it is not Common, a `HeightModifier` (`OnlyFrom` and `OnlyBelow` make the two steps), the races it appreciates and hates, its favourite colours, and its skin, eye and hair colours. Add its id to the lists of the races that appreciate or hate it. Its row in the `Habitat` grid is `common`, then the 17 habitat weights in the order of the column header, the Volcano last. Its row in the `Leaning` grid is its leaning to the six types of faction. |
 | [src/Gameworld.Domain/DefaultTexts.Races.cs](../src/Gameworld.Domain/DefaultTexts.Races.cs) | Add the description and the lore of the race under its id: the parts "Appearance" and "History and lore" of its entry in races-basis.md, each paragraph on one line. Without an entry the race has `**missing description**` for both. |
 | [src/Gameworld.Domain/Looks.Defaults.cs](../src/Gameworld.Domain/Looks.Defaults.cs) | Name the race in the hairstyles, the outfits and the accessories it wears, or add entries for it, with their texts in `DefaultTexts.Hairstyles.cs`, `DefaultTexts.Outfits.cs` and `DefaultTexts.Accessories.cs`. A test checks that every race of the list has a hairstyle and an outfit for each sex at each wealth. A new entry is a row of [research/portrait-components.md](research/portrait-components.md) first: another test holds the names and the order of the lists against the tables of that note. |
 | [src/Gameworld.Generation/Names/SettlementNameLexicons.cs](../src/Gameworld.Generation/Names/SettlementNameLexicons.cs) | Add the lexicon of the race under its id: its first parts and its place words for the names of its cities and towns (society-generation.md section 5.3). A test checks that every race of the list has one, that every tongue has place words for a city and for a town, and that no first part or place word stands twice in a list. Adding a lexicon does not change the names the other races give. |
 | [city-and-town-names.md](city-and-town-names.md) | Add the section of the race: what its names are built from, and 50 names. Update the counts at the top. |
-| [society-generation.md](society-generation.md) section 2 | Update the count in the parameter table ("28, all on") and the list of names below it. |
+| [society-generation.md](society-generation.md) section 2 | Update the count in the parameter table ("28") and the list of names below it. |
 | [society-generation.md](society-generation.md) section 5.3 | Add the row of the race to the table of lexicons, and update the count of 28. |
 | [society-generation.md](society-generation.md) sections 9.2 and 9.6 | Add the row of the race to the table of colours and to the table of what each race wears, and update the counts of the lists that grew. |
 | [society-generation.md](society-generation.md) Appendix A | Add the row to the table. Update the height modifier table and the note below it ("The other 23 races have none"). Add the row to the table of leanings and to the table of appreciated and hated races, and the name to the rows of the races that list it. Add the row to the table of favourite colours, and the name to its row in the table of name styles. Update the counts of the name styles in section 2. |

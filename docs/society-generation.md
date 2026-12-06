@@ -111,9 +111,8 @@ expected to change late in phase 2, and a race is added or changed by editing th
 (see [adding-a-race.md](adding-a-race.md)). Each race has:
 
 - An **id** and a **name**. The id is a value of the enum `RaceId`, and generated data
-  points at a race by it. A catalogue that lists a race twice is refused when the world is
-  created.
-- A **toggle**: the race is on or off. A race that is off does not live in the world.
+  points at a race by it. A race is in the list once, and every race of the list lives in
+  the world: a race is taken out of the game by taking it out of the list.
 - Whether it is **human**: a human people or not. The name of a region is drawn from other
   word lists when the lead race of its ruling faction is human (section 4.10). A race that
   does not say so is not human.
@@ -137,16 +136,13 @@ expected to change late in phase 2, and a race is added or changed by editing th
   races. To appreciate is to trade with a people, live well beside it or look up to
   it. To hate is to fear it, fight it or hold a grudge against it. The lists run one way:
   the Midlanders appreciate the Halflings whether or not the Halflings appreciate them. A
-  race does not list itself, and no race stands in both lists of one race. A catalogue
-  that breaks this is refused when the world is created. A
-  race that is off can still be listed. A race without the lists appreciates and hates no
+  race does not list itself, and no race stands in both lists of one race. A race without the lists appreciates and hates no
   race in particular. No rule reads the lists yet: they are meant for the factions of a
   region (section 4).
 - A list of **favourite colours**, the dearest first: the ids of colours of the colour
   list (section 9.1). They are the colours of its dress, its banners and its goods. The
   colours of a faction are drawn mostly from the favourite colours of its lead race
-  (section 4.9). An id that is not a colour of the Catalogue is refused when the world
-  is created. A race without the list has no favourite colour.
+  (section 4.9). Every id is a colour of the Catalogue. A race without the list has no favourite colour.
 - Three lists of the **colours of its persons**: the ids of the skin colours, the eye
   colours and the hair colours a person of the race can have, the commonest first
   (section 9.2). A race that lists none of a kind has persons without that component: the
@@ -165,7 +161,7 @@ expected to change late in phase 2, and a race is added or changed by editing th
 
 | Parameter | Default |
 |---|---|
-| Races | 28, all on (Appendix A) |
+| Races | 28 (Appendix A) |
 | Human | The first seven races (Appendix A) |
 | Name styles | Common for 14 races, Exotic for 8, Dark for 6 (Appendix A) |
 | Height modifiers | Elves, Dwarves, Hearthbloods, Widegaze and Shoalfolk (Appendix A) |
@@ -217,7 +213,7 @@ feed, for each race of the region. It is not a count of people that exist: citie
 towns come in the Settled stage, and their households and persons in the Housed and
 Peopled stages.
 
-A region does not hold every race that is on. It holds its **main races**, the largest by
+A region does not hold every race. It holds its **main races**, the largest by
 the plain shares of section 3.2, and its **minority races**, which get their place by turn
 (section 3.3). Only the races of the region share its land (section 3.4).
 
@@ -230,7 +226,7 @@ the plain shares of section 3.2, and its **minority races**, which get their pla
 | Persons a race needs in a region to take a minority place | 0.5 |
 | Share of the region a minority race is lifted towards | 0.05 |
 
-Races per region 28 with no minority races gives every race that is on its plain share.
+Races per region 28 with no minority races gives every race its plain share.
 
 The inputs are the final form of the region's land patches (the Elevated stage,
 map-generation.md sections 12 to 14): the height of each patch and the biome and resources
@@ -263,19 +259,20 @@ The plain shares say how well a patch suits each race. They decide the main race
 region (section 3.3), and their weights are what the races of a region share a patch by
 (section 3.4).
 
-On one patch the races that are on share the land by their frequency in its biome, each
+On one patch the races share the land by their frequency in its biome, each
 multiplied by the height factor of the race at the height of the patch:
 
 ```
 weight(r, patch) = frequency(r, biome of patch) · heightFactor(r, height of patch)
-share(r, patch)  = weight(r, patch) / Σ weight(q, patch)   over the races q that are on
+share(r, patch)  = weight(r, patch) / Σ weight(q, patch)   over the races q
 ```
 
 - A negative frequency counts as 0.
-- If the sum is 0, no race that is on lives on the patch, by its biome or its height. The
+- If the sum is 0, no race lives on the patch, by its biome or its height. The
   patch holds nobody, and its capacity is not handed to another patch.
-- A race that is off is left out of the sum. Its share goes to the races that are on, so
-  toggling a race changes how the land is shared, not how many persons it feeds.
+- A race that is not in the list is not in the sum. Its share goes to the other races, so
+  adding a race or taking one out changes how the land is shared, not how many persons it
+  feeds.
 - Only the proportions between the races on one patch matter. Doubling every frequency
   of one race doubles its weight against the others everywhere.
 
@@ -312,9 +309,9 @@ A region holds up to 6 races: 4 main races and 2 minority races.
 ```
 plain(r) = Σ capacity(patch) · share(r, patch)        # sections 3.1 and 3.2, over the region's land patches in key order
 
-M      = the number of races that are on
+M      = the number of races
 b      = minority races per region, not above races per region
-order  = the races that are on, sorted by hash4(seed, 0x4a01, k, 0), then by k   # k: index among the races that are on
+order  = the races, sorted by hash4(seed, 0x4a01, k, 0), then by k   # k: index of the race in the list
 offset = hash4(seed, 0x4a01, −1, 0) mod M
 W      = the stride of the turn pattern (below); 6 for 28 races
 
@@ -322,7 +319,7 @@ main races:
     the (races per region − b) races with the largest plain(r) > 0; ties in the order of the Catalogue
 
 minority place z = 0 … b−1 of region (i, j):
-    eligible = the races that are on, are not yet a race of the region, and have plain(r) > 0 and plain(r) ≥ 0.1
+    eligible = the races that are not yet a race of the region and have plain(r) > 0 and plain(r) ≥ 0.1
     turn     = order[(i + W·j + offset + z·⌊M / b⌋) mod M]
     if turn is eligible:     turn takes the place
     else if any is eligible: one is drawn, each with the weight plain(r)
@@ -346,7 +343,7 @@ minority place z = 0 … b−1 of region (i, j):
   order of the Catalogue, and the first whose running sum of weights passes
   `u · the sum of the weights` is drawn.
 - The order and the offset come from the seed, so two worlds do not share a pattern. They
-  also depend on which races are on: toggling a race moves every turn.
+  also depend on which races are in the list: adding a race or taking one out moves every turn.
 - The region is identified by its grid coordinate `(i, j)`. Nothing is read from another
   region, so the result does not depend on the order the regions are generated in.
 
@@ -366,7 +363,7 @@ share(r, patch)  = weight(r, patch) / Σ weight(q, patch)   over the races q of 
 population(r)    = round(Σ capacity(patch) · share(r, patch))   over the region's land patches, in key order
 ```
 
-- The result has one entry for every race that is on, in the order of the Catalogue,
+- The result has one entry for every race, in the order of the Catalogue,
   and says whether the race is a main race or a minority race of the region or not a race
   of it. A race that is not a race of the region has 0.
 - If the sum is 0 on a patch, none of the races of the region lives there. The patch holds
@@ -741,7 +738,7 @@ The merchants have a floor in a region with a city, and the four trades of prima
 production (miners, salters, foresters, drovers) a factor of 0.9: merchant guilds came
 first and primary production was rarely guilded
 ([research/faction-generation.md](research/faction-generation.md) section 5). A vocation
-that is off is left out of what a kind gathers.
+that is not in the list is left out of what a kind gathers.
 
 **The lead race** of a lesser faction is drawn among the races of the region, walked in the
 order of the Catalogue, each with the weight
@@ -1821,7 +1818,7 @@ Each takes two numbers: sex even, age even in 12 to 50.
 
 ```
 tier(place)      = Capital for the capital, City for another city, Town for a town
-weight(v, place) = 0                                   if v is off, its lowest tier is above tier(place),
+weight(v, place) = 0                                   if the lowest tier of v is above tier(place),
                                                        or v is on water and the place is not
                    share(v) · land work factor         if v is of the sector Land and water
                    share(v)                            otherwise
@@ -1832,8 +1829,8 @@ fitting(wealth)  = by weight(v, place) among the vocations that fit the wealth
                    none when no vocation has a weight in the place
 
 the head of a household of a faction:
-    one of the vocations the faction gathers (section 4.7), by share      if it gathers one that is on
-    the vocation of those who lead a faction of its type, if it is on:
+    one of the vocations the faction gathers (section 4.7), by share      if it gathers one of the list
+    the vocation of those who lead a faction of its type, if it is in the list:
         Family noble · Race noble · Vocation merchant · Belief priest · Magic mage · Place official
     fitting(wealth of the household)                                      otherwise
 any other head:                  fitting(wealth of the household)
@@ -1963,7 +1960,6 @@ the guide of Hunter, the dyer of Weaver, the boatman of Sailor and the banker of
 |---|---|
 | `Id` | What the generated data knows the vocation by: a value of the enum `VocationId` |
 | `Name` | The name shown |
-| `Enabled` | Whether the vocation exists in the world |
 | `Sector` | One of the nine sectors |
 | `LowestTier` | Countryside, Town, City or Capital |
 | `SharePercent` | The starting share of the labour force of a whole region, in per cent |
@@ -2079,7 +2075,6 @@ What the tools are for:
 |---|---|
 | `Id` | What the generated data knows the tool by, in camelCase. Unique in the list |
 | `Name` | The name shown |
-| `Enabled` | Whether the tool exists in the world. A tool that is off is no tool of any vocation |
 | `Vocations` | The ids of the vocations that work with the tool, the vocation it belongs to most first. At least one, each a vocation of the `Vocations` list |
 | `EmblemWeight` | How well the tool serves as the emblem of its vocations: its weight when an emblem is drawn among the tools of a vocation. 0 means never. By default 1 |
 | `Description` | What it is and looks like: the text a picture of it is drawn from. By default `**missing description**` |
@@ -2090,17 +2085,17 @@ The description and the lore of a default tool are those of its entry in
 `src/Gameworld.Domain/DefaultTexts.Tools.cs`. No rule reads them: they are what a picture
 of the tool is drawn from.
 
-The tools of a vocation are the tools that are on and list it, in the order of the list.
-A vocation that is off has no tools. Its emblems are those of its tools with an emblem
+The tools of a vocation are the tools that list it, in the order of the list.
+Its emblems are those of its tools with an emblem
 weight above 0. The relation is many to many: the longbow is a tool of the hunter, the
 soldier and the bandit. It lives on the tool, so a new tool touches one record, and a new
 vocation gets its tools by naming it in their `Vocations`.
 
-A catalogue with a vocation twice, with a tool without an id or with the same id twice,
-with a tool that lists no vocation, or with an emblem weight below 0 is refused when the
-world is created.
+A vocation is in its list once. A tool has an id of its own, lists at least one vocation
+and has an emblem weight of 0 or more. Tests hold the lists to this; nothing checks it when
+the world is created.
 
-**The default list** holds 146 tools, all on: those of [tools-basis.md](tools-basis.md), in
+**The default list** holds 146 tools: those of [tools-basis.md](tools-basis.md), in
 its order, with its names. The `Vocations` of a tool are its line "Fitting vocations",
 the vocation it stands under first. Every one of the 51 default vocations has at least two
 tools and at least one with an emblem weight above 0.
@@ -2194,9 +2189,8 @@ the other. No rule reads the texts. The default texts are in
 `src/Gameworld.Domain/DefaultTexts.Hairstyles.cs`, `DefaultTexts.Outfits.cs` and
 `DefaultTexts.Accessories.cs`, and those of the colours in `Looks.Defaults.cs`.
 
-A catalogue with a component without an id or with the same id twice in a list is
-refused when the world is created, and so is one that breaks a rule of sections 9.2 to
-9.5.
+A component has an id of its own in its list, and the lists keep the rules of sections 9.2
+to 9.5. Tests hold the lists to this; nothing checks it when the world is created.
 
 Material: [research/portrait-components.md](research/portrait-components.md) holds the
 lists the defaults are built from, with the sources of each entry, the fit to races and
@@ -2216,8 +2210,7 @@ colour has:
 - A **value** as `#RRGGBB`: what a picture shows. Its lightness decides which secondary
   colour stands out against a main colour (section 4.9).
 
-A catalogue with a colour without an id, with the same id twice or with a value that
-is not `#RRGGBB` is refused when the world is created.
+A colour has an id of its own and a value as `#RRGGBB`. A test holds the list to this.
 
 Four things point at the list: the favourite colours of a race (section 2), the main and
 the secondary colour of a faction (section 4.9), the colours an outfit decides and the two
@@ -2291,9 +2284,8 @@ white, and the fair and the red colours to greying fair and then to white. The c
 that are the mark of a race and not of an age, such as the silver-white of the Elves of
 the cold woods, do not grey. Section 9.7 says at what age the hair of a person turns.
 
-A catalogue is refused when a race lists a colour that is not in its list, when a hair
-colour greys into a colour that is not in the list, and when a chain of greying does not
-end.
+A race lists colours of its three lists, a hair colour greys into a colour of the list,
+and a chain of greying ends. Tests hold the lists to this.
 
 **The default lists** hold 32 skin colours, 27 eye colours and 23 hair colours. Twelve of
 the skin colours, eight of the eye colours and ten of the hair colours are those of human
@@ -2351,7 +2343,6 @@ list is `Hairstyles`. A hairstyle holds:
 |---|---|
 | `Id` | What the generated data knows the hairstyle by, in camelCase. Unique in the list |
 | `Name` | The name shown |
-| `Enabled` | Whether the hairstyle exists in the world. One that is off is worn by nobody |
 | `WornBy` | Who wears it: see below. By default, everybody can |
 | `Description` | What it looks like: the text a picture is drawn from. By default `**missing description**` |
 | `Lore` | Who wears it, what it says of the wearer and what is told about it. By default `**missing description**` |
@@ -2378,13 +2369,13 @@ The relation to the races and the vocations lives on the thing that is worn, as 
 vocations of a tool live on the tool (section 8.1). A new outfit touches one record, and a
 new race gets its dress by being named in the `Races` of what it wears.
 
-What a person can wear is every entry that is on and whose limits hold. Which of them the
+What a person can wear is every entry whose limits hold. Which of them the
 person gets is the draw of section 9.7.
 
-A catalogue is refused when the lowest wealth of a `WornBy` is above its highest, and when
-its ages are below 0 or run backwards.
+The lowest wealth of a `WornBy` is not above its highest, and its ages are 0 or more and do
+not run backwards. A test holds the lists to this.
 
-**The default list** holds 46 hairstyles, all on: 18 worn by women only, 11 by men only
+**The default list** holds 46 hairstyles: 18 worn by women only, 11 by men only
 and 17 by both sexes. Every default race has a hairstyle for each sex, at each wealth,
 married or not. The limits of the defaults are the judgement of this
 section and starting values.
@@ -2399,7 +2390,7 @@ An outfit is what a person wears, from the head covering to the shoes. The list 
 
 | Value | Meaning |
 |---|---|
-| `Id`, `Name`, `Enabled`, `WornBy`, `Lore` | As for a hairstyle (section 9.3) |
+| `Id`, `Name`, `WornBy`, `Lore` | As for a hairstyle (section 9.3) |
 | `MainColour` | The id of the main colour, where the outfit decides it. A colour of the `Colours` list. By default, the colour is picked for the person |
 | `AccentColour` | The id of the accent colour, where the outfit decides it. By default, the colour is picked for the person |
 | `Description` | What it looks like. What a head-and-shoulders picture shows comes first, and the rest after "Below:". The marks `{main}` and `{accent}` stand for the two colours |
@@ -2428,9 +2419,9 @@ can decide one colour and leave the other, and it can leave the accent colour un
 The colours that are left to the person come from both the favourite colours of its race
 and the colours of the faction of its household (section 9.7).
 
-A catalogue is refused when an outfit names a colour that is not in the `Colours` list.
+A colour an outfit names is a colour of the `Colours` list. A test holds the list to this.
 
-**The default list** holds 72 outfits, all on: 19 worn by women only, 16 by men only and
+**The default list** holds 72 outfits: 19 worn by women only, 16 by men only and
 37 by both sexes. 33 of them decide their main colour and 39 leave it to the person. Every
 default race has an outfit for each sex at each of the five levels of wealth. Twenty
 outfits are the dress of a vocation, among them the apron of the smith, the habit of the
@@ -2447,7 +2438,7 @@ other components in one way: a person can have none, one or several. The list is
 
 | Value | Meaning |
 |---|---|
-| `Id`, `Name`, `Enabled`, `WornBy`, `Description`, `Lore` | As for a hairstyle (section 9.3) |
+| `Id`, `Name`, `WornBy`, `Description`, `Lore` | As for a hairstyle (section 9.3) |
 | `Kind` | Where the piece sits: one of the eight kinds below |
 
 | Kind | What it is | Defaults |
@@ -2468,7 +2459,7 @@ one for most persons and two or three for the rich, as the note suggests.
 The description writes one material into each piece, so that the text stays fixed. Where
 the same piece is made cheaper or dearer, the lore says so.
 
-**The default list** holds 51 accessories, all on: 44 drawn from history and 7 written for
+**The default list** holds 51 accessories: 44 drawn from history and 7 written for
 single races. Three races have none, since their dress leaves no place for one: the
 Duskreaders, the Boughwalkers and the Twofold.
 
@@ -2725,7 +2716,7 @@ Open:
 
 ## Appendix A. The default races
 
-The list of races of the Catalogue (section 2): 28 races, all on. The first
+The list of races of the Catalogue (section 2): 28 races. The first
 seven are the human races, the next five the classic races and the last sixteen the new
 races. The seven human races carry the flag `Human`, and no other race does.
 [races-basis.md](races-basis.md) describes each of them.

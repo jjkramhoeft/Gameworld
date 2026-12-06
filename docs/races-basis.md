@@ -2395,7 +2395,7 @@ dotnet run --project src/Gameworld.MapGenerator -c Release -- --seed cellgen --r
 
 ## What the entries ask for that a race cannot say yet
 
-A race is an id, a name, a toggle, a frequency per biome and a height modifier. The
+A race is an id, a name, a frequency per biome and a height modifier. The
 "Also wants" of the entries name more than that. They are collected here.
 
 | Want | Races |

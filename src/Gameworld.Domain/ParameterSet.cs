@@ -410,7 +410,7 @@ public sealed record PlanningParameters
     [Range(0, 100)]
     public double PoorScore { get; init; } = 62;
 
-    [Description("The potential population of a region: how many persons its land can feed. The races that are on share it (society §3).")]
+    [Description("The potential population of a region: how many persons its land can feed. The races share it (society §3).")]
     public PopulationParameters Population { get; init; } = new();
 
     [Description("The factions of a region: its ruling faction, its opposition and its lesser factions, from the races, the biomes, the resources and the wealth of the region (society §4).")]
@@ -430,11 +430,11 @@ public sealed record PopulationParameters
     [Range(0, 1)]
     public double ProsperityEffect { get; init; } = 0.5;
 
-    [Description("The most races a region holds: its main races and its minority races. Only they share the potential population of the region. A number at or above the number of races that are on, with no minority races, gives every race its plain share (society §3.3).")]
+    [Description("The most races a region holds: its main races and its minority races. Only they share the potential population of the region. A number at or above the number of races, with no minority races, gives every race its plain share (society §3.3).")]
     [Range(0, int.MaxValue)]
     public int RacesPerRegion { get; init; } = 6;
 
-    [Description("How many of the races of a region are minority races: the last places, which go to the race whose turn it is in the region. The other places go to the main races, the largest by their plain shares. Every race that is on has one turn per place in every 6 × 5 block of regions with the default 28 races (society §3.3).")]
+    [Description("How many of the races of a region are minority races: the last places, which go to the race whose turn it is in the region. The other places go to the main races, the largest by their plain shares. Every race has one turn per place in every 6 × 5 block of regions with the default 28 races (society §3.3).")]
     [Range(0, int.MaxValue)]
     public int MinorityRacesPerRegion { get; init; } = 2;
 
@@ -540,7 +540,7 @@ public sealed record PeopleParameters
     [Range(0, 1)]
     public double SameVocationChance { get; init; } = 0.6;
 
-    [Description("The vocation of a servant of a household. A servant has no vocation when that vocation is off or not in the list (society §7).")]
+    [Description("The vocation of a servant of a household. A servant has no vocation when that vocation is not in the list (society §7).")]
     public VocationId ServantVocation { get; init; } = VocationId.Servant;
 }
 

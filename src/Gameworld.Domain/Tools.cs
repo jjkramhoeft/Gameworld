@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 
 namespace Gameworld.Domain;
 
@@ -13,14 +12,11 @@ namespace Gameworld.Domain;
 /// <param name="Id">The id the generated data knows the tool by, in camelCase like heavyPlough.
 /// Unique in the list; keep it when the name changes.</param>
 /// <param name="Name">The name shown for the tool.</param>
-/// <param name="Enabled">Whether the tool exists in the world. A tool that is off is no tool of any
-/// vocation.</param>
 /// <param name="Vocations">The vocations that work with the tool, the vocation it belongs to most
 /// first. A tool lists at least one (society §8.1).</param>
 public sealed partial record Tool(
     string Id,
     string Name,
-    bool Enabled,
     IReadOnlyList<VocationId> Vocations)
 {
     /// <summary>
@@ -30,7 +26,6 @@ public sealed partial record Tool(
     /// defaults run from 0 to 3, and 3 is the tool that is the sign of its trade, such as the anvil
     /// of the smith (society §8.1).
     /// </summary>
-    [Range(0, 10)]
     public double EmblemWeight { get; init; } = 1;
 
     /// <summary>
@@ -51,6 +46,6 @@ public sealed partial record Tool(
     private static Tool Make(string id, string name, double emblemWeight, VocationId[] vocations)
     {
         var (description, lore) = DefaultTexts.Of(DefaultTexts.Tools, id);
-        return new(id, name, true, vocations) { EmblemWeight = emblemWeight, Description = description, Lore = lore };
+        return new(id, name, vocations) { EmblemWeight = emblemWeight, Description = description, Lore = lore };
     }
 }

@@ -87,7 +87,7 @@ public class FactionTests
             }
 
         // A race that says nothing leans to every type alike.
-        Assert.Equal(new PerFactionType<double>(1, 1, 1, 1, 1, 1), new Race(A, "X", true, Everywhere(1)).FactionLeaning);
+        Assert.Equal(new PerFactionType<double>(1, 1, 1, 1, 1, 1), new Race(A, "X", Everywhere(1)).FactionLeaning);
     }
 
     [Fact]
@@ -108,18 +108,11 @@ public class FactionTests
             Assert.Equal(race.AppreciatedRaces.Count, race.AppreciatedRaces.Distinct().Count());
             Assert.Equal(race.HatedRaces.Count, race.HatedRaces.Distinct().Count());
         }
-        _ = new PopulationRules(ParameterSet.Default, Catalogue.Default); // the default list passes the check of the lists
 
         // A race that says nothing has empty lists.
-        var plain = new Race(A, "X", true, Everywhere(1));
+        var plain = new Race(A, "X", Everywhere(1));
         Assert.Empty(plain.AppreciatedRaces);
         Assert.Empty(plain.HatedRaces);
-
-        // A race that lists itself, or one race in both lists, is refused.
-        var other = new Race(B, "Y", true, Everywhere(1));
-        Assert.Throws<ArgumentException>(() => With(null, plain with { HatedRaces = [A] }, other).Population());
-        Assert.Throws<ArgumentException>(() => With(null, plain with { AppreciatedRaces = [B], HatedRaces = [B] }, other).Population());
-        _ = With(null, plain with { AppreciatedRaces = [B] }, other with { HatedRaces = [A], Enabled = false }).Population();
     }
 
     [Fact]
@@ -259,14 +252,8 @@ public class FactionTests
         }
 
         // A race that says nothing has no favourite colour.
-        var plain = new Race(A, "X", true, Everywhere(1));
+        var plain = new Race(A, "X", Everywhere(1));
         Assert.Empty(plain.FavouriteColours);
-
-        // A favourite colour that is no colour, a colour twice and a value that is no colour are refused.
-        Assert.Throws<ArgumentException>(() => With(null, plain with { FavouriteColours = ["mauve"] }).Population());
-        Assert.Throws<ArgumentException>(() => With(null, plain).WithColours(new("red", "Red", "#C1272D"), new("red", "Red", "#C1272D")).Population());
-        Assert.Throws<ArgumentException>(() => With(null, plain).WithColours(new Colour("red", "Red", "red")).Population());
-        Assert.Throws<ArgumentException>(() => With(null, plain).WithColours(new Colour("", "Red", "#C1272D")).Population());
     }
 
     [Fact]
@@ -437,7 +424,7 @@ public class FactionTests
         VocationId[] off = [VocationId.Merchant, VocationId.Shopkeeper, VocationId.Carter];
         var without = open with
         {
-            Catalogue = open.Catalogue with { Vocations = open.Catalogue.Vocations.Select(v => v with { Enabled = !off.Contains(v.Id) }).ToArray() },
+            Catalogue = open.Catalogue with { Vocations = open.Catalogue.Vocations.Where(v => !off.Contains(v.Id)).ToArray() },
         };
         var left = Build(without, [GrainLand()]).Factions.Where(f => f.Role == FactionRole.Lesser).ToArray();
         Assert.DoesNotContain(left, f => f.Kind == "merchants");

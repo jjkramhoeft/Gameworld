@@ -26,8 +26,8 @@ internal static class TestData
     public const RaceId G = RaceId.CanalFolk;
     public const RaceId H = RaceId.Elf;
 
-    /// <summary>A race that is on, with its id as its name.</summary>
-    public static Race RaceOf(RaceId id, Dictionary<Biome, double> frequency) => new(id, id.ToString(), true, frequency);
+    /// <summary>A race with its id as its name.</summary>
+    public static Race RaceOf(RaceId id, Dictionary<Biome, double> frequency) => new(id, id.ToString(), frequency);
 
     /// <summary>A generator of its own for a purpose and an index.</summary>
     public static Sfc32 Rng(uint purpose, int i) => new(Hashing.Hash4(20261120, purpose, i, 0));

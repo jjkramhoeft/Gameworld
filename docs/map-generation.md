@@ -1276,7 +1276,6 @@ A kind holds:
 | `Id` | What the generated data knows the kind by. Unique in its list |
 | `Name` | The name shown |
 | `Type` | Flora: Tree, Shrub, Flower, Herb, Fruit, Grass, Vine, Fungus, Moss, Aquatic or Arcane. Fauna: Critter, Animal, Beast or Monster |
-| `Enabled` | A kind that is off is never drawn |
 | `Biomes` | The biomes the kind lives in |
 | `Sea` | Whether the kind lives in the sea. Left out means no |
 | `Frequency` | How frequent the kind is relative to the others (1). 0 or below means never |
@@ -1306,12 +1305,13 @@ monsters where the Supernatural is high: salamander, phoenix, hill drake and dra
 
 **Fit.** A kind fits a patch when all of these hold:
 
-- the kind is on and its frequency is above 0,
+- its frequency is above 0,
 - a land patch: the kind lists the biome of the patch. An ocean patch: the kind is of the sea,
 - the Supernatural field at the site of the patch is at least `MinSupernatural`.
 
 **Draw.** With `(i, j)` the root cell of the patch and `k` the index of the kind in its
-list (kinds that are off count too):
+list (kinds with the frequency 0 count too, so the frequency 0 takes a kind out without
+moving the draws of the others):
 
 ```
 n      = between(FloraPerPatch.Min, FloraPerPatch.Max, toUnit(hash4(seed, 0xf10a, i, j)))

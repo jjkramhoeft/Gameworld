@@ -20,8 +20,8 @@ public class FloraFaunaTests
         Assert.Equal(375, p.Flora.Select(f => f.Id).Concat(p.Fauna.Select(f => f.Id)).Distinct().Count());
         Assert.Equal(51, p.Vocations.Select(v => v.Id).Distinct().Count());
 
-        Assert.All(p.Flora, f => Assert.True(f.Enabled && f.Frequency > 0 && (f.Sea || f.Biomes.Count > 0), f.Id));
-        Assert.All(p.Fauna, f => Assert.True(f.Enabled && f.Frequency > 0 && (f.Sea || f.Biomes.Count > 0), f.Id));
+        Assert.All(p.Flora, f => Assert.True(f.Frequency > 0 && (f.Sea || f.Biomes.Count > 0), f.Id));
+        Assert.All(p.Fauna, f => Assert.True(f.Frequency > 0 && (f.Sea || f.Biomes.Count > 0), f.Id));
 
         // Only the arcane plants and the monsters need the Supernatural field, and all of them do.
         Assert.All(p.Flora, f => Assert.Equal(f.Type == FloraType.Arcane, f.MinSupernatural >= 60));
@@ -85,11 +85,11 @@ public class FloraFaunaTests
     }
 
     [Fact]
-    public void A_kind_is_drawn_by_its_frequency_and_never_when_it_is_off()
+    public void A_kind_is_drawn_by_its_frequency_and_never_at_the_frequency_0()
     {
-        FaunaKind Kind(string id, double frequency, bool enabled = true) =>
-            new(id, id, FaunaType.Animal, enabled, [Biome.Savanna]) { Frequency = frequency };
-        var c = Catalogue.Default with { Fauna = [Kind("common", 4), Kind("rare", 1), Kind("off", 100, enabled: false), Kind("never", 0)] };
+        FaunaKind Kind(string id, double frequency) =>
+            new(id, id, FaunaType.Animal, [Biome.Savanna]) { Frequency = frequency };
+        var c = Catalogue.Default with { Fauna = [Kind("common", 4), Kind("rare", 1), Kind("never", 0)] };
         var p = ParameterSet.Default with
         {
             Elevation = ParameterSet.Default.Elevation with
@@ -107,8 +107,8 @@ public class FloraFaunaTests
         Assert.InRange(counts["common"] / 4000.0, 0.77, 0.83); // 4 of 5
         Assert.Empty(rules.Fauna(7, new GridCoord(1, 1), Biome.Tundra, 0));
 
-        // Switching a kind off leaves the draws of the other kinds as they were.
-        var without = new FloraFaunaRules(p, c with { Fauna = [Kind("common", 4, enabled: false), Kind("rare", 1)] });
+        // A kind with the frequency 0 leaves the draws of the other kinds as they were.
+        var without = new FloraFaunaRules(p, c with { Fauna = [Kind("common", 0), Kind("rare", 1)] });
         Assert.Equal(["rare"], without.Fauna(7, new GridCoord(5, 5), Biome.Savanna, 0));
     }
 
@@ -117,7 +117,7 @@ public class FloraFaunaTests
     {
         var p = Catalogue.Default;
         var rules = new FloraFaunaRules(ParameterSet.Default, p);
-        var without = new FloraFaunaRules(ParameterSet.Default, p with { Flora = p.Flora.Select(f => f.Id == "giantMushrooms" ? f with { Enabled = false } : f).ToArray() });
+        var without = new FloraFaunaRules(ParameterSet.Default, p with { Flora = p.Flora.Where(f => f.Id != "giantMushrooms").ToArray() });
         var flora = p.Flora.ToDictionary(f => f.Id);
         var giant = flora["giantMushrooms"];
         int patches = 0, withMushrooms = 0;
@@ -156,7 +156,7 @@ public class FloraFaunaTests
     public void A_stand_in_takes_the_place_of_the_kinds_of_its_type()
     {
         FloraKind Kind(string id, FloraType type, double frequency = 1, FloraType? standsInFor = null) =>
-            new(id, id, type, true, [Biome.Savanna]) { Frequency = frequency, StandsInFor = standsInFor };
+            new(id, id, type, [Biome.Savanna]) { Frequency = frequency, StandsInFor = standsInFor };
         FloraFaunaRules With(IReadOnlyList<FloraKind> list, int perPatch) => new(
             ParameterSet.Default with
             {

@@ -25,7 +25,7 @@ public sealed record Catalogue
 
     /// <summary>
     /// The races: the peoples that can live in the world. The potential population of a region
-    /// is shared between the races that are on, by their frequency in the biome of each patch
+    /// is shared between the races, by their frequency in the biome of each patch
     /// and their height modifier at its height (society §2 and §3.2).
     /// </summary>
     public IReadOnlyList<Race> Races { get; init; } = Race.All;

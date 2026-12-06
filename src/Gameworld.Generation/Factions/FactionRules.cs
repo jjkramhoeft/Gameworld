@@ -198,7 +198,7 @@ public sealed class FactionRules
     private readonly HashSet<VocationId> _vocations;
     /// <summary>The colours that are colours, in the order of the Catalogue, with their lightness.</summary>
     private readonly (string Id, double Lightness)[] _colours;
-    /// <summary>Per race that is on, per colour of <see cref="_colours"/>: the place of the colour among the favourite colours of the race from 1, or 0.</summary>
+    /// <summary>Per race, per colour of <see cref="_colours"/>: the place of the colour among the favourite colours of the race from 1, or 0.</summary>
     private readonly int[][] _favourite;
     private readonly uint _seed;
 
@@ -207,8 +207,8 @@ public sealed class FactionRules
     {
         _parameters = parameters.Planning.Factions;
         _minorityBoost = Math.Max(0, parameters.Planning.Population.MinorityBoost);
-        _races = catalogue.Races.Where(r => r.Enabled).ToArray();
-        _vocations = catalogue.Vocations.Where(v => v.Enabled).Select(v => v.Id).ToHashSet();
+        _races = [.. catalogue.Races];
+        _vocations = catalogue.Vocations.Select(v => v.Id).ToHashSet();
         _colours = catalogue.Colours
             .Select(c => (c.Id, Known: Domain.Colour.TryLightness(c.Hex, out var lightness), Lightness: lightness))
             .Where(c => c.Known && !string.IsNullOrWhiteSpace(c.Id))

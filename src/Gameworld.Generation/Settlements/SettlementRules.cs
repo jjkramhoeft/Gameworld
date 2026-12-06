@@ -18,7 +18,7 @@ public sealed class RegionSettlements
 {
     /// <summary>The cities and towns of the region, by rank.</summary>
     public required Settlement[] Settlements { get; init; }
-    /// <summary>The persons on the land: one entry for every race that is on, in the order of the Catalogue.</summary>
+    /// <summary>The persons on the land: one entry for every race, in the order of the Catalogue.</summary>
     public required RacePersons[] Rural { get; init; }
 
     public long CityPersons => Settlements.Where(s => s.Kind == SettlementKind.City).Sum(s => s.Persons);
@@ -72,7 +72,7 @@ public sealed class SettlementRules
     /// <param name="capital">The patch of the seat of the ruling faction; null in a region without one.</param>
     public RegionSettlements Build(RegionRaces races, IReadOnlyList<SettlementSite> sites, PatchId? capital)
     {
-        // The persons of the region that are not yet placed in a city or a town, per race that is on.
+        // The persons of the region that are not yet placed in a city or a town, per race.
         var left = races.Population.Races.Select(r => r.Persons).ToArray();
         var total = left.Sum();
 

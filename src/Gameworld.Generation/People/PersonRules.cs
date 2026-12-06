@@ -70,7 +70,7 @@ public sealed class PersonRules
     {
         _parameters = parameters.People;
         _looks = looks;
-        _vocations = catalogue.Vocations.Where(v => v.Enabled).ToArray();
+        _vocations = [.. catalogue.Vocations];
         foreach (var vocation in _vocations) _byId.TryAdd(vocation.Id, vocation);
         foreach (var race in catalogue.Races) _styles.TryAdd(race.Id, race.NameStyle);
         _seed = seed;

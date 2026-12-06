@@ -20,7 +20,7 @@ public class LooksTests
         Assert.Equal((32, 27, 23), (p.SkinColours.Count, p.EyeColours.Count, p.HairColours.Count));
         Assert.Equal((46, 72, 51), (p.Hairstyles.Count, p.Outfits.Count, p.Accessories.Count));
 
-        // An id is unique in its list, and every entry is on.
+        // An id is unique in its list.
         foreach (var ids in new[]
                  {
                      p.SkinColours.Select(c => c.Id), p.EyeColours.Select(c => c.Id), p.HairColours.Select(c => c.Id),
@@ -31,9 +31,6 @@ public class LooksTests
             Assert.Equal(list.Length, list.Distinct().Count());
             Assert.All(list, id => Assert.Matches("^[a-z][A-Za-z]*$", id));
         }
-        Assert.All(p.Hairstyles, h => Assert.True(h.Enabled, h.Id));
-        Assert.All(p.Outfits, o => Assert.True(o.Enabled, o.Id));
-        Assert.All(p.Accessories, a => Assert.True(a.Enabled, a.Id));
 
         // Every default entry names the races that wear it, and every kind of accessory is in the list.
         Assert.All(p.Hairstyles, h => Assert.NotEmpty(h.WornBy.Races));
@@ -45,7 +42,7 @@ public class LooksTests
         Assert.NotEmpty(World.Create("looks").LooksRules.SkinColoursOf(RaceId.Elf));
     }
 
-    private static string Flat(Hairstyle h) => $"{h.Id}|{h.Name}|{h.Enabled}|{h.Description}|{h.Lore}|{Flat(h.WornBy)}";
+    private static string Flat(Hairstyle h) => $"{h.Id}|{h.Name}|{h.Description}|{h.Lore}|{Flat(h.WornBy)}";
 
     private static string Flat(WornBy w) =>
         $"{w.Sex}|{string.Join(",", w.Races)}|{w.LowestWealth}-{w.HighestWealth}|{string.Join(",", w.Vocations)}|{w.LowestAge}-{w.HighestAge}|{w.Married}";
@@ -229,7 +226,7 @@ public class LooksTests
         var toga = p.Outfits.Single(o => o.Id == "citizensToga");
         Assert.Equal(("white", null), (toga.MainColour, toga.AccentColour));
         Assert.Contains("a border in purple along its edge", rules.Describe(toga, "red", "purple"));
-        var custom = new Outfit("smock", "Smock", true) { MainColour = "black", Description = "A {main} smock with {accent} cuffs." };
+        var custom = new Outfit("smock", "Smock") { MainColour = "black", Description = "A {main} smock with {accent} cuffs." };
         Assert.Equal("A black smock with red cuffs.", new LooksRules(p with { Outfits = [custom] }).Describe(custom, "skyBlue", "red"));
         Assert.Equal("A forest green smock with undyed cuffs.", custom.DescriptionIn("Forest green", " "));
     }
@@ -260,12 +257,12 @@ public class LooksTests
         Assert.True(LooksRules.Fits(limits, fits with { Age = 40 }));
         Assert.False(LooksRules.Fits(limits, fits with { Married = true }));
 
-        // An entry that is off is worn by nobody, and one without limits by everybody.
+        // An entry without limits is worn by everybody.
         var p = Catalogue.Default with
         {
-            Hairstyles = [new("plain", "Plain", true), new("off", "Off", false)],
-            Outfits = [new("smock", "Smock", true), new("off", "Off", false)],
-            Accessories = [new("bead", "Bead", true, AccessoryKind.Necklace), new("off", "Off", false, AccessoryKind.Ring)],
+            Hairstyles = [new("plain", "Plain")],
+            Outfits = [new("smock", "Smock")],
+            Accessories = [new("bead", "Bead", AccessoryKind.Necklace)],
         };
         var rules = new LooksRules(p);
         Assert.Equal(["plain"], rules.HairstylesOf(Adult(RaceId.Orc)).Select(h => h.Id));
@@ -278,11 +275,11 @@ public class LooksTests
     {
         var set = Catalogue.Default with
         {
-            Hairstyles = [new("plain", "Plain", true), new("bun", "Bun", true) { WornBy = new() { Sex = Sex.Female, Races = [RaceId.Elf], Married = true } }],
-            Outfits = [new("smock", "Smock", true) { MainColour = "grey", Description = "A grey smock." }],
-            Accessories = [new("bead", "Bead", true, AccessoryKind.BodyJewellery)],
+            Hairstyles = [new("plain", "Plain"), new("bun", "Bun") { WornBy = new() { Sex = Sex.Female, Races = [RaceId.Elf], Married = true } }],
+            Outfits = [new("smock", "Smock") { MainColour = "grey", Description = "A grey smock." }],
+            Accessories = [new("bead", "Bead", AccessoryKind.BodyJewellery)],
             HairColours = [new("black", "Black", "black hair") { Greying = "grey" }, new("grey", "Grey", "grey hair")],
-            Races = [new(RaceId.Elf, "Elves", true, TestData.Only((Biome.Tundra, 1))) { HairColours = ["black"] }],
+            Races = [new(RaceId.Elf, "Elves", TestData.Only((Biome.Tundra, 1))) { HairColours = ["black"] }],
         };
         Assert.Equal((null, 0, WealthLevel.Destitute, WealthLevel.Rich, 0, null, null, null),
             (set.Hairstyles[0].WornBy.Sex, set.Hairstyles[0].WornBy.Races.Count, set.Hairstyles[0].WornBy.LowestWealth, set.Hairstyles[0].WornBy.HighestWealth,
@@ -306,49 +303,37 @@ public class LooksTests
     }
 
     [Fact]
-    public void A_catalogue_with_a_broken_list_is_refused()
+    public void The_default_lists_point_at_entries_that_exist()
     {
         var p = Catalogue.Default;
-        void Refused(Catalogue set, string because)
+
+        // A hair colour greys into another hair colour of the list, and the greying ends.
+        var hair = p.HairColours.ToDictionary(c => c.Id);
+        foreach (var colour in p.HairColours)
         {
-            var e = Assert.Throws<ArgumentException>(() => new LooksRules(set));
-            Assert.Contains(because, e.Message);
-            Assert.Throws<ArgumentException>(() => World.Create("looks", catalogue: set));
+            var seen = new HashSet<string> { colour.Id };
+            for (var next = colour.Greying; next != null; next = hair[next].Greying)
+            {
+                Assert.True(hair.ContainsKey(next), $"{colour.Id} greys into {next}");
+                Assert.True(seen.Add(next), $"the greying of {colour.Id} comes back to {next}");
+            }
         }
-        static WornBy By(RaceId[]? races = null, VocationId[]? vocations = null, WealthLevel from = WealthLevel.Destitute, WealthLevel to = WealthLevel.Rich, int? fromAge = null, int? toAge = null) =>
-            new() { Races = races ?? [], Vocations = vocations ?? [], LowestWealth = from, HighestWealth = to, LowestAge = fromAge, HighestAge = toAge };
-
-        // An id is given and unique in its list.
-        Refused(p with { SkinColours = [new("", "Pale", "pale skin")] }, "A skin colour of the Catalogue has no id.");
-        Refused(p with { EyeColours = [.. p.EyeColours, p.EyeColours[0]] }, "the eye colour id \"blue\" more than once");
-        Refused(p with { Hairstyles = [new("a", "A", true), new("a", "A", true)] }, "the hairstyle id \"a\" more than once");
-        Refused(p with { Outfits = [new(" ", "A", true)] }, "An outfit of the Catalogue has no id.");
-        Refused(p with { Accessories = [new("", "A", true, AccessoryKind.Ring)] }, "An accessory of the Catalogue has no id.");
-
-        // A race lists colours of the three lists.
-        var elf = p.Races.Single(r => r.Id == RaceId.Elf);
-        Refused(p with { Races = [elf with { SkinColours = ["mauve"] }] }, "The race \"Elf\" lists \"mauve\" in SkinColours");
-        Refused(p with { Races = [elf with { EyeColours = ["mauve"] }] }, "in EyeColours, which is not an eye colour");
-        Refused(p with { Races = [elf with { HairColours = ["mauve"] }] }, "in HairColours, which is not a hair colour");
-
-        // The greying is a hair colour of the list, and it ends.
-        Refused(p with { HairColours = [new("black", "Black", "black hair") { Greying = "mauve" }] }, "greys into \"mauve\"");
-        Refused(p with { HairColours = [new("a", "A", "a") { Greying = "b" }, new("b", "B", "b") { Greying = "a" }], Races = [] }, "does not end");
-        Refused(p with { HairColours = [new("a", "A", "a") { Greying = "a" }], Races = [] }, "does not end");
 
         // What is worn is worn within a wealth and ages that do not run backwards.
-        Refused(p with { Accessories = [new("a", "A", true, AccessoryKind.Ring) { WornBy = By(from: WealthLevel.Rich, to: WealthLevel.Poor) }] }, "The accessory \"a\" is worn from Rich to Poor");
-        Refused(p with { Hairstyles = [new("a", "A", true) { WornBy = By(fromAge: 40, toAge: 30) }] }, "is worn from the age 40 to 30");
-        Refused(p with { Hairstyles = [new("a", "A", true) { WornBy = By(fromAge: -1) }] }, "the ages must be 0 or more");
-        Refused(p with { Accessories = [new("a", "A", true, (AccessoryKind)99)] }, "is not a kind of accessory");
+        var worn = p.Hairstyles.Select(h => (h.Id, h.WornBy))
+            .Concat(p.Outfits.Select(o => (o.Id, o.WornBy)))
+            .Concat(p.Accessories.Select(a => (a.Id, a.WornBy)));
+        foreach (var (id, by) in worn)
+        {
+            Assert.True(by.LowestWealth <= by.HighestWealth, id);
+            Assert.True(by.LowestAge is null or >= 0 && by.HighestAge is null or >= 0, id);
+            Assert.True(by.LowestAge is null || by.HighestAge is null || by.LowestAge <= by.HighestAge, id);
+        }
 
-        // The colours of an outfit are colours of the Colours list.
-        Refused(p with { Outfits = [new("a", "A", true) { MainColour = "mauve" }] }, "has the MainColour \"mauve\"");
-        Refused(p with { Outfits = [new("a", "A", true) { AccentColour = "mauve" }] }, "has the AccentColour \"mauve\"");
-
-        // An entry that is off is checked like the others, and limits that are left out are fine.
-        Refused(p with { Hairstyles = [new("a", "A", false) { WornBy = By(fromAge: 40, toAge: 30) }] }, "is worn from the age 40 to 30");
-        _ = new LooksRules(p with { Hairstyles = [new("a", "A", true) { WornBy = null! }], Outfits = [], Accessories = [] });
+        // The colours an outfit decides are colours of the Colours list.
+        var colours = p.Colours.Select(c => c.Id).ToHashSet();
+        Assert.All(p.Outfits, o => Assert.True(o.MainColour is null || colours.Contains(o.MainColour), o.Id));
+        Assert.All(p.Outfits, o => Assert.True(o.AccentColour is null || colours.Contains(o.AccentColour), o.Id));
     }
 
     [Fact]

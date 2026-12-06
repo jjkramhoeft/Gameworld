@@ -16,7 +16,7 @@ namespace Gameworld.Domain;
 public sealed partial record Race
 {
     /// <summary>
-    /// The default list: 28 races, all on. Seven are human peoples; there is no plain human
+    /// The default list: 28 races. Seven are human peoples; there is no plain human
     /// race. A race has the Common name style unless its entry names another: Common for the
     /// human races and the races that are their kin or live among them, Exotic for the Elves and
     /// the races of the forest, the water and the gods, Dark for the Orcs and the races of harsh
@@ -387,8 +387,8 @@ public sealed partial record Race
 
 #pragma warning restore CS8524
 
-    /// <summary>A default race that is on, with its row of the two grids and its texts.</summary>
-    private static Race R(RaceId id, string name) => new(id, name, true, Habitat(id))
+    /// <summary>A default race, with its row of the two grids and its texts.</summary>
+    private static Race R(RaceId id, string name) => new(id, name, Habitat(id))
     {
         FactionLeaning = Leaning(id),
         Description = DefaultTexts.Of(DefaultTexts.Races, id).Description,

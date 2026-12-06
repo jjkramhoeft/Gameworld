@@ -45,8 +45,8 @@ public class PopulationTests
     /// <summary>The rules of the given races at the dense population.</summary>
     private static PopulationRules Rules(params Race[] races) => new(DenseSet, With(races));
 
-    private static Catalogue OnlyOn(params RaceId[] ids) =>
-        Catalogue.Default with { Races = Catalogue.Default.Races.Select(r => r with { Enabled = ids.Contains(r.Id) }).ToArray() };
+    private static Catalogue OnlyRaces(params RaceId[] ids) =>
+        Catalogue.Default with { Races = Catalogue.Default.Races.Where(r => ids.Contains(r.Id)).ToArray() };
 
     private static Race Race(RaceId id, IReadOnlyList<HeightFactorPoint>? heightModifier = null) =>
         RaceOf(id, Everywhere(1)) with { HeightModifier = heightModifier };
@@ -56,11 +56,10 @@ public class PopulationTests
     private const RaceId FrostFolk = RaceId.Hoarkin, Warm = RaceId.Sunlanders, Cold = RaceId.Hoarkin, Moonfolk = RaceId.Stillfaces;
 
     [Fact]
-    public void The_default_list_holds_the_28_races_once_and_all_are_on()
+    public void The_default_list_holds_the_28_races_once()
     {
         var races = Catalogue.Default.Races;
         Assert.Equal(DefaultRaces, races.Select(r => r.Id)); // 28 races, each once
-        Assert.All(races, r => Assert.True(r.Enabled));
         Assert.DoesNotContain("Human", Enum.GetNames<RaceId>()); // the human peoples are separate races
         Assert.Equal(Enum.GetValues<RaceId>(), DefaultRaces);
         Assert.All(races, r => Assert.False(string.IsNullOrWhiteSpace(r.Name)));
@@ -92,19 +91,19 @@ public class PopulationTests
     }
 
     [Fact]
-    public void A_race_that_is_off_is_no_race_of_the_rules()
+    public void The_races_of_the_rules_are_those_of_the_list()
     {
-        var midlanders = new Race(RaceId.Midlanders, "Midlanders", true, Only((Biome.Savanna, 3), (Biome.Tundra, 1)));
-        var moonfolk = new Race(Moonfolk, "Moon folk", false, Only((Biome.Savanna, 1)))
+        var midlanders = new Race(RaceId.Midlanders, "Midlanders", Only((Biome.Savanna, 3), (Biome.Tundra, 1)));
+        var moonfolk = new Race(Moonfolk, "Moon folk", Only((Biome.Savanna, 1)))
         {
             HeightModifier = [new(300, 0), new(500, 1)],
         };
         Assert.Equal(0, midlanders.FrequencyIn(Biome.HotDesert));
         Assert.Null(midlanders.HeightModifier);
 
-        Assert.Equal([RaceId.Midlanders], Rules(midlanders, moonfolk).Races.Select(r => r.Id));
+        Assert.Equal([RaceId.Midlanders], Rules(midlanders).Races.Select(r => r.Id));
 
-        var both = Rules(midlanders, moonfolk with { Enabled = true });
+        var both = Rules(midlanders, moonfolk);
         Assert.Equal([RaceId.Midlanders, Moonfolk], both.Races.Select(r => r.Id));
         Assert.Equal(0.5, both.HeightFactor(1, 400), 12);
     }
@@ -216,10 +215,10 @@ public class PopulationTests
     }
 
     [Fact]
-    public void A_race_that_is_off_gets_nothing_and_the_others_share_the_land_without_it()
+    public void A_race_that_is_not_in_the_list_gets_nothing_and_the_others_share_the_land_without_it()
     {
-        var midlanders = new Race(RaceId.Midlanders, "Midlanders", true, Everywhere(3));
-        var elf = new Race(RaceId.Elf, "Elves", true, Everywhere(1));
+        var midlanders = new Race(RaceId.Midlanders, "Midlanders", Everywhere(3));
+        var elf = new Race(RaceId.Elf, "Elves", Everywhere(1));
         PopulationPatch[] land = [(Biome.Savanna, 120, 64, Resources(0.5), 0.5)];
 
         var both = Rules(midlanders, elf).Region(land);
@@ -227,7 +226,7 @@ public class PopulationTests
         Assert.Equal(144, both.Of(RaceId.Midlanders));
         Assert.Equal(48, both.Of(RaceId.Elf));
 
-        var withoutElves = Rules(midlanders, elf with { Enabled = false }).Region(land);
+        var withoutElves = Rules(midlanders).Region(land);
         Assert.Equal([RaceId.Midlanders], withoutElves.Races.Select(r => r.Race));
         Assert.Equal(192, withoutElves.Of(RaceId.Midlanders));
         Assert.Equal(0, withoutElves.Of(RaceId.Elf));
@@ -235,9 +234,9 @@ public class PopulationTests
     }
 
     [Fact]
-    public void Nobody_lives_in_a_biome_that_no_race_that_is_on_lives_in()
+    public void Nobody_lives_in_a_biome_that_no_race_lives_in()
     {
-        var frost = new Race(FrostFolk, "Frost folk", true, Only((Biome.IceAndSnow, 3), (Biome.Tundra, -5)));
+        var frost = new Race(FrostFolk, "Frost folk", Only((Biome.IceAndSnow, 3), (Biome.Tundra, -5)));
         var rules = Rules(frost);
         Assert.Equal([1.0], rules.Shares(Biome.IceAndSnow, 120));
         Assert.Empty(rules.Shares(Biome.Savanna, 120));
@@ -252,8 +251,8 @@ public class PopulationTests
         Assert.Equal(96, population.Of(FrostFolk));
         Assert.Equal(96, population.Total);
 
-        // With no race on, the region has no potential population at all.
-        var nobody = Rules(frost with { Enabled = false }).Region([(Biome.IceAndSnow, 120, 64, Resources(1), 0.5)]);
+        // With no race in the list, the region has no potential population at all.
+        var nobody = Rules().Region([(Biome.IceAndSnow, 120, 64, Resources(1), 0.5)]);
         Assert.Empty(nobody.Races);
         Assert.Equal(0, nobody.Total);
     }
@@ -282,14 +281,6 @@ public class PopulationTests
         }, Catalogue.Default);
         Assert.Equal(640, flat.Capacity(64, Resources(1), 0), 9);
         Assert.Equal(640, flat.Capacity(64, Resources(1), 1), 9);
-    }
-
-    [Fact]
-    public void A_race_is_in_the_list_once()
-    {
-        var race = new Race(RaceId.Midlanders, "Midlanders", true, Everywhere(1));
-        Assert.Throws<ArgumentException>(() => Rules(race, race with { Name = "Other", Enabled = false }));
-        Assert.Throws<ArgumentException>(() => World.Create("cellgen", DenseSet, With(race, race)));
     }
 
     /// <summary>Eight races that live everywhere, with the frequencies 8 down to 1, and one patch that feeds 384 persons.</summary>
@@ -438,8 +429,8 @@ public class PopulationTests
     [Fact]
     public void A_patch_where_none_of_the_races_of_the_region_lives_holds_nobody()
     {
-        var warm = new Race(Warm, "Warm folk", true, Only((Biome.Savanna, 5)));
-        var cold = new Race(Cold, "Cold folk", true, Only((Biome.IceAndSnow, 1)));
+        var warm = new Race(Warm, "Warm folk", Only((Biome.Savanna, 5)));
+        var cold = new Race(Cold, "Cold folk", Only((Biome.IceAndSnow, 1)));
         PopulationPatch[] land =
         [
             (Biome.Savanna, 120, 128, Resources(0.5), 0.5), // 384 persons
@@ -630,13 +621,13 @@ public class PopulationTests
     public void Turning_races_off_shares_the_same_land_between_fewer_races()
     {
         var region = new RegionId(0, 0);
-        // With a place for every race and no minority places, every race that is on has its plain share.
+        // With a place for every race and no minority places, every race has its plain share.
         ParameterSet Open(ParameterSet p) => p with
         {
             Planning = p.Planning with { Population = p.Planning.Population with { RacesPerRegion = 28, MinorityRacesPerRegion = 0 } },
         };
         var all = World.Create("cellgen", Open(ParameterSet.Default)).Advance(region, RegionStage.Planned).Plan!;
-        var humans = World.Create("cellgen", Open(ParameterSet.Default), OnlyOn(HumanRaces)).Advance(region, RegionStage.Planned).Plan!;
+        var humans = World.Create("cellgen", Open(ParameterSet.Default), OnlyRaces(HumanRaces)).Advance(region, RegionStage.Planned).Plan!;
 
         Assert.Equal(28, all.Population.Races.Count);
         Assert.Equal(HumanRaces, humans.Population.Races.Select(r => r.Race));
@@ -649,9 +640,9 @@ public class PopulationTests
         // The races do not move the Prospects.
         Assert.Equal(DomainJson.Serialize(all.Prospects), DomainJson.Serialize(humans.Prospects));
 
-        // With the default places a region holds six of the races that are on, and the Prospects stay where they are.
+        // With the default places a region holds six of the races, and the Prospects stay where they are.
         var capped = World.Create("cellgen").Advance(region, RegionStage.Planned).Plan!;
-        var cappedHumans = World.Create("cellgen", catalogue: OnlyOn(HumanRaces)).Advance(region, RegionStage.Planned).Plan!;
+        var cappedHumans = World.Create("cellgen", catalogue: OnlyRaces(HumanRaces)).Advance(region, RegionStage.Planned).Plan!;
         Assert.Equal(6, capped.Population.RegionRaces.Count());
         Assert.Equal(6, cappedHumans.Population.RegionRaces.Count());
         Assert.All(cappedHumans.Population.RegionRaces, race => Assert.Contains(race, HumanRaces));

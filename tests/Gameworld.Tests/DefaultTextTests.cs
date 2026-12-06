@@ -90,7 +90,7 @@ public class DefaultTextTests
     [Fact]
     public void A_kind_without_texts_has_the_missing_text()
     {
-        var tool = new Tool("hook", "Hook", true, [VocationId.Fisher]);
+        var tool = new Tool("hook", "Hook", [VocationId.Fisher]);
         Assert.Equal("**missing description**", tool.Description);
         Assert.Equal("**missing description**", tool.Lore);
         Assert.True(DefaultTexts.IsMissing(tool.Description));

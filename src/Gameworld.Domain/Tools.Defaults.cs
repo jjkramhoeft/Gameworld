@@ -9,7 +9,7 @@ namespace Gameworld.Domain;
 
 public sealed partial record Tool
 {
-    /// <summary>The default list: 146 tools, all on, at least two for each of the 51 default vocations.</summary>
+    /// <summary>The default list: 146 tools, at least two for each of the 51 default vocations.</summary>
     public static IReadOnlyList<Tool> All { get; } =
     [
         // Farmer
