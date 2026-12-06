@@ -357,7 +357,8 @@ public class PersonTests
         Assert.Equal(RegionStage.Peopled, region.Stage);
         Assert.Same(people, region.People);
         Assert.Same(region.Households, world.HouseholdsOf(id));
-        Assert.Equal(region.Settlement!.CityPersons + region.Settlement.TownPersons, people.Persons.Count);
+        Assert.Equal(region.Settlement!.CityPersons + region.Settlement.TownPersons + region.Settlement.VillagePersons, people.Persons.Count);
+        Assert.Equal(region.Plan!.Population.Total, people.Persons.Count);
         Assert.Equal(region.Households!.Households.Sum(h => h.Persons), people.Persons.Count);
 
         // The stages of the regions around it are not moved by the two stages: they need the region itself only.

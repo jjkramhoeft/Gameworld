@@ -2,7 +2,7 @@
 
 This document describes every step that turns a foundation seed into the map: the cell
 hierarchy, oceans, elevation types, fields, rivers, lakes, the height map, biomes, flora
-and fauna, resources, Prospects for cities and towns and the travel network. It is the specification
+and fauna, resources, Prospects for cities, towns and villages and the travel network. It is the specification
 of the map generation algorithms. The [readme](../readme.md) defines the concepts around
 them (foundation, Parameter Set, identity, region generation stages), and the names in
 this document follow the readme. Default parameter values are given in parentheses or in
@@ -34,7 +34,7 @@ The algorithms were first worked out in an earlier prototype called Sandbox 4.
 12. [Height map](#12-height-map)
 13. [Biomes](#13-biomes)
 14. [Resources](#14-resources)
-15. [Prospects for cities and towns](#15-prospects-for-cities-and-towns)
+15. [Prospects for cities, towns and villages](#15-prospects-for-cities-towns-and-villages)
 16. [Travel network](#16-travel-network)
 17. [Drawing the map](#17-drawing-the-map)
 18. [Order of work and pitfalls](#18-order-of-work-and-pitfalls)
@@ -80,8 +80,8 @@ seed ──► fields (initial temperature, precipitation, prosperity, supernatu
           ├─► biomes      per patch: fields + height
           ├─► flora, fauna per patch: biome + supernatural
           ├─► resources   per patch: biome, water, elevation type, bedrock, prosperity
-          ├─► Prospects   per region: scored patches → Prospects for cities and towns
-          └─► travel      roads, river routes, sea lanes between Prospects
+          ├─► Prospects   per region: scored patches → Prospects for cities and towns; peopled patches → Prospects for villages
+          └─► travel      roads, river routes, sea lanes between the Prospects for cities and towns
 ```
 
 The first block (hierarchy, oceans, mergers) is "the map" in the narrow sense: it decides
@@ -1573,24 +1573,36 @@ tradeValue: gold 1, tin 0.9, silver 0.9, arcane materials 0.9, gems 0.8, salt 0.
 
 ---
 
-## 15. Prospects for cities and towns
+## 15. Prospects for cities, towns and villages
 
 Stage: Planned.
 
 Per region, every land patch is scored as a place
-to settle, and the best patches become the region's Prospects.
+to settle, and the best patches become the region's Prospects for cities and towns
+(15.1 to 15.6). The Prospects for villages are found another way: they stand where the
+persons of the region live, biome by biome (15.7).
 
 | Parameter | Default |
 |---|---|
-| Prospects per region | 20 |
+| Prospects for cities and towns per region | 20 |
 | Of these, Prospects for cities | 4 |
 | Spacing | 20 km |
 | Weights: resources / geography / trade / climate / prosperity | 0.3 / 0.15 / 0.25 / 0.15 / 0.15 |
 | Score sum of a region at which 1 Prospect is on show / all are | 700 / 1,500 |
 | Score from which a Prospect is Rich / below which it is Poor | 75 / 62 |
+| Persons per Prospect for a village | 75 |
+| Persons of a biome from which it gets a Prospect for a village | 20 |
+| Village spacing | 10 km |
 
-All inputs use the estimated biomes and resources, so Prospects never depend on the
-height map.
+The Prospects for cities and towns use the estimated biomes and resources for all their
+inputs, so they never depend on the height map. The Prospects for villages read the
+potential population (society-generation.md section 3), which is calculated with the final
+biomes and resources, so they do.
+
+A Prospect is **for** a city, a town or a village. In the list of the Prospects of a
+region the ones for cities come first, then the ones for towns, then the ones for
+villages, each in the order taken. "Prospects per region" and the score sum below count
+the Prospects for cities and towns only.
 
 ### 15.1 Facts per patch
 
@@ -1682,7 +1694,7 @@ score = 100 · need · weighted mean of the five factors
         # negative weights count as 0; if all weights are 0 the plain mean is used
 ```
 
-### 15.5 Selection
+### 15.5 Selection of the Prospects for cities and towns
 
 Eligible candidates have `score > 0` and `depth ≥ 1` (they do not touch another region's
 land, which keeps Prospects apart across borders without looking at the neighbour). Sort
@@ -1702,12 +1714,13 @@ Regions with little habitable land end up with fewer Prospects.
 
 ### 15.6 On show and class
 
-Not every Prospect is shown. The sum of the scores of a region's Prospects decides how
-many of them are **on show**: a map draws only these, and the travel network (section 16)
-connects only these.
+Not every Prospect for a city or a town is shown. The sum of the scores of a region's
+Prospects for cities and towns decides how many of them are **on show**: a map draws only
+these, and the travel network (section 16) connects only these. Every Prospect for a
+village is on show (15.7): a map draws it, and the travel network does not reach it.
 
 ```
-sum    = Σ score   over the region's Prospects
+sum    = Σ score   over the region's Prospects for cities and towns
 t      = clamp((sum − 700) / (1500 − 700), 0, 1)
 onShow = min(number of Prospects, floor(1 + (20 − 1) · t + ½))
 ```
@@ -1718,15 +1731,104 @@ are set equal, the number steps from 1 to all at that sum. A region without Pros
 shows none. The Prospects on show are the best by score, in the order of 15.5 (ties
 included), whether they are for a city or a town.
 
-In the Settled stage a city or a town is made on every Prospect on show, and on no other
-(society-generation.md section 5.2).
+In the Settled stage a settlement is made on every Prospect on show, and on no other: a
+city, a town or a village (society-generation.md section 5.2).
 
 With the defaults about 1 region in 20 has a single Prospect on show, about 1 in 10 has
 all 20, and the median is 13 (measured on 600 regions of six seeds).
 
 Every Prospect has a **class** by its score: **Rich** from 75, **Poor** below 62 and
-**Average** between. About a quarter of the Prospects on show are Rich and a fifth are
-Poor.
+**Average** between. About a quarter of the Prospects for cities and towns on show are
+Rich and a fifth are Poor.
+
+### 15.7 Prospects for villages
+
+A village stands where persons live, whatever the score of the place. So the Prospects for
+villages are not the next-best patches by score: a region gets as many as its persons
+need, and its biomes share them by the persons that live in each. A desert, a tundra or a
+mountain forest with persons gets its villages, and the grain land gets many.
+
+The inputs are the potential population of the region per land patch
+(society-generation.md section 3.4, all races together and not rounded), the final biome
+of each land patch, and the Prospects for cities and towns of 15.5.
+
+```
+persons(u) = Σ_r persons of race r on land patch u
+P          = Σ_u persons(u)
+local(u)   = persons(u) + Σ persons of the neighbouring land patches of the region
+
+count      = max(1, ⌊P / persons per Prospect for a village + ½⌋)        # none when P = 0
+
+persons(b) = Σ persons(u) over the land patches of final biome b
+quota(b)   = count · persons(b) / P
+want(b)    = ⌊quota(b)⌋, and one more to the largest remainders quota(b) − ⌊quota(b)⌋ until
+             the sum is count; ties in the order of the biomes
+then: a biome with want(b) = 0 and persons(b) ≥ the persons of a biome for a village
+      (and persons(b) > 0) gets want(b) = 1
+```
+
+- With the defaults a region gets one Prospect for a village for every 75 persons. A third
+  of the persons live in villages (society-generation.md section 5.2), so a village holds
+  25 persons on average.
+- The last line is why no peopled biome is without a village. It can lift the number of
+  Prospects above `count`, by one for each such biome.
+
+The biomes then take their patches, the biome with the most persons first (ties in the
+order of the biomes):
+
+```
+candidates(b) = the land patches of final biome b with persons(u) > 0 that hold no Prospect yet,
+                sorted by local(u), largest first; ties by hash4(seed, 0x10c2, patch i, patch j), then by patch key
+
+pass 1: walk the list and take a candidate with depth ≥ 1 whose spot is at least the village spacing
+        from the spot of every Prospect taken so far, until the biome has want(b)
+pass 2: the same with half the village spacing
+pass 3: the same with half the village spacing, and the border patches (depth 0) too
+```
+
+- "Every Prospect taken so far" is the Prospects for cities and towns and the Prospects for
+  villages of the biomes before this one. A patch holds at most one Prospect.
+- A biome that cannot fit its Prospects after the three passes has fewer. Its persons then
+  live in the other villages that are open to them (society-generation.md section 5.2).
+- A Prospect for a village can touch the land of another region. Only pass 3 allows it,
+  and it does not matter to the travel network, which does not connect villages.
+- The spot, the score, the class, the factors and the facts of a Prospect for a village are
+  those of its patch (15.1 to 15.4 and 15.6). Its score can be 0: persons live in places
+  without fresh water of their own.
+- Every Prospect for a village is on show.
+
+With the defaults a region has 25.5 Prospects for villages on average: 9 to 47 for nine
+regions in ten, and at most 62 (measured on 196 regions: the 7 × 7 regions around (0, 0)
+of the seeds `cellgen`, `atlas`, `ember` and `tide`, with 5,006 Prospects for villages).
+5.2 % of them stand on a border patch and 3.9 % have a score of 0. A village stands
+10.5 km from the nearest other settlement in the median case, and never closer than 5 km.
+Half the spacing as the floor costs about 1 % of the Prospects (measured on 50 regions).
+The biomes hold the villages as they hold the persons:
+
+| Biome | Share of the persons | Share of the Prospects for villages |
+|---|---|---|
+| Ice & snow | 0.2 % | 0.2 % |
+| Tundra | 1.5 % | 2.0 % |
+| Cold steppe | 2.1 % | 2.4 % |
+| Boreal forest | 5.7 % | 5.9 % |
+| Cold desert | 3.6 % | 3.9 % |
+| Temperate grassland | 5.0 % | 5.3 % |
+| Woodland & shrubland | 13.1 % | 12.5 % |
+| Temperate mixed forest | 9.5 % | 9.0 % |
+| Temperate broadleaf forest | 12.3 % | 11.9 % |
+| Temperate rain forest | 5.2 % | 5.5 % |
+| Hot desert | 7.5 % | 7.5 % |
+| Thorn scrub | 7.8 % | 7.8 % |
+| Savanna | 10.5 % | 10.2 % |
+| Tropical dry forest | 10.6 % | 10.2 % |
+| Tropical rain forest | 3.4 % | 3.6 % |
+| Mangrove | 2.0 % | 2.3 % |
+
+A biome of a region with 20 persons or more has a Prospect for a village in 2,180 of
+2,233 cases. In the other 53 (2.4 %) no patch of the biome is free and far enough from
+the Prospects around it: such a biome is small, and a city, a town or a village of another
+biome stands on it or beside it. Nobody lives on a volcano in the sample, so the
+Volcano has no row.
 
 ---
 
@@ -1734,9 +1836,10 @@ Poor.
 
 Stage: Settled.
 
-Roads, river routes and sea lanes connect the Prospects on
-show (15.6). The network of a region is computed from the Prospects and cost grids of the 3 × 3
-regions around it.
+Roads, river routes and sea lanes connect the Prospects for cities and towns on
+show (15.6). The network of a region is computed from those Prospects and the cost grids of
+the 3 × 3 regions around it. A Prospect for a village is not on the network: wherever this
+section says Prospect, it is one for a city or a town.
 
 ### 16.1 Cost grid (per region, 2 km cells)
 
@@ -1874,8 +1977,8 @@ the pixel's world position with `cellAt` and colour it.
   `scale = 0.8`, and `zoom` = (2 km on screen in px) / 7 clamped to [0.45, 2.2]. Real
   rivers widen with about the square root of discharge (`b = 0.5`).
 - **Lakes**: their polygons, filled, drawn together with the rivers.
-- **Prospects**: only the ones on show (15.6). A diamond for a city Prospect and a dot for
-  a town Prospect, with a dark edge, coloured by class: Rich in gold (244, 196, 48),
+- **Prospects**: only the ones on show (15.6). A diamond for a city Prospect, a dot for
+  a town Prospect and a smaller dot for a village Prospect, with a dark edge, coloured by class: Rich in gold (244, 196, 48),
   Average in silver (228, 231, 236), Poor in bronze (170, 104, 50). The capital of a
   region, the seat of its ruling faction, is a larger diamond with a light ring
   (250, 247, 238) inside its dark edge, whatever its Prospect is for: the capital is a

@@ -4,33 +4,35 @@ using Gameworld.Generation.Races;
 
 namespace Gameworld.Generation.Settlements;
 
-/// <summary>A Prospect on show as the cities and towns read it.</summary>
+/// <summary>A Prospect on show as the settlements read it.</summary>
 /// <param name="Slot">The index of the Prospect among the Prospects of the region.</param>
-/// <param name="Name">The name of a city or a town on the Prospect.</param>
+/// <param name="Name">The name of a settlement on the Prospect.</param>
 /// <param name="Patch">The patch of the Prospect.</param>
-/// <param name="ForCity">The Prospect is for a city; otherwise for a town.</param>
-/// <param name="Races">The races of a city or a town on the Prospect, as indexes into <see cref="PopulationRules.Races"/>, the largest first and the drawn one last.</param>
-/// <param name="Weights">Per race of the region, in the order of <see cref="RegionRaces.Races"/>: its weight in a city or a town on the Prospect.</param>
-public readonly record struct SettlementSite(int Slot, string Name, PatchId Patch, bool ForCity, int[] Races, double[] Weights);
+/// <param name="For">What the Prospect is for: a city, a town or a village.</param>
+/// <param name="Races">The races of a settlement on the Prospect, as indexes into <see cref="PopulationRules.Races"/>, the largest first and the drawn one last.</param>
+/// <param name="Weights">Per race of the region, in the order of <see cref="RegionRaces.Races"/>: its weight in a settlement on the Prospect.</param>
+public readonly record struct SettlementSite(int Slot, string Name, PatchId Patch, SettlementKind For, int[] Races, double[] Weights);
 
-/// <summary>The cities and towns of one region, and the persons that live on the land between them.</summary>
+/// <summary>The settlements of one region, and the persons that live outside them.</summary>
 public sealed class RegionSettlements
 {
-    /// <summary>The cities and towns of the region, by rank.</summary>
+    /// <summary>The cities, towns and villages of the region, by rank.</summary>
     public required Settlement[] Settlements { get; init; }
-    /// <summary>The persons on the land: one entry for every race, in the order of the Catalogue.</summary>
+    /// <summary>The persons outside every settlement: one entry for every race, in the order of the Catalogue.</summary>
     public required RacePersons[] Rural { get; init; }
 
     public long CityPersons => Settlements.Where(s => s.Kind == SettlementKind.City).Sum(s => s.Persons);
     public long TownPersons => Settlements.Where(s => s.Kind == SettlementKind.Town).Sum(s => s.Persons);
+    public long VillagePersons => Settlements.Where(s => s.Kind == SettlementKind.Village).Sum(s => s.Persons);
     public long RuralPersons => Rural.Sum(r => r.Persons);
 }
 
 /// <summary>
-/// The cities and towns of a region (society-generation.md section 5.2): a city or a town on
-/// every Prospect on show, the persons of the region that live in each, and their races. A pure
-/// function of the region's own Prospects, races and capital: it holds no random choice and
-/// reads nothing from another region.
+/// The settlements of a region (society-generation.md section 5.2): a city, a town or a village
+/// on every Prospect on show, the persons of the region that live in each, and their races. A
+/// third of the persons live in the cities, a third in the towns and a third in the villages.
+/// A pure function of the region's own Prospects, races and capital: it holds no random choice
+/// and reads nothing from another region.
 /// </summary>
 public sealed class SettlementRules
 {
@@ -49,13 +51,19 @@ public sealed class SettlementRules
     /// <summary>The share of the persons of a region in its towns, after the clamp and the scaling of the two shares.</summary>
     public double TownShare => Shares().Town;
 
-    /// <summary>Each share is clamped to 0–1, and both are scaled down when they sum to more than 1.</summary>
-    private (double City, double Town) Shares()
+    /// <summary>The share of the persons of a region in its villages, after the clamp and the scaling of the three shares.</summary>
+    public double VillageShare => Shares().Village;
+
+    /// <summary>The three shares sum to this or more: the villages take every person the cities and towns leave.</summary>
+    private const double WholeRegion = 1 - 1e-9;
+
+    /// <summary>Each share is clamped to 0–1, and all three are scaled down when they sum to more than 1.</summary>
+    private (double City, double Town, double Village) Shares()
     {
         static double Clean(double share) => double.IsFinite(share) ? Math.Clamp(share, 0, 1) : 0;
-        var (city, town) = (Clean(_parameters.CityShare), Clean(_parameters.TownShare));
-        var sum = city + town;
-        return sum > 1 ? (city / sum, town / sum) : (city, town);
+        var (city, town, village) = (Clean(_parameters.CityShare), Clean(_parameters.TownShare), Clean(_parameters.VillageShare));
+        var sum = city + town + village;
+        return sum > 1 ? (city / sum, town / sum, village / sum) : (city, town, village);
     }
 
     /// <summary>The weight of a rank: the rank raised to minus the rank exponent. 1/rank for an exponent of 1.</summary>
@@ -66,7 +74,7 @@ public sealed class SettlementRules
         return exponent == 1 ? 1.0 / rank : DetMath.Exp(-exponent * DetMath.Ln(rank));
     }
 
-    /// <summary>The cities and towns of a region.</summary>
+    /// <summary>The cities, towns and villages of a region.</summary>
     /// <param name="region">The region: the parent of the identity of each city or town.</param>
     /// <param name="races">The races of the region and its potential population.</param>
     /// <param name="sites">The Prospects on show of the region, in the order of its Prospects.</param>
@@ -77,23 +85,30 @@ public sealed class SettlementRules
         var left = races.Population.Races.Select(r => r.Persons).ToArray();
         var total = left.Sum();
 
-        // The order: the capital, the other cities, then the towns, each in the order of the Prospects.
+        // The order: the capital, the other cities, then the towns, each in the order of the
+        // Prospects. The villages follow, by their persons.
         var capitalAt = -1;
         if (capital is { } seat)
             for (var i = 0; i < sites.Count && capitalAt < 0; i++)
                 if (sites[i].Patch == seat) capitalAt = i;
         var cities = new List<int>();
         var towns = new List<int>();
+        var villages = new List<int>();
         if (capitalAt >= 0) cities.Add(capitalAt);
         for (var i = 0; i < sites.Count; i++)
         {
             if (i == capitalAt) continue;
-            (sites[i].ForCity ? cities : towns).Add(i);
+            (sites[i].For switch
+            {
+                SettlementKind.City => cities,
+                SettlementKind.Town => towns,
+                _ => villages,
+            }).Add(i);
         }
 
         // The persons of the cities and of the towns: a share of the region, and one person
         // for each where the region has one. Together never more than the region holds.
-        var (cityShare, townShare) = Shares();
+        var (cityShare, townShare, villageShare) = Shares();
         var cityPool = Pool(cityShare, cities.Count, total);
         var townPool = Pool(townShare, towns.Count, total);
         if (cityPool + townPool > total)
@@ -124,6 +139,18 @@ public sealed class SettlementRules
                 RacesOf(races, site, persons, left)));
         }
 
+        // The persons of the villages: their share of the region, and the share of a kind that
+        // has no place in the region. Where the three shares cover the region the villages
+        // take every person the cities and towns leave.
+        if (villages.Count > 0)
+        {
+            var rest = left.Sum();
+            var wanted = Whole(villageShare, total)
+                + Math.Max(0, Whole(cityShare, total) - cityPool) + Math.Max(0, Whole(townShare, total) - townPool);
+            if (cityShare + townShare + villageShare >= WholeRegion) wanted = rest;
+            settlements.AddRange(Villages(region, races, sites, villages, Math.Min(wanted, rest), left, settlements.Count));
+        }
+
         return new RegionSettlements
         {
             Settlements = settlements.ToArray(),
@@ -131,9 +158,118 @@ public sealed class SettlementRules
         };
     }
 
+    /// <summary>A share of the region in whole persons, half up.</summary>
+    private static long Whole(double share, long total) => share <= 0 ? 0 : (long)Math.Floor(share * total + 0.5);
+
     /// <summary>The persons of a kind: its share of the region, half up, and not fewer than its cities or towns. None without a city or town, or with a share of 0.</summary>
     private static long Pool(double share, int count, long total) =>
-        count == 0 || share <= 0 ? 0 : Math.Max((long)Math.Floor(share * total + 0.5), count);
+        count == 0 || share <= 0 ? 0 : Math.Max(Whole(share, total), count);
+
+    /// <summary>
+    /// The villages of a region. Each race gives the villages its part of their persons, and the
+    /// villages that are open to the race share it by the weight of the race around each. So a
+    /// village holds the persons that live around it, and the villages are ranked by their persons.
+    /// </summary>
+    /// <param name="at">The Prospects for villages, as indexes into <paramref name="sites"/>.</param>
+    /// <param name="pool">The persons of the villages: never more than the persons that are left.</param>
+    /// <param name="left">The persons of each race of the Catalogue that live in no city and no town. The persons of the villages are taken from it.</param>
+    /// <param name="ranked">How many cities and towns the region has: the villages continue their ranks.</param>
+    private List<Settlement> Villages(
+        GridCoord region, RegionRaces races, IReadOnlyList<SettlementSite> sites, List<int> at, long pool, long[] left, int ranked)
+    {
+        // The part of each race that lives in the villages: the largest remainders first.
+        var take = LargestRemainder(pool, left.Select(n => (double)n).ToArray());
+        var persons = new long[at.Count][];
+        for (var v = 0; v < at.Count; v++) persons[v] = new long[left.Length];
+
+        for (var race = 0; race < left.Length; race++)
+        {
+            take[race] = Math.Min(take[race], left[race]);
+            if (take[race] <= 0) continue;
+            var position = Array.IndexOf(races.Races, race);
+            double Weight(int v) =>
+                position >= 0 && position < sites[at[v]].Weights.Length ? Math.Max(0, sites[at[v]].Weights[position]) : 0;
+
+            // The villages that are open to the race; where none is, every village.
+            var weights = new double[at.Count];
+            for (var v = 0; v < at.Count; v++)
+                if (Array.IndexOf(sites[at[v]].Races, race) >= 0) weights[v] = Weight(v);
+            if (!(weights.Sum() > 0))
+                for (var v = 0; v < at.Count; v++) weights[v] = Weight(v);
+            if (!(weights.Sum() > 0)) Array.Fill(weights, 1);
+
+            var shared = LargestRemainder(take[race], weights);
+            for (var v = 0; v < at.Count; v++) persons[v][race] = shared[v];
+            left[race] -= take[race];
+        }
+
+        // No village stands empty where another holds two or more: it takes one person of the
+        // largest race of the largest village.
+        for (var v = 0; v < at.Count; v++)
+        {
+            if (persons[v].Sum() > 0) continue;
+            var donor = 0;
+            for (var k = 1; k < at.Count; k++)
+                if (persons[k].Sum() > persons[donor].Sum()) donor = k;
+            if (persons[donor].Sum() < 2) break;
+            var race = 0;
+            for (var r = 1; r < left.Length; r++)
+                if (persons[donor][r] > persons[donor][race]) race = r;
+            persons[donor][race]--;
+            persons[v][race]++;
+        }
+
+        // By rank: the village with the most persons first, ties in the order of the Prospects.
+        var result = new List<Settlement>(at.Count);
+        foreach (var v in Enumerable.Range(0, at.Count).OrderByDescending(v => persons[v].Sum()).ThenBy(v => v))
+        {
+            var site = sites[at[v]];
+            // The races that live in the village: those of its Prospect in their order, then any other.
+            var held = new List<RacePersons>();
+            foreach (var race in site.Races)
+                if (persons[v][race] > 0) held.Add(new RacePersons(_population.Races[race].Id, persons[v][race]));
+            for (var race = 0; race < left.Length; race++)
+                if (persons[v][race] > 0 && Array.IndexOf(site.Races, race) < 0)
+                    held.Add(new RacePersons(_population.Races[race].Id, persons[v][race]));
+            result.Add(new Settlement(
+                new SettlementId(new RegionId(region), site.Slot),
+                site.Name,
+                SettlementKind.Village,
+                false,
+                site.Patch,
+                ranked + result.Count + 1,
+                persons[v].Sum(),
+                held.ToArray()));
+        }
+        return result;
+    }
+
+    /// <summary>Shares a number of persons by weight: the whole part of each quota, then one more to the largest remainders, ties to the first.</summary>
+    internal static long[] LargestRemainder(long persons, double[] weights)
+    {
+        var result = new long[weights.Length];
+        var sum = 0.0;
+        foreach (var w in weights) sum += Math.Max(0, w);
+        if (persons <= 0 || weights.Length == 0 || !(sum > 0)) return result;
+
+        var remainder = new double[weights.Length];
+        var rest = persons;
+        for (var i = 0; i < weights.Length; i++)
+        {
+            var quota = persons * Math.Max(0, weights[i]) / sum;
+            result[i] = (long)Math.Floor(quota);
+            remainder[i] = quota - result[i];
+            rest -= result[i];
+        }
+        foreach (var i in Enumerable.Range(0, weights.Length).OrderByDescending(i => remainder[i]).ThenBy(i => i))
+        {
+            if (rest <= 0) break;
+            if (!(weights[i] > 0)) continue;
+            result[i]++;
+            rest--;
+        }
+        return result;
+    }
 
     /// <summary>
     /// Shares a number of persons by weight: the whole part of each quota, then one more to the

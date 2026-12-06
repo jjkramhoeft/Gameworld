@@ -25,23 +25,27 @@ public sealed record NamedCount(string Name, int Count);
 public sealed record ResourceSummary(Resource Resource, string Abbreviation, ResourceGroup Group, double Mean, double ListedShare, double Best);
 
 /// <summary>
-/// How many Prospects a region or a zone holds, for cities and for towns. The ones on show are the ones the map
-/// draws and the travel network connects: the sum of the scores of a region's Prospects decides how many they are.
+/// How many Prospects a region or a zone holds, for cities, for towns and for villages. The ones for cities and
+/// towns on show are the ones the travel network connects: the sum of the scores of a region's Prospects for cities
+/// and towns decides how many they are. Every Prospect for a village is on show.
 /// </summary>
-public sealed record ProspectCount(int City, int Town, int CityOnShow, int TownOnShow)
+/// <param name="Village">The Prospects for villages. They are not counted in <see cref="OnShow"/>.</param>
+public sealed record ProspectCount(int City, int Town, int Village, int CityOnShow, int TownOnShow)
 {
+    /// <summary>The Prospects for cities and towns on show.</summary>
     public int OnShow => CityOnShow + TownOnShow;
 
     public static ProspectCount Of(IEnumerable<Prospect> prospects)
     {
-        int city = 0, town = 0, cityOnShow = 0, townOnShow = 0;
+        int city = 0, town = 0, village = 0, cityOnShow = 0, townOnShow = 0;
         foreach (var p in prospects)
         {
+            if (p.ForVillage) { village++; continue; }
             if (p.ForCity) city++; else town++;
             if (!p.OnShow) continue;
             if (p.ForCity) cityOnShow++; else townOnShow++;
         }
-        return new ProspectCount(city, town, cityOnShow, townOnShow);
+        return new ProspectCount(city, town, village, cityOnShow, townOnShow);
     }
 }
 

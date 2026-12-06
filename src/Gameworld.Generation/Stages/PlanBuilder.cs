@@ -28,11 +28,11 @@ public sealed class PlanWork
     public required GridCoord Region { get; init; }
     /// <summary>Every land patch of the region with its score, sorted by key.</summary>
     public required PatchScore[] Scores { get; init; }
-    /// <summary>The Prospects: the ones for cities first, then the ones for towns, each in the order taken.</summary>
+    /// <summary>The Prospects: the ones for cities first, then the ones for towns, then the ones for villages, each in the order taken.</summary>
     public required Prospect[] Prospects { get; init; }
 
-    /// <summary>The sum of the scores of the Prospects: it decides how many of them are on show.</summary>
-    public double ScoreSum => Prospects.Sum(p => p.Score);
+    /// <summary>The sum of the scores of the Prospects for cities and towns: it decides how many of them are on show.</summary>
+    public double ScoreSum => Prospects.Where(p => !p.ForVillage).Sum(p => p.Score);
 
     /// <summary>The races of the region and how they share its land patches, in the order of the Elevated patches.</summary>
     public required RegionRaces Races { get; init; }
@@ -63,17 +63,20 @@ public sealed class PlanWork
 }
 
 /// <summary>
-/// Prospects for cities and towns (map-generation.md section 15), the potential population
-/// (society-generation.md section 3), the races of a city or a town on each Prospect
+/// Prospects for cities, towns and villages (map-generation.md section 15), the potential
+/// population (society-generation.md section 3), the races of a settlement on each Prospect
 /// (society-generation.md section 5.1), the factions of the region (society-generation.md
-/// section 4), its name (section 4.10) and the name of a city or a town on each Prospect
-/// (section 5.3). The Prospects and their names only read the estimated biomes and resources,
-/// so they never depend on the height map. The potential population and the factions read the final form:
-/// the mean height of each patch and the biomes and resources calculated with it.
+/// section 4), its name (section 4.10) and the name of a settlement on each Prospect
+/// (section 5.3). The Prospects for cities and towns and the names only read the estimated
+/// biomes and resources, so they never depend on the height map. The potential population,
+/// the Prospects for villages and the factions read the final form: the mean height of each
+/// patch and the biomes and resources calculated with it.
 /// </summary>
 internal static class PlanBuilder
 {
     private const double NavigablePatches = 8;
+    /// <summary>Hash purpose of the tie-break among the candidates for a village Prospect.</summary>
+    private const uint VillageTiePurpose = 0x10c2;
     private static readonly Trapezoid Comfort = new(-8, 4, 24, 34);
 
     public static PlanWork Build(World world, DetailWork detail, ElevationWork elevation)
@@ -279,9 +282,15 @@ internal static class PlanBuilder
         var races = rules.Share(region, elevation.Patches.Select(x => new PopulationPatch(
             x.Biome.Biome, x.HeightM, x.Patch.Shape.Cells.Length * patchKm * patchKm, x.Resources, x.Patch.Prosperity)).ToArray());
 
-        // society-generation.md 5.1 The races of a city or a town on each Prospect: from the patch
+        // 15.5 and 15.6 The Prospects for cities and towns, and 15.7 those for villages: where the
+        // persons of the region live, biome by biome in the final form.
+        var seatProspects = Select(world, scores);
+        var villageProspects = Villages(
+            world, scores, seatProspects, races, elevation.Patches.Select(x => x.Biome.Biome).ToArray(), landNeighbours);
+        Prospect[] prospects = [.. seatProspects, .. villageProspects];
+
+        // society-generation.md 5.1 The races of a settlement on each Prospect: from the patch
         // of the Prospect and its neighbouring land patches of the region.
-        var prospects = Select(world, scores);
         var seats = prospects.Select(prospect =>
         {
             var root = prospect.Patch.Coord;
@@ -292,18 +301,19 @@ internal static class PlanBuilder
             var local = new double[races.Races.Length];
             foreach (var patch in around)
                 for (var r = 0; r < local.Length; r++) local[r] += races.PatchPersons[patch][r];
-            return new FactionProspect(prospect, rules.SettlementRaces(races, around, prospect.ForCity, root), around.ToArray(), local);
+            return new FactionProspect(prospect, rules.SettlementRaces(races, around, prospect.For, root), around.ToArray(), local);
         }).ToArray();
         var prospectRaces = seats.Select(seat => seat.Races.Select(k => rules.Races[k].Id).ToArray()).ToArray();
 
         // society-generation.md 4 The factions of the region: from its land in its final form,
-        // its races and its Prospects. Nothing is read from another region.
+        // its races and its Prospects for cities and towns. A faction never sits on a Prospect
+        // for a village. Nothing is read from another region.
         var factions = world.FactionRules.Build(
             region,
             elevation.Patches.Select(x => new FactionPatch(
                 x.Patch.Shape.Cells.Length * patchKm * patchKm, x.Biome.Biome, x.Patch.ZoneType, x.Resources, x.Patch.Supernatural)).ToArray(),
             races,
-            seats);
+            seats[..seatProspects.Length]);
 
         // society-generation.md 4.10 The name of the region: from its ruling faction and its persons.
         var ruling = factions.Ruling;
@@ -474,7 +484,121 @@ internal static class PlanBuilder
         return result;
     }
 
-    /// <summary>15.5 Selection.</summary>
+    /// <summary>
+    /// 15.7 Prospects for villages. A region gets one for every so many persons of its potential
+    /// population. Its biomes share them by the persons that live in each, and a biome takes the
+    /// patches with the most persons on and around them.
+    /// </summary>
+    /// <param name="scores">Every land patch of the region with its score, sorted by key.</param>
+    /// <param name="taken">The Prospects for cities and towns of the region.</param>
+    /// <param name="races">The potential population: the persons of each race on each land patch, in the order of <paramref name="scores"/>.</param>
+    /// <param name="biomes">The final biome of each land patch, in the order of <paramref name="scores"/>.</param>
+    /// <param name="landNeighbours">The neighbouring land patches of the region of each land patch, as indexes into <paramref name="scores"/>.</param>
+    private static Prospect[] Villages(
+        World world, PatchScore[] scores, Prospect[] taken, RegionRaces races, Biome[] biomes, int[][] landNeighbours)
+    {
+        var seed = world.Foundation.Seed.Value;
+        var planning = world.Parameters.Planning;
+        var n = scores.Length;
+        if (races.PatchPersons.Length != n || races.Population.Total <= 0) return [];
+
+        // The persons on each patch, and on it and its neighbours.
+        var persons = new double[n];
+        var total = 0.0;
+        for (var i = 0; i < n; i++)
+        {
+            foreach (var p in races.PatchPersons[i]) persons[i] += p;
+            total += persons[i];
+        }
+        if (!(total > 0)) return [];
+        var local = new double[n];
+        for (var i = 0; i < n; i++)
+        {
+            local[i] = persons[i];
+            foreach (var k in landNeighbours[i]) local[i] += persons[k];
+        }
+
+        // How many, and how the biomes share them: by their persons, the largest remainders first.
+        var count = Math.Max(1, (int)Math.Floor(total / Math.Max(1, planning.PersonsPerVillageProspect) + 0.5));
+        var kinds = Enum.GetValues<Biome>();
+        var ofBiome = new double[kinds.Length];
+        for (var i = 0; i < n; i++) ofBiome[Array.IndexOf(kinds, biomes[i])] += persons[i];
+        var want = new int[kinds.Length];
+        var remainder = new double[kinds.Length];
+        var rest = count;
+        for (var b = 0; b < kinds.Length; b++)
+        {
+            var quota = count * ofBiome[b] / total;
+            want[b] = (int)Math.Floor(quota);
+            remainder[b] = quota - want[b];
+            rest -= want[b];
+        }
+        foreach (var b in Enumerable.Range(0, kinds.Length).OrderByDescending(b => remainder[b]).ThenBy(b => b))
+        {
+            if (rest <= 0) break;
+            want[b]++;
+            rest--;
+        }
+        // No peopled biome is without a village.
+        for (var b = 0; b < kinds.Length; b++)
+            if (want[b] == 0 && ofBiome[b] > 0 && ofBiome[b] >= planning.BiomePersonsForVillage) want[b] = 1;
+
+        var held = new HashSet<long>();
+        var spots = new List<WorldPoint>();
+        foreach (var prospect in taken)
+        {
+            held.Add(prospect.Patch.Coord.Key);
+            spots.Add(prospect.Spot);
+        }
+        var spacing = Math.Max(0, planning.VillageSpacingKm) * 1000;
+        bool Apart(WorldPoint spot, double distance)
+        {
+            foreach (var other in spots)
+                if (spot.DistanceTo(other) < distance) return false;
+            return true;
+        }
+
+        var villages = new List<int>();
+        foreach (var b in Enumerable.Range(0, kinds.Length).OrderByDescending(b => ofBiome[b]).ThenBy(b => b))
+        {
+            if (want[b] == 0) continue;
+            var candidates = Enumerable.Range(0, n)
+                .Where(i => biomes[i] == kinds[b] && persons[i] > 0 && !held.Contains(scores[i].Patch.Root.Key))
+                .OrderByDescending(i => local[i])
+                .ThenBy(i => Hashing.Hash4(seed, VillageTiePurpose, scores[i].Patch.Root.I, scores[i].Patch.Root.J))
+                .ThenBy(i => scores[i].Patch.Root.Key)
+                .ToArray();
+
+            // Three passes: clear of the border at the full spacing, then at half the spacing,
+            // then on the border patches too. A biome that still cannot fit its villages has fewer.
+            var got = 0;
+            for (var pass = 0; pass < 3 && got < want[b]; pass++)
+                foreach (var i in candidates)
+                {
+                    if (got >= want[b]) break;
+                    var key = scores[i].Patch.Root.Key;
+                    if (held.Contains(key)) continue;
+                    if (pass < 2 && scores[i].Facts.Depth < 1) continue;
+                    if (!Apart(scores[i].Spot, pass < 1 ? spacing : spacing / 2)) continue;
+                    held.Add(key);
+                    spots.Add(scores[i].Spot);
+                    villages.Add(i);
+                    got++;
+                }
+        }
+
+        return villages.Select(i => new Prospect(
+            new PatchId(new PatchCellId(scores[i].Patch.Root)),
+            scores[i].Spot,
+            SettlementKind.Village,
+            scores[i].Score,
+            ClassOf(scores[i].Score, planning),
+            true,
+            scores[i].Factors,
+            scores[i].Facts)).ToArray();
+    }
+
+    /// <summary>15.5 Selection of the Prospects for cities and towns.</summary>
     private static Prospect[] Select(World world, PatchScore[] scores)
     {
         var seed = world.Foundation.Seed.Value;
@@ -535,7 +659,7 @@ internal static class PlanBuilder
         return taken.Select((s, i) => new Prospect(
             new PatchId(new PatchCellId(s.Patch.Root)),
             s.Spot,
-            i < cities.Count,
+            i < cities.Count ? SettlementKind.City : SettlementKind.Town,
             s.Score,
             ClassOf(s.Score, planning),
             shown.Contains(s),

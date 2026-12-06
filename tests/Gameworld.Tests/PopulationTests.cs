@@ -490,17 +490,17 @@ public class PopulationTests
         // On the savanna d does not live. A town holds the largest race and the drawn one, a city two and the drawn one.
         // With a very large boost the drawn one is the minority race.
         var spot = new GridCoord(11, 12);
-        Assert.Equal([0, 4], rules.SettlementRaces(region, [0, 1], forCity: false, spot));
-        Assert.Equal([0, 1, 4], rules.SettlementRaces(region, [0, 1], forCity: true, spot));
+        Assert.Equal([0, 4], rules.SettlementRaces(region, [0, 1], SettlementKind.Town, spot));
+        Assert.Equal([0, 1, 4], rules.SettlementRaces(region, [0, 1], SettlementKind.City, spot));
         // On the tundra d is the largest: 30 of 40.
-        Assert.Equal([3, 4], rules.SettlementRaces(region, [2], forCity: false, spot));
+        Assert.Equal([3, 4], rules.SettlementRaces(region, [2], SettlementKind.Town, spot));
 
         // Without a boost the draw goes by the weights, and with a boost of 0 the minority race is never drawn.
         var never = Rules(minorityBoost: 0, hinterland: 0);
         var drawn = new HashSet<int>();
         for (var i = 0; i < 200; i++)
         {
-            var town = never.SettlementRaces(never.Share(new GridCoord(0, 0), land), [0, 1], forCity: false, new GridCoord(i, 3));
+            var town = never.SettlementRaces(never.Share(new GridCoord(0, 0), land), [0, 1], SettlementKind.Town, new GridCoord(i, 3));
             Assert.Equal(2, town.Length);
             Assert.Equal(0, town[0]);
             drawn.Add(town[1]);
@@ -510,13 +510,13 @@ public class PopulationTests
         // The hinterland lets a race of the region that does not live nearby into the draw.
         var wide = Rules(minorityBoost: 1, hinterland: 1);
         var wideRegion = wide.Share(new GridCoord(0, 0), land);
-        Assert.Contains(Enumerable.Range(0, 200), i => wide.SettlementRaces(wideRegion, [0, 1], false, new GridCoord(i, 3))[1] == 3);
+        Assert.Contains(Enumerable.Range(0, 200), i => wide.SettlementRaces(wideRegion, [0, 1], SettlementKind.Town, new GridCoord(i, 3))[1] == 3);
 
         // A city or a town never holds more races than the region has, and none without a place.
         var roomy = Rules(minorityBoost: 5, hinterland: 0.02, perCity: 9, perTown: 0);
         var roomyRegion = roomy.Share(new GridCoord(0, 0), land);
-        Assert.Equal([0, 1, 2, 3, 4], roomy.SettlementRaces(roomyRegion, [0, 1, 2], forCity: true, spot).Order());
-        Assert.Empty(roomy.SettlementRaces(roomyRegion, [0, 1, 2], forCity: false, spot));
+        Assert.Equal([0, 1, 2, 3, 4], roomy.SettlementRaces(roomyRegion, [0, 1, 2], SettlementKind.City, spot).Order());
+        Assert.Empty(roomy.SettlementRaces(roomyRegion, [0, 1, 2], SettlementKind.Town, spot));
     }
 
     [Fact]
@@ -578,13 +578,13 @@ public class PopulationTests
             if (!land.Any(x => x.HeightM >= 200)) Assert.Equal(0, population.Of(RaceId.Dwarf));
             if (!land.Any(x => x.HeightM < 200)) Assert.Equal(0, population.Of(RaceId.Elf));
 
-            // A city holds up to five and a town up to four of the races of the region.
+            // A city holds up to five, a town up to four and a village up to three of the races of the region.
             Assert.Equal(plan.Prospects.Count, plan.ProspectRaces.Count);
             var ofRegion = population.RegionRaces.ToHashSet();
             for (var n = 0; n < plan.Prospects.Count; n++)
             {
                 var held = plan.ProspectRaces[n];
-                Assert.Equal(plan.Prospects[n].ForCity ? 5 : 4, held.Count);
+                Assert.Equal(plan.Prospects[n].For switch { SettlementKind.City => 5, SettlementKind.Town => 4, _ => 3 }, held.Count);
                 Assert.Equal(held.Count, held.Distinct().Count());
                 Assert.All(held, race => Assert.Contains(race, ofRegion));
             }

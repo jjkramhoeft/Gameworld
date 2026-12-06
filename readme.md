@@ -7,7 +7,7 @@ This readme defines the concepts of the world and is the source of every name. T
 | Subject | Document | Covers |
 | --- | --- | --- |
 | The map | [docs/map-generation.md](docs/map-generation.md) | Geography, climate, biomes, resources, Prospects and the travel network |
-| The society | [docs/society-generation.md](docs/society-generation.md) | Races, the potential population, factions, cities and towns, households, persons, vocations, looks and the portrait components |
+| The society | [docs/society-generation.md](docs/society-generation.md) | Races, the potential population, factions, cities, towns and villages, households, persons, vocations, looks and the portrait components |
 
 Contents: [Overview](#overview) · [Concepts](#concepts) · [Documentation](#documentation) · [Build and run](#build-and-run)
 
@@ -44,7 +44,7 @@ The project is in phase 1.
 
 ### Status
 
-The map is generated through all its stages, from the cells to the travel network, with the flora and fauna of every patch. Of the society, the races of each region, their potential population, the factions of each region, the name of each region, and the cities and towns of each region with their names, their persons and their races are generated. The households of every city and town are generated, those of the factions first, and so are the persons of every household: each with a name, a sex, an age, a position in the household, family links, a vocation and looks: a skin, an eye and a hair colour, a hairstyle, an outfit with its two colours, and accessories. A child has the skin, eye and hair colours of its father or its mother. The persons on the land are still a count per race. The person-name generator gives the names of the persons, the surnames of the households and some of the first parts of city and town names. The vocations of the countryside, the variant of a vocation and the tools are not drawn yet. The races, the vocations, the tools, the flora, the fauna and the resources carry a description and a lore in the Catalogue, for the pictures to come, and so do the biomes and the variants of the vocations; every one of the default texts is written. The portrait components are in the Catalogue too: the skin, eye and hair colours, the hairstyles, the outfits and the accessories that the looks of a person are picked from. Nothing is authored yet: no description, history or portrait of a person. Nothing is played either: there is no playthrough, no player and no played data, so the world stands as it is at the start of play. There is no database: the apps compute everything in memory.
+The map is generated through all its stages, from the cells to the travel network, with the flora and fauna of every patch. Of the society, the races of each region, their potential population, the factions of each region, the name of each region, and the cities, towns and villages of each region with their names, their persons and their races are generated. A third of the persons of a region live in its cities, a third in its towns and a third in its villages, so every person lives in a settlement. The households of every settlement are generated, those of the factions first, and so are the persons of every household: each with a name, a sex, an age, a position in the household, family links, a vocation and looks: a skin, an eye and a hair colour, a hairstyle, an outfit with its two colours, and accessories. A child has the skin, eye and hair colours of its father or its mother. So every person of a region is an individual: about 1,700 in the median region. The person-name generator gives the names of the persons, the surnames of the households and some of the first parts of city and town names. The vocations of a place do not follow its land yet, the villages are not on the travel network, and the variant of a vocation and the tools are not drawn. The races, the vocations, the tools, the flora, the fauna and the resources carry a description and a lore in the Catalogue, for the pictures to come, and so do the biomes and the variants of the vocations; every one of the default texts is written. The portrait components are in the Catalogue too: the skin, eye and hair colours, the hairstyles, the outfits and the accessories that the looks of a person are picked from. Nothing is authored yet: no description, history or portrait of a person. Nothing is played either: there is no playthrough, no player and no played data, so the world stands as it is at the start of play. There is no database: the apps compute everything in memory.
 
 ## Concepts
 
@@ -58,13 +58,13 @@ Foundation = seed + generator version + Parameter Set
    │  ├─ Region ▸ Zone ▸ Patch          three nested levels, each built from Cells
    │  ├─ Zone                           elevation type, bedrock; ocean zones form Seas
    │  ├─ Patch                          biome, flora and fauna, resources
-   │  ├─ Region                         rivers, lakes, height map, Prospects, travel network
+   │  ├─ Region                         rivers, lakes, height map, Prospects for cities, towns and villages, travel network
    │  └─ Fields                         precipitation, initial temperature, prosperity, supernatural
    └─ Society                           docs/society-generation.md
       ├─ Race                           six of them share the potential population of a region
       ├─ Faction                        a ruling faction per region, an opposition, lesser factions
       ├─ Region name                    the realm of the ruling faction
-      ├─ Settlement                     a city or a town: one on every Prospect on show, with a name and races
+      ├─ Settlement                     a city, a town or a village: one on every Prospect on show, with a name and races
       ├─ Household, Person              a family and its servants; a person with a vocation and looks
       ├─ Vocation, Tool                 the work of a person, and the tools of the work
       ├─ Looks                          skin, eyes, hair, outfit and accessories of a person
@@ -144,14 +144,14 @@ A region moves through the stages below, in the order of the table and one stage
 | Outlined | Zones linked, expanded and merged. Sea access | All regions within the link range + 5 rings Sited (7 rings at the defaults) |
 | Detailed | Patch mergers, rivers, lakes. Estimated biomes and resources | All bordering regions Outlined |
 | Elevated | Height map. Final biomes and resources | All bordering regions Detailed |
-| Planned | Factions and Prospects for cities and towns. The races of the region, their potential population, and the races and the name of a city or a town on each Prospect. The name of the region | The region Elevated |
-| Settled | Travel network. Actual cities and towns | The region and all bordering regions Planned |
-| Housed | The households of the cities and towns: those of the factions, then the others of the cities, then those of the towns | The region Settled |
+| Planned | Factions and Prospects for cities, towns and villages. The races of the region, their potential population, and the races and the name of a settlement on each Prospect. The name of the region | The region Elevated |
+| Settled | Travel network. Actual cities, towns and villages | The region and all bordering regions Planned |
+| Housed | The households of the settlements: those of the factions, then the others of the cities, of the towns and of the villages | The region Settled |
 | Peopled | The persons of every household: name, sex, age, vocation, family relations and looks | The region Housed |
 
 Sited is not a state a region is in. It needs only the seed, so it is a pure function that can be calculated for any region at any time, and it is never persisted. Stored regions start at Outlined. The Sited row describes what the function yields.
 
-Biomes and resources exist in two forms. The estimated form is calculated in the Detailed stage with a typical height per elevation type, and the final form in the Elevated stage with the height from the height map. The flora and fauna of a patch follow its biome, so they exist in the same two forms. Lakes, Prospects and the travel network only read the estimated form, so they never depend on the height map. The potential population reads the final form. The region is still Elevated before it is Planned.
+Biomes and resources exist in two forms. The estimated form is calculated in the Detailed stage with a typical height per elevation type, and the final form in the Elevated stage with the height from the height map. The flora and fauna of a patch follow its biome, so they exist in the same two forms. Lakes, the Prospects for cities and towns and the travel network only read the estimated form, so they never depend on the height map. The potential population reads the final form, and so do the Prospects for villages, which stand where the persons live. The region is still Elevated before it is Planned.
 
 The policy for when a region advances (Detailed within some distance of the player, say) is not part of the domain model. The model only knows the stage and its preconditions.
 
@@ -266,31 +266,35 @@ Resources are split in groups to make trade and needs manageable: Food, Material
 
 #### Prospect
 
-A potential location for a city or a town, with information about its resources, its travel options and so on. Every land patch of a region gets a score, and the best patches become the Prospects of the region (20 by default, of which up to 4 are for cities), with a minimum spacing between them. A Prospect never touches the land of another region.
+A potential location for a settlement, with information about its resources, its travel options and so on. A Prospect is for a city, a town or a village, and a patch holds at most one.
 
-A Prospect is Rich, Average or Poor by its score. The sum of the scores of a region decides how many of its Prospects are on show: all of them in the best regions, a single one in the poorest. Only the Prospects on show are drawn on a map and connected by the travel network, and only they get a city or a town.
+Every land patch of a region gets a score, and the best patches become the Prospects for cities and towns of the region (20 by default, of which up to 4 are for cities), with a minimum spacing between them. Such a Prospect never touches the land of another region. A Prospect is Rich, Average or Poor by its score. The sum of the scores of a region decides how many of its Prospects for cities and towns are on show: all of them in the best regions, a single one in the poorest.
+
+The Prospects for villages are found another way: they stand where the persons live. A region gets one for every 75 persons of its potential population by default, about 25 in the mean region. Its biomes share them by the persons that live in each, and a biome takes the patches with the most persons on and around them. So every peopled biome has its villages, the desert and the tundra as well as the grain land, whatever the score of the place. Every Prospect for a village is on show.
+
+Only the Prospects on show are drawn on a map, and only they get a settlement. The travel network connects the Prospects for cities and towns on show.
 
 #### Travel network
 
-Roads, river routes and sea lanes that connect the Prospects on show. The network of a region is calculated from the Prospects of the region and its bordering regions. A link between Prospects in two regions is decided by exactly one region, so the network does not depend on the order the regions are generated in.
+Roads, river routes and sea lanes that connect the Prospects for cities and towns on show. The villages are not on the network yet. The network of a region is calculated from the Prospects of the region and its bordering regions. A link between Prospects in two regions is decided by exactly one region, so the network does not depend on the order the regions are generated in.
 
 ### The society
 
-The peoples that live on the map. The Stub of every entity in this group is derived data, and its presentation is authored. The rules are in [docs/society-generation.md](docs/society-generation.md). The races, the potential population, the factions, the cities and towns, the households, the persons, the tools and the portrait components are specified there so far. Detailing the rest is a later task.
+The peoples that live on the map. The Stub of every entity in this group is derived data, and its presentation is authored. The rules are in [docs/society-generation.md](docs/society-generation.md). The races, the potential population, the factions, the cities, towns and villages, the households, the persons, the tools and the portrait components are specified there so far. Detailing the rest is a later task.
 
 #### Race
 
 A people that can live in the world: Northmen, Elves, Dwarves and so on. Races are needed to generate factions, households and persons. Race is the only level: a race has no sub-races, and each human people is a race of its own, so there is no plain human race.
 
-The races are a list in the Catalogue. Each race has an id, a name, a mark for a human race, a name style (which of the three name models its names come from), a frequency for each biome, a height modifier, a leaning to each type of faction, two lists of other races (the races it appreciates and the races it hates), a list of favourite colours, the skin, eye and hair colours its persons can have, a description (what a person of the race looks like) and a lore. The list holds 28 races: seven human races (Northmen, Midlanders, Saltroad folk, Sunlanders, Grass riders, Rainkeepers, Canal folk), five classic races (Elves, Dwarves, Halflings, Gnomes, Orcs) and sixteen new near-human races (docs/society-generation.md Appendix A). A faction has a lead race. A household has the race of its family, one of the races of its city or town, and a person of the family has that race. A servant can be of another race of the place.
+The races are a list in the Catalogue. Each race has an id, a name, a mark for a human race, a name style (which of the three name models its names come from), a frequency for each biome, a height modifier, a leaning to each type of faction, two lists of other races (the races it appreciates and the races it hates), a list of favourite colours, the skin, eye and hair colours its persons can have, a description (what a person of the race looks like) and a lore. The list holds 28 races: seven human races (Northmen, Midlanders, Saltroad folk, Sunlanders, Grass riders, Rainkeepers, Canal folk), five classic races (Elves, Dwarves, Halflings, Gnomes, Orcs) and sixteen new near-human races (docs/society-generation.md Appendix A). A faction has a lead race. A household has the race of its family, one of the races of its settlement, and a person of the family has that race. A servant can be of another race of the place.
 
 #### Main race and minority race
 
-A region does not hold every race. It holds up to six: four main races and two minority races. The main races are the largest by how well the land of the region suits them. A minority place goes to the race whose turn it is in the region. The turns follow a pattern over the region grid that gives every race a turn in every cluster of about 30 regions, so a race that is nowhere large can still be met within reach. A city holds up to five of the races of its region and a town up to four. All these numbers are Parameter Set values.
+A region does not hold every race. It holds up to six: four main races and two minority races. The main races are the largest by how well the land of the region suits them. A minority place goes to the race whose turn it is in the region. The turns follow a pattern over the region grid that gives every race a turn in every cluster of about 30 regions, so a race that is nowhere large can still be met within reach. A city holds up to five of the races of its region, a town up to four and a village up to three. All these numbers are Parameter Set values.
 
 #### Potential population
 
-An estimate of how many persons the land of a region can feed, for each race of the region. It is not a count of people that exist: cities and towns come in the Settled stage, where the potential population becomes the persons of the cities, the towns and the land. The persons of the cities and towns then get their households and become individual persons in the Housed and Peopled stages.
+An estimate of how many persons the land of a region can feed, for each race of the region. It is not a count of people that exist: the settlements come in the Settled stage, where the potential population becomes the persons of the cities, the towns and the villages. The persons then get their households and become individual persons in the Housed and Peopled stages.
 
 Every land patch has a capacity that comes from its area, its food resources and the Prosperity field. The races of the region share it by their frequency in the biome of the patch and their height modifier at its height. So the races compete for the same land, and taking a race out of the list leaves its share to the others. A minority race is lifted towards a twentieth of the region, so that it is large enough to be met. A patch where no race of the region lives holds nobody. The potential population is calculated in the Planned stage.
 
@@ -300,7 +304,7 @@ A group of people in one region: a political grouping. It could be a kingdom, a 
 
 The type of a faction is what binds its members. There are six: Family (a house and its household), Race (a people), Vocation (a trade), Belief (a faith), Magic (the arcane) and Place (a town or a valley that rules itself). The form is the name of a type in a role: a Family that rules is a Crown, a Vocation under the ruler is a Guild. It is a label for the authoring, and it is race-neutral: a crown of the Northmen is a jarldom.
 
-A faction has a lead race, the race of its leaders. A faction of the type Race holds that race only. Any other faction is open to the races of its seat. The seat is the Prospect the faction sits on, and the seat of the ruling faction is the capital of the region.
+A faction has a lead race, the race of its leaders. A faction of the type Race holds that race only. Any other faction is open to the races of its seat. The seat is the Prospect the faction sits on: one for a city or a town, never one for a village. The seat of the ruling faction is the capital of the region.
 
 A faction has a main colour and a secondary colour: the field and the device of its banner. They are drawn mostly from the favourite colours of its lead race, and the secondary colour is one that stands out against the main one.
 
@@ -318,23 +322,23 @@ The name of a region is the name of the realm of its ruling faction: Western Wat
 
 A name is a prefix, a middle and a suffix from weighted word lists, and the prefix and the suffix can be missing. The lead race of the ruling faction picks the lists: the human races have theirs and the other races theirs. A region with few persons can be a Duchy or a County and one with many can be Grand or Great. A ruling faction of the type Family is a house: only a house rules a Kingdom or an Empire, and its surname can be the middle of the name. The surname comes from the name model of the lead race.
 
-#### Settlement: city and town
+#### Settlement: city, town and village
 
-A settlement is a city or a town: an actual place of people on a Prospect. Those are the two kinds of settlement, and there is no other: the persons outside them live on the land. Settlements belong to the Settled stage. A city can exist with a population count long before any individual in it is authored.
+A settlement is a city, a town or a village: an actual place of people on a Prospect. Those are the three kinds of settlement, and every person of a region lives in one. Settlements belong to the Settled stage. A city can exist with a population count long before any individual in it is authored.
 
-A city or a town stands on every Prospect on show, and on no other: a city on a Prospect for a city, a town on a Prospect for a town. The capital of the region, the seat of its ruling faction, is always a city, whatever its Prospect is for. The identity of a settlement is its region and a slot, the place of its Prospect among the Prospects of the region.
+A settlement stands on every Prospect on show, and on no other: a city on a Prospect for a city, a town on a Prospect for a town, a village on a Prospect for a village. The capital of the region, the seat of its ruling faction, is always a city, whatever its Prospect is for. The identity of a settlement is its region and a slot, the place of its Prospect among the Prospects of the region.
 
-The potential population of a region becomes its persons: a share of them lives in its cities, a share in its towns and the rest on the land. The two shares are Parameter Set values, a tenth each by default. The cities of a region share their persons by rank, and so do the towns: the capital is the first, then the other cities, then the towns, and a place weighs one over its rank. No city or town stands empty where the region has a person for it.
+The potential population of a region becomes its persons: a third of them lives in its cities, a third in its towns and a third in its villages. The three shares are Parameter Set values. The cities of a region share their persons by rank, and so do the towns: the capital is the first, then the other cities, then the towns, and a place weighs one over its rank. The villages take the persons the cities and towns leave, and they do not share by rank: every race gives the villages its part, and the villages that are open to the race share it by how many of the race live around each. So a village holds the persons that live around it. A region without a town leaves the third of the towns to its villages. No settlement stands empty where the region has a person for it.
 
-A city or a town holds some of the races of its region: the largest around its Prospect, and a last one that is drawn with the minority races weighted up. Which races a city or a town on a Prospect holds is worked out in the Planned stage, with the Prospects. Its persons are shared between these races by how many of each live around it, so every person of a region has a race and lives in a city, in a town or on the land.
+A city or a town holds some of the races of its region: the largest around its Prospect, and a last one that is drawn with the minority races weighted up. A village is open to races the same way, and it lists those of them that live in it. Which races a settlement on a Prospect holds is worked out in the Planned stage, with the Prospects. The persons of a city or a town are shared between its races by how many of each live around it. So every person of a region has a race and lives in a city, in a town or in a village.
 
-A city or a town has a name: Jarlhavn, Khar Nuur, Qasr Mehret. The name is not authored: it comes from the city and town name generator, as the name of a region comes from its generator. A name is a first part and a place word. One of the races of the place names it, drawn by how many of each race live around it, and the capital is named by the lead race of the ruling faction. The race gives the words, each race from word lists of its own, and the site gives the kind of place word: a harbour, a ford, a hill, a city or a town. The name is worked out in the Planned stage for every Prospect, with its races. So a Prospect has its name before a city or a town stands on it, and no two cities or towns of a region have the same name.
+A settlement has a name: Jarlhavn, Khar Nuur, Qasr Mehret. The name is not authored: it comes from the city and town name generator, as the name of a region comes from its generator. A name is a first part and a place word. One of the races of the place names it, drawn by how many of each race live around it, and the capital is named by the lead race of the ruling faction. The race gives the words, each race from word lists of its own, and the site gives the kind of place word: a harbour, a ford, a hill, a city or a town. A village is named as a town is. The name is worked out in the Planned stage for every Prospect, with its races. So a Prospect has its name before a settlement stands on it, and no two settlements of a region have the same name.
 
 #### Household
 
-A family and its servants, living together in one city or town. Households belong to the Housed stage, and the identity of a household is its region and a slot. A household shares two things: its wealth and its faction. The wealth is one of five levels: Destitute, Poor, Common, Comfortable and Rich. A household has the race of its family and a surname, and its servants can be of another race.
+A family and its servants, living together in one city, town or village. Households belong to the Housed stage, and the identity of a household is its region and a slot. A household shares two things: its wealth and its faction. The wealth is one of five levels: Destitute, Poor, Common, Comfortable and Rich. A household has the race of its family and a surname, and its servants can be of another race.
 
-The households of a city or a town hold exactly its persons, race by race, so every person of a city or a town lives in one household. The households of the factions are made first. A faction gets two households where the cities and towns of its region hold persons for them: of its lead race where a city or town holds one, and at its seat before any other place. A faction whose region has too few such persons has one household or none. The other households of the cities follow, and then those of the towns. The households of the land are not generated yet.
+The households of a settlement hold exactly its persons, race by race, so every person of a region lives in one household. The households of the factions are made first. A faction gets two households where the settlements of its region hold persons for them: of its lead race where a city or town holds one, and at its seat before any other place. A faction whose region has too few such persons has one household or none. The other households of the cities follow, then those of the towns and then those of the villages. A village is poorer than a town: most of its households are Common or Poor.
 
 #### Family and house
 
@@ -344,7 +348,7 @@ A house is the households of one faction of the type Family. They are one family
 
 #### Person
 
-An NPC in the game. Persons belong to the Peopled stage, and the identity of a person is its household and a slot in it. Every person of a household is generated as a Stub, so every person of a city or a town is an individual. The persons of the land are still a count per race.
+An NPC in the game. Persons belong to the Peopled stage, and the identity of a person is its household and a slot in it. Every person of a household is generated as a Stub, so every person of a region is an individual.
 
 The Stub of a person holds name, sex, age at the start of play, race, vocation, role, family links and its household. The household gives the person its home, its wealth and its faction. The role is the position in the household for now: head, spouse, child, parent, sibling or servant. The family links are the husband or wife, the father and the mother, where they live in the same household. Each link is the identity of the other person, so a link can point into another household once a rule draws one. The name is not authored: it comes from the name generator in the name style of the race, so a person has a name already as a Stub. The Stub also holds the looks of the person, which are drawn with it. The textual description, the history and the portrait are authored.
 
@@ -352,7 +356,7 @@ The Stub of a person holds name, sex, age at the start of play, race, vocation, 
 
 The work a person does: farmer, smith, priest. A person has one vocation and can have a by-work, a second vocation beside it. The vocation is not the role: the role is the position of the person in the household, in the vocation or in a faction. The vocations are a list in the Catalogue, like the races. Each vocation has an id, a name, a sector (one of nine), the lowest tier of place it is found in (countryside, town, city or capital), a starting share of the labour force, a standing (a range on a scale of six, from outcast to ruling), its variants (the shepherd is a variant of the herder), a description and a lore. A variant has a name, a description and a lore of its own. The list holds 51 vocations.
 
-A person of a city or a town gets its vocation in the Peopled stage. The head of a household of a faction holds a vocation of the faction. Any other head holds a vocation that is found in the place and whose standing fits the wealth of the household. The others of the family hold the vocation of the head or one of their own, a child holds none, and a servant is a servant. The variant, the by-work and the vocations of the countryside are not generated yet.
+A person gets its vocation in the Peopled stage. The head of a household of a faction holds a vocation of the faction. Any other head holds a vocation that is found in the place and whose standing fits the wealth of the household. The others of the family hold the vocation of the head or one of their own, a child holds none, and a servant is a servant. A village is of the tier countryside: it holds the vocations of that tier only, and the work of the land counts in full there, where a city or a town holds few farmers. The variant and the by-work are not generated yet, and the vocations of a place do not follow its land.
 
 #### Tool
 
@@ -448,7 +452,7 @@ Generates a block of regions of one foundation up to a stage and writes the resu
 dotnet run --project src/Gameworld.MapGenerator -c Release
 ```
 
-Without options it takes the 3 × 3 regions around region (0, 0) of the seed `cellgen` to the Peopled stage with the default Parameter Set, and writes to `out/`. It prints a line per region: its stage, the counts of zones, patches, rivers, lakes, Prospects, persons, factions, cities, towns, travel links, households and the persons in them, the time it took, the name of the region and the name of its capital. The json of a region holds its households and their persons. Options go after `--`:
+Without options it takes the 3 × 3 regions around region (0, 0) of the seed `cellgen` to the Peopled stage with the default Parameter Set, and writes to `out/`. It prints a line per region: its stage, the counts of zones, patches, rivers, lakes, Prospects, persons, factions, cities, towns, villages, travel links, households and the persons in them, the time it took, the name of the region and the name of its capital. The json of a region holds its households and their persons. Options go after `--`:
 
 ```bash
 dotnet run --project src/Gameworld.MapGenerator -c Release -- --seed atlas --region 2,2 --rings 2 --out out/atlas
@@ -504,8 +508,8 @@ dotnet run --project src/Gameworld.Demo -c Release
 
 Then open <http://localhost:5062>. Drag to pan, scroll to zoom, and click the map to see the region, zone and patch at that point. The side panel switches the base map (elevation types, biomes, height, or none) and the layers, among them the four Fields, and it replaces the foundation: a new seed, or an edited Parameter Set under "Parameter Set (json)". Replacing the foundation discards all derived data.
 
-"Under the pointer" has a section for the region, one for the zone and one for the patch, each with groups that fold away. The region section shows the stages the region has reached, with a button to take it to each later stage. A row of a Prospect, a city or a town moves the pointer to it. A Prospect, a city or a town shows its name, the race that named it and what the place word says about its site. The patch of a city or a town lists its households once the region is Housed, and the persons of each once it is Peopled, each with a line for its looks: take the region there with the stage buttons. "Statistics" counts the current view: the land, the biomes and the climate, the heights, the water, the resources, the flora and fauna, and for the regions that are Planned or Settled the Prospects, the potential population, the factions and the cities and towns.
+"Under the pointer" has a section for the region, one for the zone and one for the patch, each with groups that fold away. The region section shows the stages the region has reached, with a button to take it to each later stage. A row of a Prospect or a settlement moves the pointer to it. A Prospect or a settlement shows its name, the race that named it and what the place word says about its site. The patch of a city, a town or a village lists its households once the region is Housed, and the persons of each once it is Peopled, each with a line for its looks: take the region there with the stage buttons. "Statistics" counts the current view: the land, the biomes and the climate, the heights, the water, the resources, the flora and fauna, and for the regions that are Planned or Settled the Prospects, the potential population, the factions and the cities, towns and villages.
 
-The borders are two layers: Main borders (the region borders and the coast) and Other borders (the zone and patch borders). The Prospects layer draws the Prospects on show. City names and Town names write the name of the city or town of each beside it: the capitals first, then the other cities and the towns as you zoom in. Leading faction name and Leading faction type write the name of the realm of the ruling faction of a region, and the type of that faction, above its capital.
+The borders are two layers: Main borders (the region borders and the coast) and Other borders (the zone and patch borders). The Prospects layer draws the Prospects on show: a diamond for a city, a dot for a town and a small dot for a village. City names, Town names and Village names write the name of the settlement of each beside it: the capitals first, then the other cities, the towns and the villages as you zoom in. Leading faction name and Leading faction type write the name of the realm of the ruling faction of a region, and the type of that faction, above its capital.
 
 Regions are generated when they come into view, so the first view of an area takes longer than the next. The Prospects and travel layers take the regions through the Elevated stage first, which builds their height maps.

@@ -679,6 +679,24 @@
           "maximum": 100,
           "default": 75
         },
+        "PersonsPerVillageProspect": {
+          "description": "A region gets one Prospect for a village for every this many persons of its potential population, and at least one where it has a person. The biomes of the region share these Prospects by the persons that live in each, so the villages stand where the persons are. With a third of the persons in villages a village holds a third of this number on average (§15.7).",
+          "type": "number",
+          "minimum": 1,
+          "default": 75
+        },
+        "BiomePersonsForVillage": {
+          "description": "A biome of the region whose land feeds at least this many persons of the potential population gets at least one Prospect for a village, so that no peopled biome is without a village (§15.7).",
+          "type": "number",
+          "minimum": 0,
+          "default": 20
+        },
+        "VillageSpacingKm": {
+          "description": "Smallest distance between a Prospect for a village and any other Prospect, in km. It is halved where a biome cannot fit its villages otherwise, and a biome that still cannot fit them has fewer (§15.7).",
+          "type": "number",
+          "minimum": 0,
+          "default": 10
+        },
         "PoorScore": {
           "description": "A Prospect with a score (0 to 100) below this is Poor: a map draws it in bronze. The ones between are Average, in silver. With the defaults about a fifth of the Prospects on show are Poor (§15.6, §17).",
           "type": "number",
@@ -726,6 +744,12 @@
               "type": "integer",
               "minimum": 0,
               "default": 4
+            },
+            "RacesPerVillage": {
+              "description": "The most races a village is open to. They are races of its region: the largest around the Prospect, and a last one drawn with the minority races weighted up. A village lists those of them that live in it (society §5.1 and §5.2).",
+              "type": "integer",
+              "minimum": 0,
+              "default": 3
             },
             "MinorityMinPersons": {
               "description": "How many persons of a race the land of a region must feed by the plain shares for the race to take a minority place there (society §3.3).",
@@ -1891,21 +1915,28 @@
       "type": "object",
       "properties": {
         "CityShare": {
-          "description": "The share of the persons of a region that live in its cities, 0 to 1. A city stands on every Prospect on show for a city and on the capital of the region, and the cities share these persons by their rank. A region without a city keeps the share on the land, and every city holds at least one person where the region has one for it, so the share of a whole world lies near this number, not exactly on it. If the two shares sum to more than 1, both are scaled down (society §5.2).",
+          "description": "The share of the persons of a region that live in its cities, 0 to 1: a third by default. A city stands on every Prospect on show for a city and on the capital of the region, and the cities share these persons by their rank. A region without a city leaves the share to its villages, and every city holds at least one person where the region has one for it, so the share of a whole world lies near this number, not exactly on it. If the three shares sum to more than 1, all are scaled down (society §5.2).",
           "type": "number",
           "minimum": 0,
           "maximum": 1,
-          "default": 0.1
+          "default": 0.3333333333333333
         },
         "TownShare": {
-          "description": "The share of the persons of a region that live in its towns, 0 to 1. A town stands on every other Prospect on show, and the towns share these persons by their rank. A region without a town keeps the share on the land, and every town holds at least one person where the region has one for it (society §5.2).",
+          "description": "The share of the persons of a region that live in its towns, 0 to 1: a third by default. A town stands on every other Prospect on show for a city or a town, and the towns share these persons by their rank. A region without a town leaves the share to its villages, and every town holds at least one person where the region has one for it (society §5.2).",
           "type": "number",
           "minimum": 0,
           "maximum": 1,
-          "default": 0.1
+          "default": 0.3333333333333333
+        },
+        "VillageShare": {
+          "description": "The share of the persons of a region that live in its villages, 0 to 1: a third by default. A village stands on every Prospect for a village. The villages also take the persons of a share that has no city or no town to go to, and where the three shares sum to 1 they take every person the cities and towns leave, so that nobody lives outside a settlement. A village holds the persons of the races that live around it (society §5.2).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.3333333333333333
         },
         "RankExponent": {
-          "description": "How unequal the cities and towns of a region are: the weight of a city or a town is its rank in the region raised to minus this. The capital has rank 1, then come the other cities, then the towns. With 1 the second city holds half the persons of the capital and the third a third; 0 gives all cities the same size and all towns the same size (society §5.2).",
+          "description": "How unequal the cities and towns of a region are: the weight of a city or a town is its rank in the region raised to minus this. The capital has rank 1, then come the other cities, then the towns. With 1 the second city holds half the persons of the capital and the third a third; 0 gives all cities the same size and all towns the same size. The villages do not share by rank: each holds the persons around it (society §5.2).",
           "type": "number",
           "minimum": 0,
           "default": 1
@@ -1939,6 +1970,45 @@
             0.5,
             0.25
           ]
+        },
+        "VillageWealth": {
+          "description": "The relative weight of each wealth level for a household of no faction in a village (society §6).",
+          "type": "object",
+          "properties": {
+            "Destitute": {
+              "description": "Value for a Destitute household: it lives on alms or outside the law.",
+              "type": "number",
+              "default": 0.2
+            },
+            "Poor": {
+              "description": "Value for a Poor household: unskilled labour.",
+              "type": "number",
+              "default": 3
+            },
+            "Common": {
+              "description": "Value for a Common household: land or a simple trade.",
+              "type": "number",
+              "default": 5
+            },
+            "Comfortable": {
+              "description": "Value for a Comfortable household: a skilled trade, a shop or a small office.",
+              "type": "number",
+              "default": 1
+            },
+            "Rich": {
+              "description": "Value for a Rich household: capital, learning, high office or rule.",
+              "type": "number",
+              "default": 0.1
+            }
+          },
+          "required": [
+            "Destitute",
+            "Poor",
+            "Common",
+            "Comfortable",
+            "Rich"
+          ],
+          "additionalProperties": false
         },
         "TownWealth": {
           "description": "The relative weight of each wealth level for a household of no faction in a town (society §6).",
@@ -2240,7 +2310,7 @@
           "default": 14
         },
         "LandWorkFactor": {
-          "description": "The factor on the share of a vocation of the sector Land and water inside a city or a town: farmers, herders and fishers mostly live on the land. 1 gives them their full share, 0 keeps them out (society §7).",
+          "description": "The factor on the share of a vocation of the sector Land and water inside a city or a town: farmers, herders and fishers mostly live in the villages, where their share counts in full. 1 gives them their full share in a city or a town too, 0 keeps them out (society §7).",
           "type": "number",
           "minimum": 0,
           "default": 0.1

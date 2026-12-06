@@ -102,7 +102,7 @@ internal static class TravelBuilder
         var places = new List<Place>();
         foreach (var r in around)
             foreach (var prospect in world.PlanOf(new RegionId(r)).Prospects)
-                if (prospect.OnShow)
+                if (prospect.OnShow && !prospect.ForVillage) // the network connects the cities and towns
                     places.Add(new Place(places.Count, r, prospect));
 
         // Seeds.

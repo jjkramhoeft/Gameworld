@@ -48,7 +48,7 @@ public class FactionTests
         Catalogue.Default with { Races = races });
 
     private static Prospect Town(int i, double score, bool city = false) => new(
-        new PatchId(i, 0), new WorldPoint(i * 50_000.0, 0), city, score, ProspectClass.Average, true,
+        new PatchId(i, 0), new WorldPoint(i * 50_000.0, 0), city ? SettlementKind.City : SettlementKind.Town, score, ProspectClass.Average, true,
         new ProspectFactors(0.5, 0.5, 0.5, 0.5, 0.5),
         new ProspectFacts(false, false, 0, 0, 0, false, 0, 3));
 
@@ -490,7 +490,7 @@ public class FactionTests
                 Assert.Equal(factions.Select(f => f.Slot).Order(), factions.Select(f => f.Slot));
 
                 var ofRegion = plan.Population.RegionRaces.ToHashSet();
-                var onShow = plan.Prospects.Where(p => p.OnShow).ToArray();
+                var onShow = plan.Prospects.Where(p => p.OnShow && !p.ForVillage).ToArray();
                 foreach (var faction in factions)
                 {
                     types.Add(faction.Type);
@@ -498,7 +498,7 @@ public class FactionTests
                     Assert.InRange(faction.Grip, 0, 1);
                     Assert.Equal(id, faction.Id.Region);
 
-                    // The seat is a Prospect on show of the region.
+                    // The seat is a Prospect for a city or a town on show of the region.
                     if (onShow.Length == 0) Assert.Null(faction.Seat);
                     else Assert.Contains(onShow, p => p.Patch == faction.Seat);
 
@@ -516,9 +516,9 @@ public class FactionTests
                     }
                 }
 
-                // The ruler sits on the best Prospect on show that holds its lead race.
+                // The ruler sits on the best Prospect for a city or a town on show that holds its lead race.
                 var holding = Enumerable.Range(0, plan.Prospects.Count)
-                    .Where(n => plan.Prospects[n].OnShow && plan.ProspectRaces[n].Contains(plan.Ruling.LeadRace))
+                    .Where(n => plan.Prospects[n] is { OnShow: true, ForVillage: false } && plan.ProspectRaces[n].Contains(plan.Ruling.LeadRace))
                     .Select(n => plan.Prospects[n]).ToArray();
                 if (holding.Length > 0) Assert.Equal(holding.MaxBy(p => p.Score)!.Patch, plan.Ruling.Seat);
             }

@@ -406,6 +406,18 @@ public sealed record PlanningParameters
     [Range(0, 100)]
     public double RichScore { get; init; } = 75;
 
+    [Description("A region gets one Prospect for a village for every this many persons of its potential population, and at least one where it has a person. The biomes of the region share these Prospects by the persons that live in each, so the villages stand where the persons are. With a third of the persons in villages a village holds a third of this number on average (§15.7).")]
+    [Range(1, double.MaxValue)]
+    public double PersonsPerVillageProspect { get; init; } = 75;
+
+    [Description("A biome of the region whose land feeds at least this many persons of the potential population gets at least one Prospect for a village, so that no peopled biome is without a village (§15.7).")]
+    [Range(0, double.MaxValue)]
+    public double BiomePersonsForVillage { get; init; } = 20;
+
+    [Description("Smallest distance between a Prospect for a village and any other Prospect, in km. It is halved where a biome cannot fit its villages otherwise, and a biome that still cannot fit them has fewer (§15.7).")]
+    [Range(0, double.MaxValue)]
+    public double VillageSpacingKm { get; init; } = 10;
+
     [Description("A Prospect with a score (0 to 100) below this is Poor: a map draws it in bronze. The ones between are Average, in silver. With the defaults about a fifth of the Prospects on show are Poor (§15.6, §17).")]
     [Range(0, 100)]
     public double PoorScore { get; init; } = 62;
@@ -446,6 +458,10 @@ public sealed record PopulationParameters
     [Range(0, int.MaxValue)]
     public int RacesPerTown { get; init; } = 4;
 
+    [Description("The most races a village is open to. They are races of its region: the largest around the Prospect, and a last one drawn with the minority races weighted up. A village lists those of them that live in it (society §5.1 and §5.2).")]
+    [Range(0, int.MaxValue)]
+    public int RacesPerVillage { get; init; } = 3;
+
     [Description("How many persons of a race the land of a region must feed by the plain shares for the race to take a minority place there (society §3.3).")]
     [Range(0, double.PositiveInfinity)]
     public double MinorityMinPersons { get; init; } = 0.5;
@@ -478,15 +494,19 @@ public sealed record RegionNameParameters
 /// <summary>Parameters of the Settled stage: the cities and towns of a region (society-generation.md section 5.2).</summary>
 public sealed record SettlementParameters
 {
-    [Description("The share of the persons of a region that live in its cities, 0 to 1. A city stands on every Prospect on show for a city and on the capital of the region, and the cities share these persons by their rank. A region without a city keeps the share on the land, and every city holds at least one person where the region has one for it, so the share of a whole world lies near this number, not exactly on it. If the two shares sum to more than 1, both are scaled down (society §5.2).")]
+    [Description("The share of the persons of a region that live in its cities, 0 to 1: a third by default. A city stands on every Prospect on show for a city and on the capital of the region, and the cities share these persons by their rank. A region without a city leaves the share to its villages, and every city holds at least one person where the region has one for it, so the share of a whole world lies near this number, not exactly on it. If the three shares sum to more than 1, all are scaled down (society §5.2).")]
     [Range(0, 1)]
-    public double CityShare { get; init; } = 0.1;
+    public double CityShare { get; init; } = 1.0 / 3;
 
-    [Description("The share of the persons of a region that live in its towns, 0 to 1. A town stands on every other Prospect on show, and the towns share these persons by their rank. A region without a town keeps the share on the land, and every town holds at least one person where the region has one for it (society §5.2).")]
+    [Description("The share of the persons of a region that live in its towns, 0 to 1: a third by default. A town stands on every other Prospect on show for a city or a town, and the towns share these persons by their rank. A region without a town leaves the share to its villages, and every town holds at least one person where the region has one for it (society §5.2).")]
     [Range(0, 1)]
-    public double TownShare { get; init; } = 0.1;
+    public double TownShare { get; init; } = 1.0 / 3;
 
-    [Description("How unequal the cities and towns of a region are: the weight of a city or a town is its rank in the region raised to minus this. The capital has rank 1, then come the other cities, then the towns. With 1 the second city holds half the persons of the capital and the third a third; 0 gives all cities the same size and all towns the same size (society §5.2).")]
+    [Description("The share of the persons of a region that live in its villages, 0 to 1: a third by default. A village stands on every Prospect for a village. The villages also take the persons of a share that has no city or no town to go to, and where the three shares sum to 1 they take every person the cities and towns leave, so that nobody lives outside a settlement. A village holds the persons of the races that live around it (society §5.2).")]
+    [Range(0, 1)]
+    public double VillageShare { get; init; } = 1.0 / 3;
+
+    [Description("How unequal the cities and towns of a region are: the weight of a city or a town is its rank in the region raised to minus this. The capital has rank 1, then come the other cities, then the towns. With 1 the second city holds half the persons of the capital and the third a third; 0 gives all cities the same size and all towns the same size. The villages do not share by rank: each holds the persons around it (society §5.2).")]
     [Range(0, double.PositiveInfinity)]
     public double RankExponent { get; init; } = 1;
 }
@@ -500,6 +520,9 @@ public sealed record HousingParameters
 
     [Description("The relative weight of each family size: the first number is for a family of 1 person, the second for 2 and so on. A family is never larger than the persons of its race that are left in its city or town (society §6).")]
     public IReadOnlyList<double> FamilySizeWeights { get; init; } = [2, 3, 3, 3, 2, 1, 0.5, 0.25];
+
+    [Description("The relative weight of each wealth level for a household of no faction in a village (society §6).")]
+    public PerWealthLevel<double> VillageWealth { get; init; } = new(0.2, 3, 5, 1, 0.1);
 
     [Description("The relative weight of each wealth level for a household of no faction in a town (society §6).")]
     public PerWealthLevel<double> TownWealth { get; init; } = new(1, 3, 4, 2, 0.3);
@@ -532,7 +555,7 @@ public sealed record PeopleParameters
     [Range(0, int.MaxValue)]
     public int WorkingAge { get; init; } = 14;
 
-    [Description("The factor on the share of a vocation of the sector Land and water inside a city or a town: farmers, herders and fishers mostly live on the land. 1 gives them their full share, 0 keeps them out (society §7).")]
+    [Description("The factor on the share of a vocation of the sector Land and water inside a city or a town: farmers, herders and fishers mostly live in the villages, where their share counts in full. 1 gives them their full share in a city or a town too, 0 keeps them out (society §7).")]
     [Range(0, double.PositiveInfinity)]
     public double LandWorkFactor { get; init; } = 0.1;
 

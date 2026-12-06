@@ -231,11 +231,11 @@ public sealed partial class WorldHost
 
         var counts = perZone.Values.Select(ProspectCount.Of).ToArray();
         var most = counts.Length == 0 ? 0 : counts.Max(c => c.OnShow);
-        var onShow = all.Where(p => p.OnShow).ToArray();
+        var onShow = all.Where(p => p.OnShow && !p.ForVillage).ToArray();
         return new ProspectStatistics(
             plans.Length,
             counts.Length,
-            new ProspectCount(counts.Sum(c => c.City), counts.Sum(c => c.Town), counts.Sum(c => c.CityOnShow), counts.Sum(c => c.TownOnShow)),
+            new ProspectCount(counts.Sum(c => c.City), counts.Sum(c => c.Town), counts.Sum(c => c.Village), counts.Sum(c => c.CityOnShow), counts.Sum(c => c.TownOnShow)),
             Enumerable.Range(0, most + 1)
                 .Select(n => new ZoneBin(n, counts.Count(c => c.OnShow == n), counts.Count(c => c.OnShow == n && c.CityOnShow > 0)))
                 .ToArray(),
@@ -304,7 +304,7 @@ public sealed partial class WorldHost
             ruling.Length > 0 ? ruling.Average(f => f.Grip) : null);
     }
 
-    /// <summary>The cities and towns of the Settled regions in view, each region whole. Null when none is Settled.</summary>
+    /// <summary>The cities, towns and villages of the Settled regions in view, each region whole. Null when none is Settled.</summary>
     private static SettlementStatistics? Settlements(World world, RegionId[] regions)
     {
         var settled = regions.Select(world.FindSettlement).Where(s => s != null).Select(s => s!).ToArray();
@@ -312,6 +312,7 @@ public sealed partial class WorldHost
         var places = settled.SelectMany(s => s.Places.Settlements).ToArray();
         var cities = places.Where(p => p.Kind == SettlementKind.City).ToArray();
         var towns = places.Where(p => p.Kind == SettlementKind.Town).ToArray();
+        var villages = places.Where(p => p.Kind == SettlementKind.Village).ToArray();
         var links = settled.SelectMany(s => s.Links).ToArray();
         return new SettlementStatistics(
             settled.Length,
@@ -321,6 +322,9 @@ public sealed partial class WorldHost
             towns.Length,
             towns.Sum(t => t.Persons),
             towns.Length > 0 ? towns.Max(t => t.Persons) : 0,
+            villages.Length,
+            villages.Sum(v => v.Persons),
+            villages.Length > 0 ? villages.Max(v => v.Persons) : 0,
             settled.Sum(s => s.Places.RuralPersons),
             links.Count(l => l.Kind == TravelLinkKind.Road),
             links.Count(l => l.Kind == TravelLinkKind.RiverRoute),
@@ -396,8 +400,8 @@ public sealed record KindShare(string Name, string Type, double Share);
 /// <param name="LandZones">The land zones of those regions that the rectangle shows. A zone counts whole, also when part of it lies outside.</param>
 /// <param name="Total">The Prospects of those zones.</param>
 /// <param name="Zones">The histogram: the zones by their number of Prospects on show, from 0 up to the largest number.</param>
-/// <param name="Classes">The Prospects on show of those zones by class, Rich first.</param>
-/// <param name="MeanScore">The mean score of the Prospects on show. Null when none is.</param>
+/// <param name="Classes">The Prospects for cities and towns on show of those zones by class, Rich first.</param>
+/// <param name="MeanScore">The mean score of the Prospects for cities and towns on show. Null when none is.</param>
 /// <param name="MeanScoreSum">The mean over the Planned regions of the sum of the scores of their Prospects.</param>
 public sealed record ProspectStatistics(
     int PlannedRegions, int LandZones, ProspectCount Total, ZoneBin[] Zones, NamedCount[] Classes, double? MeanScore, double MeanScoreSum);
@@ -421,7 +425,9 @@ public sealed record FactionStatistics(
     int Ruling, NamedCount[] RulingForms, NamedCount[] RulingTypes, int Oppositions, NamedCount[] Grounds,
     int LesserCount, NamedCount[] Lesser, double? MeanTension, double? MeanGrip);
 
-/// <summary>The cities and towns of the Settled regions of a rectangle, each region whole, and the travel links those regions decide.</summary>
+/// <summary>The cities, towns and villages of the Settled regions of a rectangle, each region whole, and the travel links those regions decide.</summary>
+/// <param name="RuralPersons">The persons outside every settlement.</param>
 public sealed record SettlementStatistics(
-    int Regions, int Cities, long CityPersons, long LargestCity, int Towns, long TownPersons, long LargestTown, long RuralPersons,
+    int Regions, int Cities, long CityPersons, long LargestCity, int Towns, long TownPersons, long LargestTown,
+    int Villages, long VillagePersons, long LargestVillage, long RuralPersons,
     int Roads, int RiverRoutes, int SeaLanes);

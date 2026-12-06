@@ -42,7 +42,7 @@ public sealed partial class WorldHost
                     var isCapital = prospect.Patch == capital;
                     labels.Add(new PlaceLabel(
                         spot.X, spot.Y, plan.Names[i].Name,
-                        isCapital ? "Capital" : prospect.ForCity ? "City" : "Town",
+                        isCapital ? "Capital" : prospect.For.ToString(),
                         isCapital ? plan.Naming?.Name : null,
                         isCapital ? plan.Factions.Ruling?.Type.ToString() : null));
                 }
@@ -52,8 +52,8 @@ public sealed partial class WorldHost
     }
 }
 
-/// <summary>The label of a city or a town on the map: where its Prospect is placed, its name and what it is.</summary>
-/// <param name="Kind">Capital, City or Town. The capital is a city whatever its Prospect is for.</param>
+/// <summary>The label of a settlement on the map: where its Prospect is placed, its name and what it is.</summary>
+/// <param name="Kind">Capital, City, Town or Village. The capital is a city whatever its Prospect is for.</param>
 /// <param name="Realm">On a capital: the name of the region, which is the name of the realm of its ruling faction. Null elsewhere.</param>
 /// <param name="RulingType">On a capital: the type of the ruling faction of the region. Null elsewhere.</param>
 public sealed record PlaceLabel(double X, double Y, string Name, string Kind, string? Realm, string? RulingType);

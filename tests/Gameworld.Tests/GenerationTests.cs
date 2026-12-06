@@ -312,11 +312,15 @@ public class WorldTests
         for (var j = 0; j < 4; j++)
             for (var i = 0; i < 4; i++)
             {
-                var plan = world.PlanOf(new RegionId(i, j));
+                var whole = world.PlanOf(new RegionId(i, j));
                 var p = world.Parameters.Planning;
+                // No patch holds two Prospects, and the Prospects for villages come last.
+                Assert.Equal(whole.Prospects.Length, whole.Prospects.Select(x => x.Patch).Distinct().Count());
+                Assert.DoesNotContain(whole.Prospects.SkipWhile(x => !x.ForVillage), x => !x.ForVillage);
+                // The Prospects for cities and towns.
+                var plan = new { Prospects = whole.Prospects.Where(x => !x.ForVillage).ToArray(), whole.ScoreSum };
                 Assert.True(plan.Prospects.Length <= p.ProspectsPerRegion);
                 Assert.True(plan.Prospects.Count(x => x.ForCity) <= p.CityProspectsPerRegion);
-                Assert.Equal(plan.Prospects.Length, plan.Prospects.Select(x => x.Patch).Distinct().Count());
                 // On show: as many as the sum of the scores gives, and they are the best by score.
                 var onShow = plan.Prospects.Where(x => x.OnShow).ToArray();
                 Assert.Equal(PlanBuilder.OnShowCount(plan.ScoreSum, plan.Prospects.Length, p), onShow.Length);
@@ -343,6 +347,71 @@ public class WorldTests
         shown.Sort();
         // The document measures a median of 13 of the 20 per region on show.
         Assert.InRange(shown[shown.Count / 2], 9, 17);
+    }
+
+    [Fact]
+    public void Prospects_for_villages_stand_where_the_persons_live_biome_by_biome()
+    {
+        var world = World.Create("cellgen");
+        var p = world.Parameters.Planning;
+        int wanted = 0, found = 0, peopled = 0, served = 0;
+        foreach (var id in RegionStageRules.RegionsWithin(new RegionId(1, 1), 1))
+        {
+            var plan = world.PlanOf(id);
+            var elevation = world.ElevationOf(id);
+            var villages = plan.Prospects.Where(x => x.ForVillage).ToArray();
+            var others = plan.Prospects.Where(x => !x.ForVillage).ToArray();
+
+            // The land patches of the region, with the persons and the final biome of each.
+            var at = new Dictionary<PatchId, int>();
+            for (var i = 0; i < elevation.Patches.Length; i++) at[new PatchId(new PatchCellId(elevation.Patches[i].Patch.Root))] = i;
+            double Persons(int i) => plan.Races.PatchPersons[i].Sum();
+            Biome BiomeOf(int i) => elevation.Patches[i].Biome.Biome;
+            var total = Enumerable.Range(0, elevation.Patches.Length).Sum(Persons);
+
+            // One for every 75 persons of the potential population, or a few less where they do not fit.
+            var count = Math.Max(1, (int)Math.Floor(total / p.PersonsPerVillageProspect + 0.5));
+            wanted += count;
+            found += villages.Length;
+            Assert.InRange(villages.Length, count - 3, count + Enum.GetValues<Biome>().Length);
+
+            foreach (var village in villages)
+            {
+                // Every one is on show, on a patch with persons, in its own region, and has a name and races.
+                Assert.True(village.OnShow);
+                Assert.True(Persons(at[village.Patch]) > 0);
+                Assert.Equal(id.Coord, world.Cells.CellAt(village.Spot).Region);
+                Assert.Equal(PlanBuilder.ClassOf(village.Score, p), village.Class);
+                // It keeps half the spacing from every other Prospect.
+                foreach (var other in plan.Prospects)
+                    if (!ReferenceEquals(other, village))
+                        Assert.True(village.Spot.DistanceTo(other.Spot) >= p.VillageSpacingKm * 1000 / 2);
+            }
+            Assert.All(Enumerable.Range(0, plan.Prospects.Length), i => Assert.False(string.IsNullOrWhiteSpace(plan.Names[i].Name)));
+            Assert.Equal(plan.Prospects.Length, plan.Names.Select(n => n.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+
+            // The biomes share the villages by their persons: a biome never has more than its
+            // quota rounded up, and a peopled biome has a village, or a city or a town.
+            var villagesOf = villages.GroupBy(v => BiomeOf(at[v.Patch])).ToDictionary(g => g.Key, g => g.Count());
+            var othersOf = others.GroupBy(v => BiomeOf(at[v.Patch])).ToDictionary(g => g.Key, g => g.Count());
+            foreach (var group in Enumerable.Range(0, elevation.Patches.Length).GroupBy(BiomeOf))
+            {
+                var persons = group.Sum(Persons);
+                var has = villagesOf.GetValueOrDefault(group.Key);
+                Assert.True(has <= Math.Max(1, Math.Ceiling(count * persons / total)));
+                if (persons < p.BiomePersonsForVillage) continue;
+                peopled++;
+                if (has > 0 || othersOf.ContainsKey(group.Key)) served++;
+            }
+
+            // A faction never sits on a Prospect for a village, and the travel network does not reach one.
+            Assert.All(plan.Factions.Factions, f => Assert.DoesNotContain(villages, v => v.Patch == f.Seat));
+            var linked = world.SettlementOf(id).Links.SelectMany(l => new[] { l.From, l.To }).ToHashSet();
+            Assert.DoesNotContain(villages, v => linked.Contains(v.Patch));
+        }
+        // Nearly every village that is wanted is found, and nearly every peopled biome has a settlement.
+        Assert.InRange(found, 0.95 * wanted, 1.1 * wanted);
+        Assert.InRange(served, 0.95 * peopled, peopled);
     }
 
     [Fact]

@@ -58,11 +58,11 @@ static string CapitalOf(Region region)
         if (plan.Prospects[i].Patch == seat) return plan.ProspectNames[i];
     return "-";
 }
-// Cities and towns: how many, and the persons that live in them.
+// Cities, towns and villages: how many, and the persons that live in them.
 static string Places(RegionSettlement? s, SettlementKind kind) => s is null
     ? "-"
-    : $"{s.Settlements.Count(x => x.Kind == kind)}/{(kind == SettlementKind.City ? s.CityPersons : s.TownPersons)}";
-Console.WriteLine($"{"region",-10} {"stage",-9} {"zones",5} {"sea",5} {"patches",7} {"rivers",6} {"lakes",5} {"prospects",9} {"people",9} {"factions",8} {"cities",8} {"towns",8} {"links",5} {"households",10} {"persons",7} {"ms",6}  {"name",-30} {"capital"}");
+    : $"{s.Settlements.Count(x => x.Kind == kind)}/{s.Settlements.Where(x => x.Kind == kind).Sum(x => x.Persons)}";
+Console.WriteLine($"{"region",-10} {"stage",-9} {"zones",5} {"sea",5} {"patches",7} {"rivers",6} {"lakes",5} {"prospects",9} {"people",9} {"factions",8} {"cities",8} {"towns",8} {"villages",8} {"links",5} {"households",10} {"persons",7} {"ms",6}  {"name",-30} {"capital"}");
 foreach (var id in RegionStageRules.RegionsWithin(options.Centre, options.Rings))
 {
     var sw = Stopwatch.StartNew();
@@ -73,7 +73,7 @@ foreach (var id in RegionStageRules.RegionsWithin(options.Centre, options.Rings)
         + $"{region.Detail?.Patches.Count.ToString() ?? "-",7} {region.Detail?.Rivers.Nodes.Count.ToString() ?? "-",6} "
         + $"{region.Detail?.Lakes.Count.ToString() ?? "-",5} {region.Plan?.Prospects.Count.ToString() ?? "-",9} "
         + $"{region.Plan?.Population.Total.ToString() ?? "-",9} {region.Plan?.Factions.Count.ToString() ?? "-",8} "
-        + $"{Places(region.Settlement, SettlementKind.City),8} {Places(region.Settlement, SettlementKind.Town),8} "
+        + $"{Places(region.Settlement, SettlementKind.City),8} {Places(region.Settlement, SettlementKind.Town),8} {Places(region.Settlement, SettlementKind.Village),8} "
         + $"{region.Settlement?.Travel.Links.Count.ToString() ?? "-",5} {region.Households?.Households.Count.ToString() ?? "-",10} "
         + $"{region.People?.Persons.Count.ToString() ?? "-",7} {sw.ElapsedMilliseconds,6}  {region.Plan?.Name ?? "-",-30} {CapitalOf(region)}");
 }

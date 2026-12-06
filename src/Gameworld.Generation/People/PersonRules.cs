@@ -93,11 +93,12 @@ public sealed class PersonRules
         return vocation.Standing.Min <= max && vocation.Standing.Max >= min;
     }
 
-    /// <summary>The tier of a city or a town.</summary>
+    /// <summary>The tier of a settlement. A village is of the countryside.</summary>
     public static SettlementTier TierOf(Settlement settlement) =>
         settlement.Capital ? SettlementTier.Capital
         : settlement.Kind == SettlementKind.City ? SettlementTier.City
-        : SettlementTier.Town;
+        : settlement.Kind == SettlementKind.Town ? SettlementTier.Town
+        : SettlementTier.Countryside;
 
     /// <summary>The persons of the households of a region.</summary>
     /// <param name="households">The households of the region, by slot. The draws of each are seeded from its identity: its region and its slot.</param>
@@ -310,14 +311,16 @@ public sealed class PersonRules
 
     /// <summary>
     /// The weight of a vocation in a place: its share, less for the work of the land and the
-    /// water; none below its lowest tier, and none away from water for a vocation on water.
+    /// water inside a city or a town, and in full in a village; none below its lowest tier, and
+    /// none away from water for a vocation on water.
     /// </summary>
     public double WeightIn(Vocation vocation, HouseholdPlace place)
     {
         if (vocation.LowestTier > place.Tier) return 0;
         if (vocation.OnWater && !place.OnWater) return 0;
         var share = double.IsFinite(vocation.SharePercent) ? Math.Max(0, vocation.SharePercent) : 0;
-        var factor = vocation.Sector == VocationSector.LandAndWater ? Math.Max(0, _parameters.LandWorkFactor) : 1;
+        var factor = vocation.Sector == VocationSector.LandAndWater && place.Tier != SettlementTier.Countryside
+            ? Math.Max(0, _parameters.LandWorkFactor) : 1;
         return share * factor;
     }
 

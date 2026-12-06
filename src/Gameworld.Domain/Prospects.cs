@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Gameworld.Domain;
 
 /// <summary>The five factors every land patch is scored on, each in [0, 1].</summary>
@@ -39,27 +41,41 @@ public enum ProspectClass
 }
 
 /// <summary>
-/// A potential location for a City or Town. It never touches the land of another region, and
-/// it only reads the estimated biomes and resources.
+/// A potential location for a city, a town or a village. A Prospect for a city or a town is
+/// one of the best patches of the region by score: it never touches the land of another
+/// region, and it only reads the estimated biomes and resources. A Prospect for a village is
+/// placed where the persons of the region live, biome by biome, so it reads the potential
+/// population (map-generation.md section 15.7).
 /// </summary>
 /// <param name="Patch">The patch the Prospect is on. A patch holds at most one Prospect.</param>
 /// <param name="Spot">Where in the patch the Prospect is placed.</param>
-/// <param name="ForCity">The Prospect is one of the region's Prospects for cities; otherwise it is for a town.</param>
-/// <param name="Score">0 to 100.</param>
+/// <param name="For">What the Prospect is for: a city, a town or a village.</param>
+/// <param name="Score">0 to 100. A Prospect for a village can have a score of 0.</param>
 /// <param name="Class">Rich, Average or Poor, by the score.</param>
 /// <param name="OnShow">
-/// The Prospect is one of the region's Prospects on show: a map draws it and the travel network connects it.
-/// The sum of the scores of a region's Prospects decides how many are on show, and the best ones are.
+/// The Prospect is one of the region's Prospects on show: a map draws it and a settlement stands on it.
+/// The sum of the scores of a region's Prospects for cities and towns decides how many of them are on
+/// show, and the best ones are. Every Prospect for a village is on show. The travel network connects
+/// the Prospects for cities and towns on show.
 /// </param>
 public sealed record Prospect(
     PatchId Patch,
     WorldPoint Spot,
-    bool ForCity,
+    SettlementKind For,
     double Score,
     ProspectClass Class,
     bool OnShow,
     ProspectFactors Factors,
-    ProspectFacts Facts);
+    ProspectFacts Facts)
+{
+    /// <summary>The Prospect is one of the region's Prospects for cities.</summary>
+    [JsonIgnore]
+    public bool ForCity => For == SettlementKind.City;
+
+    /// <summary>The Prospect is one of the region's Prospects for villages.</summary>
+    [JsonIgnore]
+    public bool ForVillage => For == SettlementKind.Village;
+}
 
 /// <summary>What a link of the travel network is.</summary>
 public enum TravelLinkKind
@@ -92,5 +108,5 @@ public sealed record TravelLink(
     double Cost,
     IReadOnlyList<TravelStretch> Route);
 
-/// <summary>Roads, river routes and sea lanes that connect the Prospects: the links one region decides.</summary>
+/// <summary>Roads, river routes and sea lanes that connect the Prospects for cities and towns on show: the links one region decides.</summary>
 public sealed record TravelNetwork(IReadOnlyList<TravelLink> Links);

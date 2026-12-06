@@ -328,17 +328,22 @@ public sealed class PopulationRules
     }
 
     /// <summary>
-    /// 5.1 The races of a city or a town on a Prospect, as indexes into <see cref="Races"/>: the
+    /// 5.1 The races of a city, a town or a village on a Prospect, as indexes into <see cref="Races"/>: the
     /// largest races of the region around the Prospect first, then a last one drawn among the
     /// other races of the region, with its minority races weighted up.
     /// </summary>
     /// <param name="region">The races of the region and how they share its land.</param>
     /// <param name="patches">The patch of the Prospect and its neighbouring land patches of the region, as indexes into the land patches the region was shared over.</param>
-    /// <param name="forCity">The Prospect is for a city; otherwise for a town.</param>
+    /// <param name="kind">What the Prospect is for: a city, a town or a village. It gives how many races the place is open to.</param>
     /// <param name="prospectPatch">The root cell of the patch of the Prospect: the identity the draw is seeded from.</param>
-    public int[] SettlementRaces(RegionRaces region, IEnumerable<int> patches, bool forCity, GridCoord prospectPatch)
+    public int[] SettlementRaces(RegionRaces region, IEnumerable<int> patches, SettlementKind kind, GridCoord prospectPatch)
     {
-        var places = Math.Max(0, forCity ? _parameters.RacesPerCity : _parameters.RacesPerTown);
+        var places = Math.Max(0, kind switch
+        {
+            SettlementKind.City => _parameters.RacesPerCity,
+            SettlementKind.Town => _parameters.RacesPerTown,
+            _ => _parameters.RacesPerVillage,
+        });
         if (places == 0 || region.Races.Length == 0) return [];
 
         var weight = SettlementWeights(region, patches);

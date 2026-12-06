@@ -126,11 +126,16 @@ public sealed class HouseholdRules
             }
         }
 
-        // Steps 2 and 3: the other households, city by city and then town by town, by rank.
+        // Steps 2 to 4: the other households, city by city, then town by town, then village by village, by rank.
         for (var s = 0; s < settlements.Count; s++)
         {
             var settlement = settlements[s];
-            var levels = settlement.Kind == SettlementKind.City ? _parameters.CityWealth : _parameters.TownWealth;
+            var levels = settlement.Kind switch
+            {
+                SettlementKind.City => _parameters.CityWealth,
+                SettlementKind.Town => _parameters.TownWealth,
+                _ => _parameters.VillageWealth,
+            };
             var patch = settlement.Patch.Coord;
             var rng = new Sfc32(Hashing.Hash4(_seed, SettlementPurpose, patch.I, patch.J));
             while (left[s].Sum() > 0)

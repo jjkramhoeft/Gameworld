@@ -82,10 +82,11 @@ public sealed record PotentialPopulation(IReadOnlyList<RacePopulation> Races)
 }
 
 /// <summary>
-/// What the Planned stage adds: the Prospects for cities and towns, the potential population
-/// per race, the races a city or a town on each Prospect holds and its name, the factions of
-/// the region and the name of the region.
+/// What the Planned stage adds: the Prospects for cities, towns and villages, the potential
+/// population per race, the races a settlement on each Prospect holds and its name, the
+/// factions of the region and the name of the region.
 /// </summary>
+/// <param name="Prospects">The Prospects of the region: those for cities first, then those for towns, then those for villages.</param>
 /// <param name="ProspectRaces">For each Prospect, in the order of <paramref name="Prospects"/>: the ids of the races of a city or a town on it, the largest first and the drawn one last. They are races of the region.</param>
 /// <param name="ProspectNames">For each Prospect, in the order of <paramref name="Prospects"/>: the name of a city or a town on it, from the city and town name generator (society-generation.md section 5.3). No two Prospects of a region have the same name.</param>
 /// <param name="Factions">The factions of the region, by slot: the ruling faction, the opposition when there is one, then the lesser factions. Empty in a region without persons.</param>
@@ -108,9 +109,11 @@ public sealed record RegionPlan(
     public IEnumerable<Faction> Lesser => Factions.Where(f => f.Role == FactionRole.Lesser);
 }
 
-/// <summary>What a place of the society is: a city or a town.</summary>
+/// <summary>What a settlement is: a village, a town or a city, smallest first.</summary>
 public enum SettlementKind
 {
+    /// <summary>A village: on a Prospect for a village.</summary>
+    Village,
     /// <summary>A town: on a Prospect on show for a town.</summary>
     Town,
     /// <summary>A city: on a Prospect on show for a city, or the capital of the region.</summary>
@@ -122,18 +125,18 @@ public enum SettlementKind
 public sealed record RacePersons(RaceId Race, long Persons);
 
 /// <summary>
-/// A settlement as a Stub: a city or a town on a Prospect on show
+/// A settlement as a Stub: a city, a town or a village on a Prospect on show
 /// (society-generation.md section 5.2). Its identity is the region and the slot. Everything in
 /// it is derived data.
 /// </summary>
 /// <param name="Id">The identity: the region and the slot in it, the index of its Prospect among the Prospects of the region.</param>
 /// <param name="Name">Its name: the name of its Prospect (society-generation.md section 5.3). No other city or town of the region has it.</param>
-/// <param name="Kind">A city or a town. The capital is a city whatever its Prospect is for.</param>
+/// <param name="Kind">A city, a town or a village. The capital is a city whatever its Prospect is for.</param>
 /// <param name="Capital">The city is the capital of the region: the seat of its ruling faction.</param>
 /// <param name="Patch">The patch of its Prospect.</param>
-/// <param name="Rank">Its rank among the cities and towns of the region, from 1: the capital, the other cities, then the towns.</param>
+/// <param name="Rank">Its rank among the settlements of the region, from 1: the capital, the other cities, the towns, then the villages.</param>
 /// <param name="Persons">How many persons live in it.</param>
-/// <param name="Races">The persons of each of its races, in the order of the races of the Prospect: the largest around it first and the drawn one last. A race of the list can hold nobody in a small place.</param>
+/// <param name="Races">The persons of each of its races, in the order of the races of the Prospect: the largest around it first and the drawn one last. A race of the list can hold nobody in a small place. A village lists the races that live in it only.</param>
 public sealed record Settlement(
     SettlementId Id,
     string Name,
@@ -150,13 +153,13 @@ public sealed record Settlement(
 }
 
 /// <summary>
-/// What the Settled stage adds: the travel network, the cities and towns of the region and the
-/// persons that live on the land between them. It is named after its stage, as
-/// <see cref="RegionPlan"/> is: one city or town is a <see cref="Settlement"/>.
+/// What the Settled stage adds: the travel network, the settlements of the region and the
+/// persons that live outside them. It is named after its stage, as <see cref="RegionPlan"/>
+/// is: one city, town or village is a <see cref="Settlement"/>.
 /// </summary>
-/// <param name="Settlements">The cities and towns of the region, by rank: one on every Prospect on show.</param>
-/// <param name="Rural">The persons on the land, outside the cities and towns: one entry for every race, in the order of the Catalogue.</param>
-/// <remarks>The households of the cities and towns come in the Housed stage and their persons in the Peopled stage.</remarks>
+/// <param name="Settlements">The cities, towns and villages of the region, by rank: one on every Prospect on show.</param>
+/// <param name="Rural">The persons outside every settlement: one entry for every race, in the order of the Catalogue. With the default shares nobody: the three shares sum to 1.</param>
+/// <remarks>The households of the settlements come in the Housed stage and their persons in the Peopled stage.</remarks>
 public sealed record RegionSettlement(
     TravelNetwork Travel,
     IReadOnlyList<Settlement> Settlements,
@@ -171,7 +174,10 @@ public sealed record RegionSettlement(
     /// <summary>The persons that live in the towns of the region.</summary>
     public long TownPersons => Settlements.Where(s => s.Kind == SettlementKind.Town).Sum(s => s.Persons);
 
-    /// <summary>The persons that live on the land, outside the cities and towns.</summary>
+    /// <summary>The persons that live in the villages of the region.</summary>
+    public long VillagePersons => Settlements.Where(s => s.Kind == SettlementKind.Village).Sum(s => s.Persons);
+
+    /// <summary>The persons that live outside every settlement.</summary>
     public long RuralPersons => Rural.Sum(r => r.Persons);
 }
 

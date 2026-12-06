@@ -1,16 +1,16 @@
 # How the society is generated
 
 This document describes how the map is populated: the races, the potential population, the
-factions, the cities and towns, the households and the persons, with their vocations and
+factions, the cities, towns and villages, the households and the persons, with their vocations and
 their looks. It is the specification of the society generation, as
 [map-generation.md](map-generation.md) is of the map. The [readme](../readme.md) defines
 the concepts and holds the names, and the names in this document follow the readme.
 
 These steps are specified and implemented: the races (section 2), the races of a
 region with their potential population (section 3), the factions of a region (section 4)
-and its name (section 4.10), the races of a city or a town (section 5.1), the cities
-and towns of a region with their persons (section 5.2) and their names (section 5.3), the
-households of the cities and towns (section 6), the persons of the households (section 7),
+and its name (section 4.10), the races of a city, a town or a village (section 5.1), the
+cities, towns and villages of a region with their persons (section 5.2) and their names
+(section 5.3), their households (section 6), the persons of the households (section 7),
 the tools of the vocations (section 8.1) and the looks of the persons (section 9): the
 portrait components, which are the lists in the Catalogue that the looks are picked
 from, and the draw of the looks of every person (section 9.7). The rest of sections 8 and 9
@@ -25,7 +25,7 @@ Sections 2 and 3 and Appendix A were section 19 and Appendix E of map-generation
 2. [Races](#2-races)
 3. [Potential population](#3-potential-population)
 4. [Factions](#4-factions)
-5. [Cities and towns](#5-cities-and-towns)
+5. [Cities, towns and villages](#5-cities-towns-and-villages)
 6. [Households](#6-households)
 7. [Persons](#7-persons)
 8. [Vocations](#8-vocations)
@@ -48,10 +48,10 @@ and the travel network are its inputs.
 | The races of a region and its potential population | Planned | Specified and implemented (section 3) |
 | Factions | Planned | Specified and implemented (section 4): a ruling faction, an opposition and lesser factions per region |
 | The name of a region | Planned | Specified and implemented (section 4.10): from the region-name generator |
-| Cities and towns | Settled; their races and their names Planned | Specified and implemented: the races of a city or a town (section 5.1), which Prospects get one and how many persons live in each (section 5.2), and the name of each (section 5.3) |
-| Households | Housed | Specified and implemented (section 6): the households of the factions, then the others of the cities and the towns. The households of the land are not specified |
-| Persons | Peopled | Specified and implemented (section 7): the persons of every household, with name, sex, age, family relations, vocation and looks. The persons of the land are not specified |
-| Vocations | Peopled for the persons of the cities and towns; not decided for the countryside | The list is in the Catalogue. A person of a city or a town gets a vocation (section 7). The rules of a place are decided in part and not specified (section 8) |
+| Cities, towns and villages | Settled; their races and their names Planned | Specified and implemented: the races of a city, a town or a village (section 5.1), which Prospects get one and how many persons live in each (section 5.2), and the name of each (section 5.3). A third of the persons live in the cities, a third in the towns and a third in the villages |
+| Households | Housed | Specified and implemented (section 6): the households of the factions, then the others of the cities, the towns and the villages. Every person of a region lives in one |
+| Persons | Peopled | Specified and implemented (section 7): the persons of every household, with name, sex, age, family relations, vocation and looks |
+| Vocations | Peopled | The list is in the Catalogue. Every person gets a vocation by the rule of section 7, in a village with the work of the land at its full share. The rules of a place are decided in part and not specified (section 8) |
 | Tools | none: a list in the Catalogue | Specified (section 8.1): the tools of each vocation and their emblem weights. Nothing draws a tool yet |
 | Looks | Peopled; the portrait components none: lists in the Catalogue | Specified and implemented (section 9): the six lists of portrait components, and the looks of every person of a household (section 9.7). A child has the skin, eye and hair colours of its father or its mother |
 
@@ -77,9 +77,9 @@ These rules come from the readme and are decided.
 - **Only a small and relevant set is precalculated.** The game supports a very large
   number of persons, cities and towns. Only a small and relevant set of them is generated
   at game start, and more are generated as play progresses. A region is the unit: the
-  households and the persons of its cities and towns are made when the region is taken to
-  the Housed and the Peopled stage, as Stubs. With the default density that is about 370
-  persons a region.
+  households and the persons of its cities, towns and villages are made when the region is
+  taken to the Housed and the Peopled stage, as Stubs. With the default density that is
+  about 1,700 persons a region: all of them, since every person lives in a settlement.
 
 ### 1.2 Entity generation states
 
@@ -1031,43 +1031,56 @@ Open:
 
 ---
 
-## 5. Cities and towns
+## 5. Cities, towns and villages
 
-Stage: Settled. The races of a city or a town are worked out in the Planned stage
-(section 5.1), and so is its name (section 5.3). Which Prospects get a city or a town, and
+Stage: Settled. The races of a settlement are worked out in the Planned stage
+(section 5.1), and so is its name (section 5.3). Which Prospects get a settlement, and
 how many persons live in each, is section 5.2.
 
-A city or a town is an actual settlement on a Prospect. The Prospects are the map's
-answer to where a settlement can lie, and how good the place is
-(map-generation.md section 15). A region has 20 Prospects by default, of which up to 4 are
-for cities. A city or a town stands on every Prospect on show, and on no other.
+A settlement is a city, a town or a village: an actual place of people on a Prospect. The
+Prospects are the map's answer to where a settlement can lie (map-generation.md
+section 15). A region has 20 Prospects for cities and towns by default, of which up to 4
+are for cities, and one Prospect for a village for every 75 persons: 25 in the mean
+region. A settlement stands on every Prospect on show, and on no other. A third of the
+persons of a region live in its cities, a third in its towns and a third in its villages,
+so nobody lives outside a settlement.
+
+The villages were added on 2026-12-06, with the thirds, as planned in
+[plans/villages.md](plans/villages.md). Until then a tenth of the persons lived in the
+cities, a tenth in the towns and the rest on the land as a count per race.
 
 Open:
 
-- What a city or a town holds beside its name, its persons and their races. Its
-  households are those of section 6. Its vocations as a place are open (section 8).
-- Whether a Prospect that is not on show gets a city or a town later, as play progresses.
-  Its slot is kept free for it (section 5.2), and it has its name already (section 5.3).
+- What a settlement holds beside its name, its persons and their races. Its households
+  are those of section 6. Its vocations as a place are open (section 8).
+- Whether a Prospect for a city or a town that is not on show gets one later, as play
+  progresses. Its slot is kept free for it (section 5.2), and it has its name already
+  (section 5.3).
+- Roads to the villages. The travel network connects the cities and towns only
+  (map-generation.md section 16).
 
-### 5.1 The races of a city or a town
+### 5.1 The races of a city, a town or a village
 
 Stage: Planned. The races are worked out for every Prospect of the region, on show or not,
-so a city or a town takes them from its Prospect. They need the region itself only.
+so a settlement takes them from its Prospect. They need the region itself only.
 
 | Parameter | Default |
 |---|---|
 | Races per city | 5 |
 | Races per town | 4 |
+| Races per village | 3 |
 | Minority boost | 5 |
 | Hinterland share | 0.02 |
 
-A city or a town holds races of its region only: the largest around its Prospect, and a
-last one that is drawn with the minority races of the region weighted up.
+A settlement holds races of its region only: the largest around its Prospect, and a
+last one that is drawn with the minority races of the region weighted up. For a city and
+a town the list is the races of the place. For a village it is the races the village is
+open to: a village then lists the races that live in it (section 5.2).
 
 ```
 local(r)  = Σ capacity(patch) · share(r, patch)   # section 3.4, over the Prospect's patch and its neighbouring land patches of the region
 weight(r) = local(r) + hinterland share · population(r)        # population(r) of section 3.4, not rounded
-n         = races per city for a Prospect for a city, races per town for a Prospect for a town
+n         = races per city, races per town or races per village, by what the Prospect is for
 
 main races: the n − 1 races of the region with the largest weight(r) > 0; ties in the order of the Catalogue
 last race:  one is drawn among the other races of the region with weight(r) > 0, each with
@@ -1090,47 +1103,55 @@ minority race is in a city or a town on show of its region in 97 % of the cases,
 half of them in the median case. A cluster of 30 regions holds all 28 races in its cities
 and towns on show in 90 % of the cases.
 
-How many persons a city or a town holds, and how many of each race, follows in section
+A Prospect for a village is open to three races with the defaults. A village holds
+3 races in the median case and never fewer than 1; 0.3 % hold one race only (measured on
+5,006 villages of 196 regions).
+
+How many persons a settlement holds, and how many of each race, follows in section
 5.2.
 
-### 5.2 The cities and towns of a region
+### 5.2 The cities, towns and villages of a region
 
 Stage: Settled. The rule needs the region itself only: its Prospects on show with their
 races (section 5.1) and their names (section 5.3), its potential population (section 3.4)
 and the seat of its ruling faction (section 4.4). Nothing is read from another region, and the rule holds no random
-choice. It was adopted on 2026-11-20 as planned in
-[plans/cities-and-towns.md](plans/cities-and-towns.md), which holds what was measured and
-what was weighed.
+choice. The rule of the cities and towns was adopted on 2026-11-20 as planned in
+[plans/cities-and-towns.md](plans/cities-and-towns.md). The villages and the thirds were
+added on 2026-12-06 as planned in [plans/villages.md](plans/villages.md). The two plans
+hold what was measured and what was weighed.
 
 | Parameter | Default |
 |---|---|
-| City share | 0.1 |
-| Town share | 0.1 |
+| City share | ⅓ |
+| Town share | ⅓ |
+| Village share | ⅓ |
 | Rank exponent | 1 |
 
 The parameters are `Settlement` in the Parameter Set.
 
-In the Settled stage the potential population of a region becomes its persons. A share of
-them lives in its cities, a share in its towns and the rest on the land.
+In the Settled stage the potential population of a region becomes its persons. A third of
+them lives in its cities, a third in its towns and a third in its villages.
 
-**Which Prospects get a city or a town.**
+**Which Prospects get a settlement.**
 
 ```
 capital = the Prospect on show that is the seat of the ruling faction (section 4.4)
 city    = the capital, and every other Prospect on show that is for a city
-town    = every other Prospect on show
+town    = every other Prospect on show that is for a town
+village = every Prospect for a village             # all of them are on show
 ```
 
-- A Prospect that is not on show gets no city and no town.
+- A Prospect that is not on show gets no settlement.
 - The capital is a city whatever its Prospect is for. The best place of a region is a
   Prospect for a town when it lies one patch from the border patches
   (map-generation.md section 15.5), and such a Prospect is the capital in about one region
   in five. Its races are still those of its Prospect (section 5.1), so such a capital
   holds up to four races.
-- A region without persons has no ruling faction and so no capital. A region without a
-  Prospect on show has no city and no town, and all its persons live on the land.
+- A faction never sits on a Prospect for a village (section 4.4 reads the Prospects for
+  cities and towns only), so the capital is never a village.
+- A region without persons has no ruling faction and so no capital.
 
-**The rank.** The cities and towns of a region are ranked together:
+**The rank of the cities and towns.** The cities and towns of a region are ranked together:
 
 ```
 order     = the capital, the other cities, then the towns
@@ -1144,26 +1165,26 @@ weight(s) = rank(s)^(−rank exponent)
   goes through the deterministic exponential and logarithm: `exp(−exponent · ln(rank))`.
 - The towns continue the ranks of the cities. In a region with three cities the first town
   has rank 4, so the towns of a region differ less in size than its cities do.
+- The villages do not share by rank. Their ranks follow the towns, the village with the
+  most persons first (see "The persons of the villages").
 
 **The persons of the cities and of the towns.**
 
 ```
 P = Σ population(r)                          # section 3.4, each race rounded
 
+whole(share)   = ⌊share · P + ½⌋
 pool(share, n) = 0                           if n = 0 or share = 0
-                 max(round(share · P), n)    otherwise; round is half up
+                 max(whole(share), n)        otherwise
 
 cityPersons = pool(city share, the number of cities)
 townPersons = pool(town share, the number of towns)
 if cityPersons + townPersons > P:   cityPersons = min(cityPersons, P),  townPersons = P − cityPersons
 ```
 
-- Each share is clamped to 0–1. If the two sum to more than 1, both are divided by the sum.
-- A region without a city keeps the city share on the land, and a region without a town
-  the town share.
+- Each share is clamped to 0–1. If the three sum to more than 1, all are divided by the sum.
 - The pool is never smaller than the number of places that share it, so that no city or
-  town stands empty. This lifts a pool only in a region with fewer than ten persons per
-  place at the default shares, which the default density gives next to never.
+  town stands empty. This lifts a pool only in a region with very few persons per place.
 - A share of 0 leaves the cities, or the towns, standing with nobody in them.
 
 The cities share `cityPersons` by their weights, and the towns `townPersons` by theirs:
@@ -1196,64 +1217,106 @@ for each city and town s, by rank:
         if the list has no such race: the rest goes to the other races of the region, the one with the
         largest left(r) first, ties in the order of the Catalogue. They join the list at its end
     left(r) = left(r) − n(r)
-
-rural(r) = left(r) after the last city or town
 ```
 
 - Without a cap this is the largest remainder again. In a small place a race of the list
   can hold nobody: the list says which races the place is open to, the persons say who
   lives there now.
-- A race from outside the list only enters when the shares are set far above the defaults,
-  so that the cities and towns ask for more of a race than the region has.
-- Every person of the region is counted once: for every race,
-  `population(r) = the persons of r in the cities and towns + rural(r)`.
+- A race from outside the list only enters when a city or a town asks for more of a race
+  than the region has.
 
-**The Stub** of a city or a town holds:
+**The persons of the villages.** The villages come last, and they take the persons the
+cities and towns leave. They do not share a pool by rank: every race gives the villages
+its part, and the villages that are open to the race share it by the weight of the race
+around each. So a village holds the persons that live around it.
+
+```
+rest = Σ left(r)                                   # after the last town
+
+villagePersons = 0                                 if the region has no village
+                 rest                              if city share + town share + village share ≥ 1
+                 min(rest, whole(village share)
+                           + max(0, whole(city share) − cityPersons)
+                           + max(0, whole(town share) − townPersons))      otherwise
+
+take(r) = the largest remainder of villagePersons over the races, by left(r)       # never more than left(r)
+
+for each race r with take(r) > 0, in the order of the Catalogue:
+    open     = the villages whose Prospect lists r (section 5.1)
+    w(v)     = weight(r) of section 5.1 at the Prospect of v           for v in open
+    if Σ w = 0: every village, with its w(v); if that is 0 too, every village with 1
+    n(v, r)  = the largest remainder of take(r) over the villages, by w(v); ties to the first in the order of the Prospects
+    left(r)  = left(r) − take(r)
+
+persons(v) = Σ_r n(v, r)
+then, in the order of the Prospects: a village with nobody takes one person from the village with the most
+     persons, of the race that village holds the most of, as long as that village holds two or more
+
+rank(v)  = the ranks after the towns, the village with the most persons first; ties in the order of the Prospects
+rural(r) = left(r) after the villages
+```
+
+- With the default shares the three sum to 1, so the villages take every person the
+  cities and towns leave and `rural(r)` is 0 for every race: nobody lives outside a
+  settlement.
+- A kind that has no place in the region leaves its share to the villages. A region
+  without a town has a third of its persons in its cities and two thirds in its villages.
+- A region without a village keeps the persons the cities and towns leave outside its
+  settlements, as `rural(r)`. The default density gives every region with persons a
+  village (map-generation.md section 15.7).
+- With shares that sum to less than 1 the part that is left out lives outside the
+  settlements, each race by its part.
+- A race that no village is open to still lives in the villages: it joins the list of the
+  villages it is placed in, at the end. This holds 0.1 % of the persons of the villages.
+- A village lists the races that live in it: those of its Prospect in their order, then
+  any other. A race of the Prospect that places nobody in the village is not in its list.
+- Every person of the region is counted once: for every race,
+  `population(r) = the persons of r in the cities, the towns and the villages + rural(r)`.
+
+**The Stub** of a settlement holds:
 
 | Fact | Meaning |
 |---|---|
-| Slot | Its identity is the region and the slot. The slot is the index of its Prospect among the Prospects of the region (map-generation.md section 15.5), so the slot of a Prospect that is not on show stays free |
-| Name | The name of its Prospect (section 5.3). No other city or town of the region has it |
-| Kind | City or town |
+| Slot | Its identity is the region and the slot. The slot is the index of its Prospect among the Prospects of the region (map-generation.md section 15), so the slot of a Prospect that is not on show stays free |
+| Name | The name of its Prospect (section 5.3). No other settlement of the region has it |
+| Kind | City, town or village |
 | Capital | Whether it is the capital of the region |
 | Patch | The patch of its Prospect |
 | Rank | Its rank in the region, from 1 |
 | Persons | How many persons live in it |
-| Races | The persons of each race, in the order of the races of its Prospect |
+| Races | The persons of each race. A city or a town: in the order of the races of its Prospect. A village: the races that live in it |
 
-The result of a region is its cities and towns by rank, and `rural(r)` for every race that
-is on, in the order of the Catalogue.
+The result of a region is its settlements by rank, and `rural(r)` for every race, in the
+order of the Catalogue.
 
-**The land.** `rural(r)` is the persons of race `r` that live on the land of the region.
-A rural person belongs to a patch (section 8). The share of a patch is that of section
-3.4: `rural(r) · the persons of r on the patch / population(r)`. This is not rounded.
-Whole persons per patch are open, with the vocations of the countryside.
-
-With the defaults 10.0 % of all persons live in cities, 9.9 % in towns and 80.1 % on the
-land (measured on 676 regions of four seeds with 1,264,947 persons). A region has 3.0 cities
-and 9.8 towns on average. Every region with persons has a capital, and 1 in 28 has no
-town. No city or town stands empty, and no pool is lifted. The share of one region lies
-within a person of a tenth: 10.0 % in cities for nine regions in ten.
+With the defaults 33.3 % of all persons live in cities, 33.1 % in towns and 33.5 % in
+villages, and nobody outside a settlement (measured on 196 regions: the 7 × 7 regions
+around (0, 0) of the seeds `cellgen`, `atlas`, `ember` and `tide`, with 361,482 persons).
+A region has 3.0 cities, 9.6 towns and 25.5 villages on average. Every region with persons
+has a capital and a village, and 5 of the 196 have no town. No city, town or village
+stands empty.
 
 | Persons | Lowest | 5 % | Median | 95 % | Highest |
 |---|---|---|---|---|---|
-| The capital | 4 | 39 | 100 | 169 | 285 |
-| Another city | 10 | 18 | 39 | 75 | 143 |
-| A town | 3 | 8 | 17 | 38 | 100 |
+| A region | 91 | 637 | 1,723 | 3,516 | 4,639 |
+| The capital | 30 | 152 | 314 | 563 | 742 |
+| Another city | 41 | 62 | 125 | 249 | 371 |
+| A town | 10 | 26 | 56 | 127 | 332 |
+| A village | 1 | 10 | 22 | 45 | 119 |
 
-The capital holds 5.4 % of its region in the median region, and the whole city share
-where it is the only city. In 61 % of the regions the largest town is larger than the
-smallest city: with equal shares ten towns hold as many persons as three cities. A
-minority race has a person in a city or a town of its region in 94 % of the cases, and
-3.5 % of the listed races of all places hold nobody.
+The kinds overlap. In 65 % of the regions the largest town is larger than the smallest
+city, and in 74 % the largest village is larger than the smallest town: with equal shares
+ten towns hold as many persons as three cities, and 25 villages as many as ten towns. A
+minority race has a person in a village of its region in 98 % of the cases. The villages
+of a biome hold the share of the village persons that the biome holds of all persons, to
+within a point or two (map-generation.md section 15.7).
 
-With a city share of 0.05 and a town share of 0.2 the same regions hold 5.0 % of all
-persons in cities and 19.9 % in towns.
-
-### 5.3 The name of a city or a town
+### 5.3 The name of a city, a town or a village
 
 Stage: Planned. The name is worked out for every Prospect of the region, on show or not,
-as the races of section 5.1 are. So a city or a town takes its name from its Prospect, and
+as the races of section 5.1 are. A village is named as a town is: where this section says
+town, a village is meant too, and the Prospects for villages are named after those for
+cities and towns, so adding the villages changed no name of a city or a town. So a city or a town takes its name from its Prospect, and
 a Prospect that gets a city or a town later has its name already. The rule needs the region
 itself only: its Prospects, the estimated biome and resources of their patches, the races
 of each Prospect and the factions of the region. It was adopted on 2026-11-20.
@@ -1306,7 +1369,7 @@ any other place:  one of the races of its Prospect (section 5.1), drawn with wei
   Prospect without a race").
 
 **The site classes.** A Prospect holds every class whose condition is true. Its kind adds
-one more: Fort for a city, Farm for a town. The classes read the facts of the Prospect, the
+one more: Fort for a city, Farm for a town or a village. The classes read the facts of the Prospect, the
 estimated biome and resources of its patch (as the Prospect itself does, map-generation.md
 section 15), the elevation type of its zone and the factions that sit on it.
 
@@ -1329,7 +1392,7 @@ section 15), the elevation type of its zone and the factions that sit on it.
 | Shrine | A faction of the type Belief sits on the Prospect | 5 |
 | Market | A faction of the type Vocation or Place sits on the Prospect, or its trade factor makes a market | 4 |
 | Fort | The place is a city: the capital, or a Prospect for a city | 4 |
-| Farm | The place is a town | 4 |
+| Farm | The place is a town or a village | 4 |
 
 - The rarer and the more telling a fact is, the more it weighs. A town with a harbour is
   named for the harbour in 5 cases of 9, where its race has words for both.
@@ -1533,13 +1596,18 @@ Open:
 ## 6. Households
 
 Stage: Housed, the stage after Settled. The rule needs the region itself only: its
-factions (section 4), the surname of its ruling house (section 4.10) and its cities and
-towns with their persons per race (section 5.2). Nothing is read from another region. It
+factions (section 4), the surname of its ruling house (section 4.10) and its cities,
+towns and villages with their persons per race (section 5.2). Nothing is read from another region. It
 was adopted on 2026-11-21 as planned in
 [plans/households-and-persons.md](plans/households-and-persons.md), which holds what was
 measured and what was weighed.
 
-A household is a family and its servants, living together in one city or town. A
+Since 2026-12-06 a village is a settlement like a city or a town, and its households are
+made by the same rule. Where this section says "city or town", a village is meant too. A
+village has wealth weights of its own, and its households are drawn after those of the
+towns. Every person of a region now lives in a household.
+
+A household is a family and its servants, living together in one city, town or village. A
 household shares its wealth and its faction. The family is the kin in the household. The
 households of one faction of the type Family are a house: one family in several
 households.
@@ -1548,7 +1616,8 @@ households.
 |---|---|
 | Households per faction | 2 |
 | Family size weights, for a family of 1 to 8 persons | 2, 3, 3, 3, 2, 1, 0.5, 0.25 |
-| Wealth weights in a town: Destitute, Poor, Common, Comfortable, Rich | 1, 3, 4, 2, 0.3 |
+| Wealth weights in a village: Destitute, Poor, Common, Comfortable, Rich | 0.2, 3, 5, 1, 0.1 |
+| Wealth weights in a town | 1, 3, 4, 2, 0.3 |
 | Wealth weights in a city | 1.5, 3, 3.5, 2.5, 0.8 |
 | Wealth weights of a household of a faction | 0, 0, 1, 3, 2 |
 | Servants by wealth | 0, 0, 0, 0 to 1, 1 to 3 |
@@ -1637,7 +1706,7 @@ kin     = Child      if the head age of the first household − 18 ≥ the lowes
 - The kin of a branch is between the two heads only: the head of the branch is a child or
   a sibling of the head of the first household.
 
-**Steps 2 and 3: the other households.** City by city and then town by town, by rank
+**Steps 2 to 4: the other households.** City by city, then town by town, then village by village, by rank
 (section 5.2). Each household takes six numbers from the stream of its place: race,
 wealth, family, servants, sex, age.
 
@@ -1645,7 +1714,7 @@ wealth, family, servants, sex, age.
 while a person is left in s:
     race   = by the weights left(s, r)
     family = min(size, left(s, race))            # size by the family size weights
-    wealth = by the wealth weights of a city or of a town      # the capital is a city
+    wealth = by the wealth weights of a city, of a town or of a village      # the capital is a city
 ```
 
 **What every household draws the same way.**
@@ -1677,9 +1746,33 @@ surname  = from the surname model of the name style of the race of the family (s
 | Servants | How many servants it holds, per race |
 | Kin | For a branch of a house: the identity of the first household, and Child or Sibling |
 
-**Measured** on 676 regions: the 13 × 13 regions around (0, 0) of the seeds `cellgen`,
-`atlas`, `ember` and `tide`, default Parameter Set. 674 of them have a city or a town.
-Their 8,674 cities and towns hold 252,203 persons in 85,775 households.
+**Measured with the villages** on 196 regions: the 7 × 7 regions around (0, 0) of the
+seeds `cellgen`, `atlas`, `ember` and `tide`, default Parameter Set, on 2026-12-06. Their
+settlements hold 361,482 persons in 112,406 households: 33,727 in cities, 36,796 in towns
+and 41,883 in villages.
+
+| | Lowest | 5 % | Median | 95 % | Highest |
+|---|---|---|---|---|---|
+| Households of a region | 28 | 204 | 534 | 1,079 | 1,442 |
+| Households of a capital | 9 | 42 | 86 | 149 | 202 |
+| Households of another city | 9 | 18 | 37 | 71 | 112 |
+| Households of a town | 4 | 8 | 17 | 37 | 104 |
+| Households of a village | 1 | 4 | 8 | 15 | 34 |
+
+| Fact | Value |
+|---|---|
+| Wealth of a household in a village | Destitute 2 %, Poor 32 %, Common 54 %, Comfortable 11 %, Rich 1 % |
+| Wealth of a household in a town | Destitute 10 %, Poor 29 %, Common 38 %, Comfortable 20 %, Rich 3 % |
+| Wealth of a household in a city | Destitute 13 %, Poor 26 %, Common 31 %, Comfortable 22 %, Rich 8 % |
+| Wealth of all households | Destitute 7.8 %, Poor 29.2 %, Common 41.9 %, Comfortable 17.1 %, Rich 3.9 % |
+| Persons in a household | 3.22 on average, 3.06 in the family. 17.3 % of the households hold one person |
+
+**Measured before the villages** on 676 regions: the 13 × 13 regions around (0, 0) of the
+seeds `cellgen`, `atlas`, `ember` and `tide`, with a tenth of the persons in cities and a
+tenth in towns. 674 of them have a city or a town. Their 8,674 cities and towns hold
+252,203 persons in 85,775 households. The two tables that follow, and the two paragraphs
+after them, are of that measurement: the places hold more than three times the persons
+now, and the facts about the factions were not measured again.
 
 | | Lowest | 5 % | 25 % | Median | 75 % | 95 % | Highest |
 |---|---|---|---|---|---|---|---|
@@ -1713,10 +1806,9 @@ the households held one person and the mean household 1.7.
 
 Open:
 
-- The households of the land. Four persons in five live outside the cities and towns and
-  have no household. The user named villages on 2026-11-21 as places of households that
-  come later, and section 8 says there are no villages: a rural person belongs to a patch.
-  One of the two must give way first.
+- What a village is beyond its households: its fields, its mill, its shrine, and which
+  patches it works. The households of the land were open until 2026-12-06: they are the
+  households of the villages now (section 5.2).
 - The person who is alone of its race in a place: whether it joins another household.
 - What the wealth of a household reads. It reads the kind of its place and its faction
   only: not the Prosperity field, the wealth of the region (section 4.3) or the resources
@@ -1732,14 +1824,14 @@ Open:
 ## 7. Persons
 
 Stage: Peopled, the stage after Housed. The rule needs the region itself only: its
-households (section 6), its factions (section 4) and, of each city or town, what kind of
+households (section 6), its factions (section 4) and, of each city, town or village, what kind of
 place it is and whether its Prospect is on water. Nothing is read from another region. It
 was adopted on 2026-11-21 with the households, as planned in
 [plans/households-and-persons.md](plans/households-and-persons.md).
 
 A person is an NPC in the game. Every person of a household is generated as a Stub, so
-every person of a city or a town is an individual: about 360 persons in the median region.
-The persons of the land are a count per race (section 5.2). The Stub of a person holds
+every person of a region is an individual: about 1,700 persons in the median region,
+since every person lives in a city, a town or a village (section 5.2). The Stub of a person holds
 name, sex, age, race, vocation, role, family links and its household. The household gives
 the home, the wealth and the faction. The role is the position in the household for now.
 The Stub also holds the looks of the person (section 9): they are drawn with the person,
@@ -1821,10 +1913,10 @@ Each takes two numbers: sex even, age even in 12 to 50.
 **The vocation.**
 
 ```
-tier(place)      = Capital for the capital, City for another city, Town for a town
+tier(place)      = Capital for the capital, City for another city, Town for a town, Countryside for a village
 weight(v, place) = 0                                   if the lowest tier of v is above tier(place),
                                                        or v is on water and the place is not
-                   share(v) · land work factor         if v is of the sector Land and water
+                   share(v) · land work factor         if v is of the sector Land and water and the place is not a village
                    share(v)                            otherwise
 fits(v, wealth)  = the standing of v meets the standing of the wealth:
                    Destitute 1, Poor 2, Common 3, Comfortable 4, Rich 5 to 6
@@ -1850,7 +1942,9 @@ a servant:                       the servant vocation, if it is on
   town that is the seat of a circle are mages.
 - A vocation is the id of one of the list. No variant and no by-work is drawn (section 8).
 - The work of the land has a small weight inside a city or a town: the farmers, the herders
-  and the fishers are mostly the persons of the land.
+  and the fishers mostly live in the villages, where their share counts in full.
+- A village is of the tier Countryside, so it holds the vocations of that tier only: no
+  beggar, shopkeeper or soldier, whose lowest tier is the town.
 
 **The name.** The name of a person is not authored. It comes from the name generator, so a
 person has a name already as a Stub. The generator is a character-level Markov chain with
@@ -1880,10 +1974,30 @@ surname    = the surname of the household                      a person of the f
 | Spouse, father, mother | The identities of the husband or wife, the father and the mother, where they live in the household |
 | Looks | The portrait components of the person (section 9), drawn after the name (section 9.7) |
 
-The home of a person is the city or town of its household, and its faction and its wealth
+The home of a person is the city, town or village of its household, and its faction and its wealth
 are those of its household.
 
-**Measured** on the same 676 regions, 252,203 persons:
+**Measured with the villages** on 196 regions (the same as in section 6), 361,482 persons:
+
+| Fact | Value |
+|---|---|
+| Persons in households, per region | median 1,723, 637 to 3,516 for nine regions in ten, at most 4,639 |
+| Head, spouse, child, parent, sibling, servant | 31.1 %, 18.8 %, 34.0 %, 5.6 %, 5.7 %, 4.8 % |
+| Men | 51.9 % |
+| Under 14 | 19.8 %. The mean age is 33 |
+| Without a vocation | 19.5 %: the children under the working age |
+| The most held vocations, of the persons with one | Servant 16.9 %, Labourer 15.2 %, Farmer 15.1 %, Weaver 5.5 %, Beggar 4.8 %, Priest 4.6 %, Herder 3.4 %, Brewer 3.3 %, Soldier 2.0 %, Shopkeeper 1.9 %, Carpenter 1.8 %, Healer 1.7 % |
+| In a village | Farmer 32 %, Labourer 17 %, Servant 15 %, Herder 7 %, Priest 3 %, Weaver 3 %, Gardener 3 %, Brewer 3 % |
+| In a town | Servant 17 %, Labourer 15 %, Weaver 8 %, Farmer 7 %, Beggar 6 %, Priest 4 %, Brewer 4 %, Soldier 3 % |
+| In a city | Servant 19 %, Labourer 13 %, Beggar 8 %, Priest 6 %, Weaver 6 %, Farmer 6 %, Brewer 3 %, Soldier 3 % |
+
+Every default vocation is held by somebody. The farmers are 15 % of the persons with a
+vocation, where the list gives them 35 % of the labour force of a region: the vocations
+of a place still follow the wealth of the household and not the land (section 8), and a
+Poor household holds a labourer or a servant, never a farmer.
+
+**Measured before the villages** on the 676 regions of section 6, 252,203 persons of
+cities and towns:
 
 | Fact | Value |
 |---|---|
@@ -1899,7 +2013,10 @@ Every default vocation is held by somebody.
 
 Open:
 
-- The persons of the land, and which persons are important enough to be authored first.
+- Which persons are important enough to be authored first.
+- The vocations of a village by its land. Its persons draw their vocations as those of a
+  town do, with the work of the land at its full share: a third are farmers, and a village
+  in a desert holds as many as one in grain land (section 8).
 - The role of a person in its vocation (apprentice, master) and in a faction, and the
   list of roles (section 8).
 - The variant of a vocation, the by-work, the share by sex, the factors of the races and
@@ -1916,8 +2033,8 @@ Open:
 
 ## 8. Vocations
 
-Stage: Peopled for the persons of the cities and towns (section 7). Not decided for the
-countryside, and not specified as a rule of a place.
+Stage: Peopled (section 7): every person of a city, a town or a village gets a vocation.
+Not specified as a rule of a place.
 
 A vocation is the work a person does: farmer, smith, priest, guard and so on.
 
@@ -1999,11 +2116,13 @@ product has no amount on the map and does not flow between places. The lists say
 vocations a place can have (a smelter needs ore and fuel) and what a place must bring in
 or can send out (smiths without a smelter in reach bring in iron).
 
-**A rural person belongs to a patch.** There are no villages. The vocations of the
-countryside are worked out per land patch, from its resources and its potential
-population. The vocations of a city or a town are worked out per city or town. Until that
-rule exists, a person of a city or a town draws its vocation by itself (section 7), and
-nothing reads the resources of the place.
+**A rural person lives in a village.** Decided on 2026-12-06: a third of the persons of a
+region live in villages, which stand on Prospects of their own (section 5.2,
+map-generation.md section 15.7). Until then the rule was that a rural person belongs to a
+patch and that there are no villages. The vocations of a village are to be worked out
+from the resources of the patches around it and its persons, and those of a city or a
+town per city or town. Until that rule exists, a person draws its vocation by itself
+(section 7), and nothing reads the resources of the place.
 
 **The tiers are relative.** A vocation has a lowest tier in which it is found:
 countryside, town, city or capital. The tier of a place follows from what the place is,
@@ -2039,9 +2158,9 @@ Open:
 - The list of roles, and which roles fit which vocations.
 - What a child and an old person hold. A person holds a vocation from the working age
   (section 7), a child holds none and an old person keeps its vocation.
-- Villages. On 2026-11-21 the user named villages as places of households, to be added
-  later. The rule above says there are none and puts a rural person on a patch. One of the
-  two must give way before the households of the land are specified (section 6).
+- Which patches a village works, and so which resources its vocations read. The village
+  Prospects are placed by the persons of the patches (map-generation.md section 15.7), but
+  no patch belongs to a village yet.
 - The factors per race, which races keep slaves, and which races other than the Twofold
   switch the division by sex off.
 - The capital of a region is the seat of its ruling faction (section 4.4), and it is a

@@ -132,7 +132,7 @@ internal sealed class Inspection
         var p = _plan!.Prospects[slot];
         var naming = _plan.Names[slot];
         return new ProspectLine(
-            slot, naming.Name, p.Patch, p.Spot, p.ForCity, p.Score, p.Class, p.OnShow,
+            slot, naming.Name, p.Patch, p.Spot, p.For, p.Score, p.Class, p.OnShow,
             new ZoneId(new ZoneCellId(ZoneOf(p.Patch))),
             _plan.ProspectRaces[slot].Select(RaceName).ToArray(),
             naming.Race is { } namer ? RaceName(namer) : null,
@@ -236,6 +236,7 @@ internal sealed class Inspection
         return new SettledInfo(
             places.Settlements.Count(s => s.Kind == SettlementKind.City), places.CityPersons,
             places.Settlements.Count(s => s.Kind == SettlementKind.Town), places.TownPersons,
+            places.Settlements.Count(s => s.Kind == SettlementKind.Village), places.VillagePersons,
             places.RuralPersons,
             places.Settlements.Select(PlaceLine).ToArray(),
             _settled.Links.Count(l => l.Kind == TravelLinkKind.Road),
@@ -665,7 +666,7 @@ public sealed record ProspectsInfo(ProspectCount Count, double? ScoreSum, int Ri
 /// <param name="NameSite">What the place word of the name says about the site. Null for a name without a place word.</param>
 /// <param name="Here">The Prospect is on the patch under the pointer.</param>
 public sealed record ProspectLine(
-    int Slot, string Name, PatchId Patch, WorldPoint Spot, bool ForCity, double Score, ProspectClass Class, bool OnShow, ZoneId Zone,
+    int Slot, string Name, PatchId Patch, WorldPoint Spot, SettlementKind For, double Score, ProspectClass Class, bool OnShow, ZoneId Zone,
     string[] Races, string? NamedBy, SiteClass? NameSite, bool Here);
 
 /// <summary>Persons and the races they belong to, the largest race first.</summary>
@@ -696,15 +697,16 @@ public sealed record ColourInfo(string Name, string Hex);
 public sealed record FactionReadingInfo(
     double Tension, NamedValue[] Terms, NamedValue[] Fits, NamedValue[] Indices, int Harbours, double BestTradeFactor, bool HasCity);
 
-/// <summary>The cities and towns of a Settled region, the persons in them and on the land, and the travel links the region decides.</summary>
-/// <param name="Households">The households of its cities and towns. Null until the region is Housed.</param>
+/// <summary>The cities, towns and villages of a Settled region, the persons in them and outside them, and the travel links the region decides.</summary>
+/// <param name="RuralPersons">The persons outside every settlement.</param>
+/// <param name="Households">The households of its settlements. Null until the region is Housed.</param>
 /// <param name="Persons">The persons of those households. Null until the region is Peopled.</param>
 public sealed record SettledInfo(
-    int Cities, long CityPersons, int Towns, long TownPersons, long RuralPersons, PlaceLine[] Places,
+    int Cities, long CityPersons, int Towns, long TownPersons, int Villages, long VillagePersons, long RuralPersons, PlaceLine[] Places,
     int Roads, int RiverRoutes, int SeaLanes, int? Households, int? Persons);
 
-/// <summary>A city or a town.</summary>
-/// <param name="Rank">Its rank among the cities and towns of its region, from 1.</param>
+/// <summary>A city, a town or a village.</summary>
+/// <param name="Rank">Its rank among the settlements of its region, from 1.</param>
 /// <param name="Spot">Where its Prospect is placed.</param>
 /// <param name="Races">The persons of each of its races, in the order of the races of its Prospect.</param>
 /// <param name="Here">It stands on the patch under the pointer.</param>

@@ -164,6 +164,9 @@
     "OneOnShowScoreSum": 700,
     "AllOnShowScoreSum": 1500,
     "RichScore": 75,
+    "PersonsPerVillageProspect": 75,
+    "BiomePersonsForVillage": 20,
+    "VillageSpacingKm": 10,
     "PoorScore": 62,
     "Population": {
       "PersonsPerKm2": 0.3,
@@ -172,6 +175,7 @@
       "MinorityRacesPerRegion": 2,
       "RacesPerCity": 5,
       "RacesPerTown": 4,
+      "RacesPerVillage": 3,
       "MinorityMinPersons": 0.5,
       "MinorityShare": 0.05,
       "MinorityBoost": 5,
@@ -383,8 +387,9 @@
     }
   },
   "Settlement": {
-    "CityShare": 0.1,
-    "TownShare": 0.1,
+    "CityShare": 0.3333333333333333,
+    "TownShare": 0.3333333333333333,
+    "VillageShare": 0.3333333333333333,
     "RankExponent": 1
   },
   "Housing": {
@@ -399,6 +404,13 @@
       0.5,
       0.25
     ],
+    "VillageWealth": {
+      "Destitute": 0.2,
+      "Poor": 3,
+      "Common": 5,
+      "Comfortable": 1,
+      "Rich": 0.1
+    },
     "TownWealth": {
       "Destitute": 1,
       "Poor": 3,

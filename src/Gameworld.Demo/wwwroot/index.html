@@ -192,6 +192,7 @@
   .place { position: absolute; transform: translateX(-50%); white-space: nowrap; color: #fff; font-size: 11px; font-weight: 600;
            line-height: 1.1; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000, 0 1px 4px #000c; }
   .place.city { font-size: 12.5px; }
+  .place.village { font-size: 10px; font-weight: 500; }
   .place.capital { font-size: 14px; font-weight: 700; letter-spacing: .02em; }
   .place.realm { transform: translate(-50%, -100%); text-align: center; font-size: 13px; font-weight: 700; font-variant: small-caps;
            letter-spacing: .06em; color: #ffe9a8; }
@@ -266,10 +267,11 @@
     <label><input type="checkbox" id="show-resources" checked>Resources</label>
     <label><input type="checkbox" id="show-city-names">City names</label>
     <label><input type="checkbox" id="show-town-names">Town names</label>
+    <label><input type="checkbox" id="show-village-names">Village names</label>
     <label><input type="checkbox" id="show-faction-name">Leading faction name</label>
     <label><input type="checkbox" id="show-faction-type">Leading faction type</label>
   </div>
-  <p class="note">City names and Town names write the name of every city and town on show: the capitals first, then the other cities and the towns as you zoom in. Leading faction name and type write the name of the realm of the ruling faction of a region, and the type of that faction, above its capital. All four plan the regions in view, as the Prospects layer does.</p>
+  <p class="note">City names, Town names and Village names write the name of every city, town and village on show: the capitals first, then the other cities, the towns and the villages as you zoom in. Leading faction name and type write the name of the realm of the ruling faction of a region, and the type of that faction, above its capital. All five plan the regions in view, as the Prospects layer does.</p>
   <p class="note">Resources shows at full zoom: a label on every patch with the abbreviations of its listed resources, the largest amount first.</p>
 
   <h2>Under the pointer</h2>
@@ -409,17 +411,17 @@ async function loadLabels() {
   }
 }
 
-// The names of the cities and towns, and of the leading (ruling) faction of a region. With City names or Town names
-// on, every Prospect on show in view carries the name of its city or town: the capitals from zoom 1, the other cities
-// from zoom 2 and the towns from zoom 3. With Leading faction name or type on, the capital carries the name of the
+// The names of the settlements, and of the leading (ruling) faction of a region. With City names, Town names or
+// Village names on, every Prospect on show in view carries the name of its settlement: the capitals from zoom 1, the
+// other cities from zoom 2, the towns from zoom 3 and the villages from zoom 4. With Leading faction name or type on, the capital carries the name of the
 // realm of the ruling faction and the type of that faction above it. Like the
 // resource labels they are asked for a moment after the view comes to rest, for the view rounded out to whole tiles.
 const namesEl = $('places');
-const nameZoom = { Capital: 1, City: 2, Town: 3 };
+const nameZoom = { Capital: 1, City: 2, Town: 3, Village: 4 };
 // The radius of the marker the tiles draw for each kind, in pixels before the zoom factor of the renderer.
-const markerRadius = { Capital: 10.5, City: 7.5, Town: 4.2 };
+const markerRadius = { Capital: 10.5, City: 7.5, Town: 4.2, Village: 2.6 };
 let names = [], namesKey = '', namesTimer = 0, namesRun = 0;
-const nameChecks = { city: $('show-city-names'), town: $('show-town-names'), realm: $('show-faction-name'), type: $('show-faction-type') };
+const nameChecks = { city: $('show-city-names'), town: $('show-town-names'), village: $('show-village-names'), realm: $('show-faction-name'), type: $('show-faction-type') };
 const namesOn = () => state.zoom >= nameZoom.Capital && Object.values(nameChecks).some(c => c.checked);
 function clearNames() {
   clearTimeout(namesTimer);
@@ -430,7 +432,7 @@ function placeNames() {
   const m = mpp(), left = state.cx - map.clientWidth / 2 * m, top = state.cy - map.clientHeight / 2 * m;
   const k = Math.min(1.8, Math.max(0.7, 2000 / m / 7));
   for (const l of names) {
-    l.el.hidden = state.zoom < nameZoom[l.kind] || !(l.kind === 'Town' ? nameChecks.town : nameChecks.city).checked;
+    l.el.hidden = state.zoom < nameZoom[l.kind] || !(l.kind === 'Town' ? nameChecks.town : l.kind === 'Village' ? nameChecks.village : nameChecks.city).checked;
     l.el.style.left = (l.x - left) / m + 'px';
     l.el.style.top = (l.y - top) / m + markerRadius[l.kind] * k + 2 + 'px';
     if (!l.realm) continue;
@@ -663,13 +665,13 @@ function renderStatistics(s) {
     group('s-prospects', 'Prospects', s.Prospects ? `${s.Prospects.Total.OnShow} on show` : 'Planned stage', prospectStatistics(s)) +
     (s.Population ? group('s-population', 'Potential population', `${big(s.Population.Persons)} persons`, populationStatistics(s.Population), false) : '') +
     (s.Factions ? group('s-factions', 'Factions', `${s.Factions.Ruling} ruling · ${s.Factions.Oppositions} in opposition`, factionStatistics(s.Factions), false) : '') +
-    (s.Settlements ? group('s-settlements', 'Cities & towns', `${s.Settlements.Cities} cities · ${s.Settlements.Towns} towns`, settlementStatistics(s.Settlements), false) : '') +
+    (s.Settlements ? group('s-settlements', 'Settlements', `${s.Settlements.Cities} cities · ${s.Settlements.Towns} towns · ${s.Settlements.Villages} villages`, settlementStatistics(s.Settlements), false) : '') +
     (s.Heights ? '' : note('Heights are read in Elevated regions: the Height base map, the Hillshade layer or the Final biomes layer take the regions in view there.', 'after')) +
-    (s.Prospects && !s.Settlements ? note('Cities and towns are counted in Settled regions: the Travel network layer takes the regions in view there.', 'after') : '');
+    (s.Prospects && !s.Settlements ? note('Cities, towns and villages are counted in Settled regions: the Travel network layer takes the regions in view there.', 'after') : '');
 }
 
 // The Prospects of the land zones in view, and a histogram of the zones by their number of Prospects on show.
-const prospectCount = c => `${c.CityOnShow} city · ${c.TownOnShow} town on show, ${c.City + c.Town} in all`;
+const prospectCount = c => `${c.CityOnShow} city · ${c.TownOnShow} town on show, ${c.City + c.Town} in all · ${c.Village} village`;
 function prospectStatistics(s) {
   const p = s.Prospects;
   if (!p) return note('Prospects, the potential population and the factions are counted in Planned regions. Turn on the Prospects layer to plan the regions in view.');
@@ -715,19 +717,22 @@ function factionStatistics(f) {
     (f.Lesser.length ? sub('Lesser factions by kind') + countMeters(f.Lesser) : '');
 }
 function settlementStatistics(t) {
-  const persons = t.CityPersons + t.TownPersons + t.RuralPersons;
+  const persons = t.CityPersons + t.TownPersons + t.VillagePersons + t.RuralPersons;
   return kv([
       ['Cities', `${t.Cities} <span class="muted">· largest ${big(t.LargestCity)}</span>`], ['Towns', `${t.Towns} <span class="muted">· largest ${big(t.LargestTown)}</span>`],
+      ['Villages', `${t.Villages} <span class="muted">· largest ${big(t.LargestVillage)}</span>`],
       ['Persons', big(persons)], ['Regions', `${t.Regions} Settled`],
       ['Roads', t.Roads], ['River routes', t.RiverRoutes], ['Sea lanes', t.SeaLanes],
     ]) +
-    personsStack(t.CityPersons, t.TownPersons, t.RuralPersons);
+    personsStack(t.CityPersons, t.TownPersons, t.VillagePersons, t.RuralPersons);
 }
-// Where the persons of a region live: in its cities, in its towns and on the land.
-function personsStack(city, town, rural) {
-  const persons = city + town + rural;
+// Where the persons of a region live: in its cities, in its towns and in its villages. Outside them only where the
+// shares of the Parameter Set leave a part of the region out.
+function personsStack(city, town, village, rural) {
+  const persons = city + town + village + rural;
   if (!persons) return '';
-  const parts = [['In cities', '#b5553c', city], ['In towns', '#d9a441', town], ['On the land', '#7fa66a', rural]];
+  const parts = [['In cities', '#b5553c', city], ['In towns', '#d9a441', town], ['In villages', '#7fa66a', village]];
+  if (rural) parts.push(['Outside', '#8a8f98', rural]);
   return sub('Where the persons live') +
     `<div class="stack">${parts.map(([name, colour, n]) => `<i title="${name}: ${big(n)}" style="flex:${Math.max(n / persons, 0.0001)} 0 0;background:${colour}"></i>`).join('')}</div>` +
     `<div class="keys">${parts.map(([name, colour, n]) => `<span><i class="sw" style="background:${colour}"></i>${name} ${big(n)} <span class="muted">${pct(n / persons)}</span></span>`).join('')}</div>`;
@@ -817,12 +822,12 @@ const stageAdds = {
   Detailed: 'patch mergers, rivers, lakes, estimated biomes and resources',
   Elevated: 'the height map, final biomes and resources',
   Planned: 'Prospects, the potential population and the factions',
-  Settled: 'the travel network, cities and towns',
-  Housed: 'the households of the cities and towns, those of the factions first',
+  Settled: 'the travel network, cities, towns and villages',
+  Housed: 'the households of the cities, towns and villages, those of the factions first',
   Peopled: 'the persons of every household: name, sex, age, vocation, family and looks',
 };
 const prospectColour = name => legendData?.Prospects.find(c => c.Class === name)?.Colour;
-const kindOf = p => p.ForCity ? '◆ City' : '● Town';
+const kindOf = p => p.For === 'City' ? '◆ City' : p.For === 'Town' ? '● Town' : '· Village';
 
 // The stages of the region: the ones it has reached, and a button to take it to each later one.
 function stageBar(region) {
@@ -876,7 +881,7 @@ function prospectTable(list) {
       `<td>${coord(p.Zone)}</td><td class="wide">${p.Races.map(esc).join(', ') || '–'}</td></tr>`).join('') + '</tbody></table>' +
     note('Greyed Prospects are not on show. Click a row to look at its patch.', 'after');
 }
-const placeKind = s => s.Capital ? '◈ Capital' : s.Kind === 'City' ? '◆ City' : '● Town';
+const placeKind = s => s.Capital ? '◈ Capital' : s.Kind === 'City' ? '◆ City' : s.Kind === 'Town' ? '● Town' : '· Village';
 // What the place word of a name says about the site of the city or town.
 const nameSites = { Mouth: 'a river mouth', Haven: 'a harbour', Shore: 'the coast', Landing: 'the head of navigation',
   Meeting: 'a meeting of rivers', Ford: 'a ford', Bridge: 'a navigable river', Mere: 'a lake', Hill: 'hills', Wood: 'forest',
@@ -961,7 +966,7 @@ function regionSection(d) {
       heightTile(l),
       climateTile(l),
       pop ? tile('Persons', people(pop.Persons), `${density(pop.PerKm2)} per km²`) : tile('Persons', '–', 'Planned stage'),
-      p ? tile('Prospects', `${p.Count.OnShow} on show`, `${p.Count.CityOnShow} city · ${p.Count.TownOnShow} town`) : tile('Prospects', '–', 'Planned stage'),
+      p ? tile('Prospects', `${p.Count.OnShow} on show`, `${p.Count.CityOnShow} city · ${p.Count.TownOnShow} town · ${p.Count.Village} village`) : tile('Prospects', '–', 'Planned stage'),
     ]) +
     group('r-land', 'Land', `${l.Biomes.length} biomes · ${l.Final ? 'final' : 'estimated'}`,
       stackRow('Elevation types, share of the land', l.ElevationTypes) +
@@ -995,14 +1000,14 @@ function regionSection(d) {
         ['On show', prospectCount(p.Count)],
         ['Classes', ['Rich', 'Average', 'Poor'].map(c => `${swatch(prospectColour(c))}${c} ${p[c]}`).join(' &nbsp; ')],
       ], 'one') + (p.List.length ? `<div style="margin-top:6px">${prospectTable(p.List)}</div>` : ''), false) : '') +
-    (t ? group('r-settled', 'Cities & towns', `${count(t.Cities, 'city', 'cities')} · ${count(t.Towns, 'town', 'towns')}`,
-      personsStack(t.CityPersons, t.TownPersons, t.RuralPersons) +
+    (t ? group('r-settled', 'Settlements', `${count(t.Cities, 'city', 'cities')} · ${count(t.Towns, 'town', 'towns')} · ${count(t.Villages, 'village', 'villages')}`,
+      personsStack(t.CityPersons, t.TownPersons, t.VillagePersons, t.RuralPersons) +
       sub('Travel links the region decides') + kv([['Roads', t.Roads], ['River routes', t.RiverRoutes], ['Sea lanes', t.SeaLanes]]) +
-      (t.Households != null ? sub('In the cities and towns') + kv([['Households', big(t.Households)], ['Persons', t.Persons == null ? '<span class="muted">Peopled stage</span>' : big(t.Persons)]]) : '') +
-      (t.Places.length ? `<div style="margin-top:8px">${placeTable(t.Places)}</div>` : note('The region has no city or town.', 'after')), false) : '') +
-    (!p ? note('Prospects, the potential population and the factions come with the Planned stage, cities and towns with the Settled stage. Take the region there with the stage buttons above, or with the Prospects and Travel network layers.', 'after')
-      : !t ? note('Cities and towns come with the Settled stage: the Settled button above, or the Travel network layer.', 'after')
-      : t.Households == null ? note('Households come with the Housed stage and their persons with the Peopled stage: the buttons above. They are listed under the city or town of a patch.', 'after') : '');
+      (t.Households != null ? sub('In the settlements') + kv([['Households', big(t.Households)], ['Persons', t.Persons == null ? '<span class="muted">Peopled stage</span>' : big(t.Persons)]]) : '') +
+      (t.Places.length ? `<div style="margin-top:8px">${placeTable(t.Places)}</div>` : note('The region has no settlement.', 'after')), false) : '') +
+    (!p ? note('Prospects, the potential population and the factions come with the Planned stage, cities, towns and villages with the Settled stage. Take the region there with the stage buttons above, or with the Prospects and Travel network layers.', 'after')
+      : !t ? note('Cities, towns and villages come with the Settled stage: the Settled button above, or the Travel network layer.', 'after')
+      : t.Households == null ? note('Households come with the Housed stage and their persons with the Peopled stage: the buttons above. They are listed under the city, town or village of a patch.', 'after') : '');
   return section('sec-region', 0, 'Region', coord(r.Id), tag, body);
 }
 
@@ -1040,7 +1045,7 @@ function zoneSection(d) {
     resourceGroup('z-resources', l, z.Ocean) +
     populationGroup('z-population', pop, false) +
     (p && p.List.length ? group('z-prospects', 'Prospects', prospectCount(p.Count), prospectTable(p.List), false) : '') +
-    (z.Places && z.Places.length ? group('z-settled', 'Cities & towns', count(z.Places.length, 'place', 'places'), placeTable(z.Places), false) : '');
+    (z.Places && z.Places.length ? group('z-settled', 'Settlements', count(z.Places.length, 'place', 'places'), placeTable(z.Places), false) : '');
   return section('sec-zone', 1, 'Zone', coord(z.Id), tag, body);
 }
 
@@ -1070,7 +1075,7 @@ function patchSection(d) {
         tile('Precipitation', `${big(b.PrecipitationMm)} mm`, `aridity ${num(b.Aridity)}`),
         tile('Food · wealth', `${num(p.Food)} · ${num(p.Wealth)}`,
           p.FinalFood == null ? 'estimated' : `final ${num(p.FinalFood)} · ${num(p.FinalWealth)}`),
-        s ? tile('Score', num(s.Score, 1), pr ? `${pr.Class} · ${pr.ForCity ? 'city' : 'town'}` : `rank ${s.Rank} of ${s.Of}`) : tile('Score', '–', 'Planned stage'),
+        s ? tile('Score', num(s.Score, 1), pr ? `${pr.Class} · ${pr.For.toLowerCase()}` : `rank ${s.Rank} of ${s.Of}`) : tile('Score', '–', 'Planned stage'),
         town ? tile(town.Capital ? 'Capital' : town.Kind, esc(town.Name), `${big(town.Persons)} persons · rank ${town.Rank}`)
           : pop ? tile('Persons', people(pop.Persons), `${density(pop.PerKm2)} per km²`) : tile('Persons', '–', 'Planned stage'),
       ]);
@@ -1088,9 +1093,9 @@ function patchSection(d) {
       (town.Races.some(r => r.Persons > 0) ? sub('By race, in the order of the races of its Prospect') + raceMeters(town.Races, town.Persons) : '') +
       householdList(p.Households)) : '') +
     (s ? group('p-score', pr ? 'Prospect & score' : 'Score', pr
-        ? `${pr.Class} · for a ${pr.ForCity ? 'city' : 'town'} · ${pr.OnShow ? 'on show' : 'not on show'}` : `${num(s.Score, 1)} · rank ${s.Rank} of ${s.Of}`,
+        ? `${pr.Class} · for a ${pr.For.toLowerCase()} · ${pr.OnShow ? 'on show' : 'not on show'}` : `${num(s.Score, 1)} · rank ${s.Rank} of ${s.Of}`,
       (pr ? kv([
-        ['Prospect', `${swatch(prospectColour(pr.Class))}${pr.Class} · for a ${pr.ForCity ? 'city' : 'town'} · ${pr.OnShow ? 'on show' : 'not on show'} <span class="muted">· slot ${pr.Slot}</span>`],
+        ['Prospect', `${swatch(prospectColour(pr.Class))}${pr.Class} · for a ${pr.For.toLowerCase()} · ${pr.OnShow ? 'on show' : 'not on show'} <span class="muted">· slot ${pr.Slot}</span>`],
         ['Name', `${esc(pr.Name)} <span class="muted">· ${namedHow(pr)}</span>`],
         ['Races', pr.Races.length ? pr.Races.map(esc).join(', ') : 'none'],
       ], 'one') : '') +
@@ -1245,7 +1250,7 @@ function showLegendItems() {
   if (!l) return;
   $('legend').innerHTML =
     legend('mode', 'biomes', 'Biomes', l.Biomes.map(b => [b.Colour, words(b.Biome)])) +
-    legend('layer', 'prospects', 'Prospects on show (◆ city · ● town · ◈ capital)', l.Prospects.map(c => [c.Colour, prospectClassLabel(c.Class, state.planning)])) +
+    legend('layer', 'prospects', 'Prospects on show (◆ city · ● town · · village · ◈ capital)', l.Prospects.map(c => [c.Colour, prospectClassLabel(c.Class, state.planning)])) +
     l.Fields.map(f => legend('layer', f.Layer, `${f.Name} (${f.Unit})`, f.Bands.map(b => [b.Colour, bandLabel(b)]))).join('');
   showLegends();
 }

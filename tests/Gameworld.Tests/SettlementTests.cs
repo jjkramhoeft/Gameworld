@@ -15,6 +15,12 @@ public class SettlementTests
     private static Race Race(RaceId id, double frequency) => RaceOf(id, Everywhere(frequency));
 
     /// <summary>
+    /// A tenth of the persons in the cities, a tenth in the towns and nobody in villages: round
+    /// numbers for the tests of how the cities and the towns share their persons.
+    /// </summary>
+    private static readonly SettlementParameters Tenths = new() { CityShare = 0.1, TownShare = 0.1, VillageShare = 0 };
+
+    /// <summary>
     /// A Parameter Set at 10 persons per km², so that a patch of 100 km² with a food supply of 1
     /// feeds 1,000 persons. Every race of the region is a main race.
     /// </summary>
@@ -24,7 +30,7 @@ public class SettlementTests
         {
             Population = new PopulationParameters { PersonsPerKm2 = 10, ProsperityEffect = 0, MinorityRacesPerRegion = 0 },
         },
-        Settlement = settlement ?? new SettlementParameters(),
+        Settlement = settlement ?? Tenths,
     };
 
     /// <summary>The rules, and the races of a region of one patch: A with three quarters of its persons and B with a quarter.</summary>
@@ -38,19 +44,92 @@ public class SettlementTests
     }
 
     /// <summary>A Prospect on show that holds both races, A three times as heavy as B.</summary>
-    private static SettlementSite Site(int slot, bool city) => new(slot, $"Place {slot}", new PatchId(slot, 0), city, [0, 1], [3, 1]);
+    private static SettlementSite Site(int slot, bool city) => new(slot, $"Place {slot}", new PatchId(slot, 0), city ? SettlementKind.City : SettlementKind.Town, [0, 1], [3, 1]);
 
     private static long Of(IEnumerable<RacePersons> races, RaceId race) => races.Where(r => r.Race == race).Sum(r => r.Persons);
 
     [Fact]
-    public void The_default_shares_are_a_tenth_in_cities_and_a_tenth_in_towns()
+    public void The_default_shares_are_a_third_in_cities_a_third_in_towns_and_a_third_in_villages()
     {
         var p = ParameterSet.Default.Settlement;
-        Assert.Equal((0.1, 0.1, 1), (p.CityShare, p.TownShare, p.RankExponent));
+        Assert.Equal((1.0 / 3, 1.0 / 3, 1.0 / 3, 1), (p.CityShare, p.TownShare, p.VillageShare, p.RankExponent));
 
         // The shares are read from a Parameter Set file, and a file that leaves them out keeps the defaults.
         var read = ParameterSet.FromJson("""{ "Settlement": { "CityShare": 0.25 } }""");
-        Assert.Equal((0.25, 0.1, 1), (read.Settlement.CityShare, read.Settlement.TownShare, read.Settlement.RankExponent));
+        Assert.Equal((0.25, 1.0 / 3, 1.0 / 3, 1), (read.Settlement.CityShare, read.Settlement.TownShare, read.Settlement.VillageShare, read.Settlement.RankExponent));
+    }
+
+    /// <summary>A Prospect for a village that is open to the races given, with the weight of A and of B around it.</summary>
+    private static SettlementSite Village(int slot, int[] races, double a, double b) =>
+        new(slot, $"Place {slot}", new PatchId(slot, 0), SettlementKind.Village, races, [a, b]);
+
+    [Fact]
+    public void The_villages_take_a_third_and_each_holds_the_persons_around_it()
+    {
+        // 1,000 persons, 750 of A and 250 of B, with the default shares.
+        var (rules, races) = Rules(new SettlementParameters());
+        SettlementSite[] sites =
+        [
+            Site(0, city: true), Site(1, city: false), Site(2, city: false),
+            Village(3, [0, 1], 1, 1), Village(4, [0], 3, 0), Village(5, [1, 0], 1, 3),
+        ];
+        var built = rules.Build(Here, races, sites, new PatchId(0, 0));
+
+        // A third in the city, a third in the towns, and the villages take every person they leave.
+        Assert.Equal((333, 333, 334, 0), (built.CityPersons, built.TownPersons, built.VillagePersons, built.RuralPersons));
+        Assert.All(built.Rural, r => Assert.Equal(0, r.Persons));
+        foreach (var race in races.Population.Races)
+            Assert.Equal(race.Persons, built.Settlements.Sum(s => Of(s.Races, race.Race)));
+
+        // The city and the towns take 250 of A and 83 of B each, so 250 of A and 84 of B live
+        // in the villages. The villages that are open to a race share it by its weight around
+        // each: A by 1, 3 and 1, B by 1 and 3 between the two that are open to it.
+        var villages = built.Settlements.Where(s => s.Kind == SettlementKind.Village).ToList();
+        Assert.Equal(250, villages.Sum(s => Of(s.Races, A)));
+        Assert.Equal(84, villages.Sum(s => Of(s.Races, B)));
+        var byslot = villages.ToDictionary(s => s.Slot);
+        Assert.Equal([new RacePersons(A, 50), new RacePersons(B, 21)], byslot[3].Races);
+        Assert.Equal([new RacePersons(A, 150)], byslot[4].Races);
+        Assert.Equal([new RacePersons(B, 63), new RacePersons(A, 50)], byslot[5].Races);
+
+        // The villages come after the towns, the one with the most persons first.
+        Assert.Equal([0, 1, 2, 4, 5, 3], built.Settlements.Select(s => s.Slot));
+        Assert.Equal([1, 2, 3, 4, 5, 6], built.Settlements.Select(s => s.Rank));
+        Assert.DoesNotContain(villages, s => s.Capital);
+
+        // A region without a town leaves the third of the towns to its villages.
+        var noTowns = rules.Build(Here, races, [Site(0, city: true), Village(3, [0, 1], 1, 1)], new PatchId(0, 0));
+        Assert.Equal((333, 0, 667, 0), (noTowns.CityPersons, noTowns.TownPersons, noTowns.VillagePersons, noTowns.RuralPersons));
+
+        // A region without a village keeps its third outside the settlements.
+        var noVillages = rules.Build(Here, races, [Site(0, city: true), Site(1, city: false)], new PatchId(0, 0));
+        Assert.Equal((333, 333, 0, 334), (noVillages.CityPersons, noVillages.TownPersons, noVillages.VillagePersons, noVillages.RuralPersons));
+
+        // With shares that leave a part of the region out, that part lives outside the settlements.
+        (rules, races) = Rules(new SettlementParameters { CityShare = 0.1, TownShare = 0.1, VillageShare = 0.3 });
+        var part = rules.Build(Here, races, sites, new PatchId(0, 0));
+        Assert.Equal((100, 100, 300, 500), (part.CityPersons, part.TownPersons, part.VillagePersons, part.RuralPersons));
+        foreach (var race in races.Population.Races)
+            Assert.Equal(race.Persons, Of(part.Rural, race.Race) + part.Settlements.Sum(s => Of(s.Races, race.Race)));
+
+        // A race that no village is open to still lives in the villages: by its weight around each.
+        (rules, races) = Rules(new SettlementParameters());
+        var closed = rules.Build(Here, races, [Village(3, [0], 1, 1), Village(4, [0], 1, 3)], null);
+        Assert.Equal((0, 0, 1000, 0), (closed.CityPersons, closed.TownPersons, closed.VillagePersons, closed.RuralPersons));
+        var open = closed.Settlements.ToDictionary(s => s.Slot);
+        Assert.Equal([new RacePersons(A, 375), new RacePersons(B, 63)], open[3].Races);
+        Assert.Equal([new RacePersons(A, 375), new RacePersons(B, 187)], open[4].Races);
+
+        // No village stands empty where another holds two or more.
+        (rules, races) = Rules(new SettlementParameters(), areaKm2: 0.4);
+        Assert.Equal(4, races.Population.Total);
+        var few = rules.Build(Here, races, [Village(3, [0], 1, 0), Village(4, [0], 0, 0), Village(5, [0], 0, 0)], null);
+        Assert.Equal([2L, 1, 1], few.Settlements.Select(s => s.Persons));
+        Assert.Equal(4, few.VillagePersons);
+
+        Assert.Equal([3L, 2], SettlementRules.LargestRemainder(5, [1, 1]));
+        Assert.Equal([0L, 5], SettlementRules.LargestRemainder(5, [0, 1]));
+        Assert.Equal([0L, 0], SettlementRules.LargestRemainder(5, [0, 0]));
     }
 
     [Fact]
@@ -96,7 +175,7 @@ public class SettlementTests
         Assert.Equal([true, false, false], built.Settlements.Select(s => s.Capital));
         Assert.Equal([55L, 27, 18], built.Settlements.Select(s => s.Persons));
 
-        // The region has no town, so the share of the towns stays on the land.
+        // The region has no town and no village, so the share of the towns stays outside the settlements.
         Assert.Equal((100, 0, 900), (built.CityPersons, built.TownPersons, built.RuralPersons));
 
         // Without a capital the cities and the towns follow their Prospects.
@@ -160,12 +239,12 @@ public class SettlementTests
         SettlementSite[] sites = [Site(0, city: true), Site(1, city: true), Site(2, city: false), Site(3, city: false)];
 
         // A share of 0 leaves the kind without persons, and its places stand empty.
-        var (rules, races) = Rules(new SettlementParameters { CityShare = 0, TownShare = 0.3 });
+        var (rules, races) = Rules(Tenths with { CityShare = 0, TownShare = 0.3 });
         var noCities = rules.Build(Here, races, sites, new PatchId(0, 0));
         Assert.Equal((0, 300, 700), (noCities.CityPersons, noCities.TownPersons, noCities.RuralPersons));
 
-        // Two shares that sum to more than 1 are scaled down together: 0.9 and 0.6 are 0.6 and 0.4.
-        (rules, races) = Rules(new SettlementParameters { CityShare = 0.9, TownShare = 0.6 });
+        // Shares that sum to more than 1 are scaled down together: 0.9 and 0.6 are 0.6 and 0.4.
+        (rules, races) = Rules(Tenths with { CityShare = 0.9, TownShare = 0.6 });
         Assert.Equal(0.6, rules.CityShare, 12);
         Assert.Equal(0.4, rules.TownShare, 12);
         var all = rules.Build(Here, races, sites, new PatchId(0, 0));
@@ -175,12 +254,12 @@ public class SettlementTests
         Assert.Equal(250, all.Settlements.Sum(s => Of(s.Races, B)));
 
         // A rank exponent of 0 gives the cities the same size, and the towns the same size.
-        (rules, races) = Rules(new SettlementParameters { RankExponent = 0 });
+        (rules, races) = Rules(Tenths with { RankExponent = 0 });
         var even = rules.Build(Here, races, sites, new PatchId(0, 0));
         Assert.Equal([50L, 50, 50, 50], even.Settlements.Select(s => s.Persons));
 
         // A higher exponent gives the capital more: by 1 / rank² the two cities share 100 as 80 and 20.
-        (rules, races) = Rules(new SettlementParameters { RankExponent = 2 });
+        (rules, races) = Rules(Tenths with { RankExponent = 2 });
         var steep = rules.Build(Here, races, sites, new PatchId(0, 0));
         Assert.Equal([80L, 20], steep.Settlements.Take(2).Select(s => s.Persons));
         Assert.Equal(1, rules.RankWeight(1));
@@ -191,22 +270,22 @@ public class SettlementTests
     public void A_race_is_never_placed_beyond_its_persons_in_the_region()
     {
         // Half the region in one city that weighs B nine times as heavy as A: B has 250 persons only.
-        var (rules, races) = Rules(new SettlementParameters { CityShare = 0.5, TownShare = 0 });
-        var built = rules.Build(Here, races, [new SettlementSite(0, "Alderbury", new PatchId(0, 0), true, [1, 0], [1, 9])], new PatchId(0, 0));
+        var (rules, races) = Rules(Tenths with { CityShare = 0.5, TownShare = 0 });
+        var built = rules.Build(Here, races, [new SettlementSite(0, "Alderbury", new PatchId(0, 0), SettlementKind.City, [1, 0], [1, 9])], new PatchId(0, 0));
         Assert.Equal([new RacePersons(B, 250), new RacePersons(A, 250)], built.Settlements[0].Races);
         Assert.Equal([new RacePersons(A, 500), new RacePersons(B, 0)], built.Rural);
 
         // A city that lists B only: the persons B cannot fill are of the other race of the region, last in the list.
-        var one = rules.Build(Here, races, [new SettlementSite(0, "Alderbury", new PatchId(0, 0), true, [1], [1, 9])], new PatchId(0, 0));
+        var one = rules.Build(Here, races, [new SettlementSite(0, "Alderbury", new PatchId(0, 0), SettlementKind.City, [1], [1, 9])], new PatchId(0, 0));
         Assert.Equal(500, one.Settlements[0].Persons);
         Assert.Equal([new RacePersons(B, 250), new RacePersons(A, 250)], one.Settlements[0].Races);
     }
 
     [Fact]
-    public void Generated_regions_hold_a_tenth_of_their_persons_in_cities_and_a_tenth_in_towns()
+    public void Generated_regions_hold_a_third_of_their_persons_in_cities_a_third_in_towns_and_a_third_in_villages()
     {
         var world = World.Create("cellgen");
-        long persons = 0, inCities = 0, inTowns = 0;
+        long persons = 0, inCities = 0, inTowns = 0, inVillages = 0;
         foreach (var id in RegionStageRules.RegionsWithin(new RegionId(0, 0), 1))
         {
             var plan = world.PlanOf(id);
@@ -215,8 +294,9 @@ public class SettlementTests
             persons += total;
             inCities += built.CityPersons;
             inTowns += built.TownPersons;
+            inVillages += built.VillagePersons;
 
-            // A city or a town on every Prospect on show, and on no other.
+            // A settlement on every Prospect on show, and on no other.
             var onShow = Enumerable.Range(0, plan.Prospects.Length).Where(i => plan.Prospects[i].OnShow).ToArray();
             Assert.Equal(onShow, built.Settlements.Select(s => s.Slot).OrderBy(s => s));
             Assert.All(built.Settlements, s => Assert.Equal(plan.Prospects[s.Slot].Patch, s.Patch));
@@ -227,10 +307,10 @@ public class SettlementTests
             var capital = Assert.Single(built.Settlements, s => s.Capital);
             Assert.Equal(seat, capital.Patch);
             Assert.Equal((1, SettlementKind.City), (capital.Rank, capital.Kind));
-            Assert.All(built.Settlements, s => Assert.Equal(
-                plan.Prospects[s.Slot].ForCity || s.Capital ? SettlementKind.City : SettlementKind.Town, s.Kind));
+            Assert.All(built.Settlements, s => Assert.Equal(s.Capital ? SettlementKind.City : plan.Prospects[s.Slot].For, s.Kind));
+            Assert.Contains(built.Settlements, s => s.Kind == SettlementKind.Village);
 
-            // The cities come before the towns, and within a kind no place is larger than one before it.
+            // The cities come before the towns and the towns before the villages, and within a kind no place is larger than one before it.
             var kinds = built.Settlements.Select(s => s.Kind).ToArray();
             Assert.Equal(kinds.OrderByDescending(k => k), kinds);
             foreach (var kind in Enum.GetValues<SettlementKind>())
@@ -239,28 +319,37 @@ public class SettlementTests
                 Assert.Equal(sizes.OrderByDescending(n => n), sizes);
             }
 
-            // Nobody stands empty, and the races of a place are races of its Prospect, in its order.
+            // Nobody stands empty. The races of a city or a town are the races of its Prospect, in
+            // its order; a village lists the races that live in it, and they are races of the region.
             Assert.All(built.Settlements, s => Assert.True(s.Persons >= 1));
+            var ofRegion = plan.Population.RegionRaces.ToHashSet();
             foreach (var s in built.Settlements)
             {
-                Assert.Equal(plan.ProspectRaces[s.Slot], s.Races.Select(r => r.Race));
                 Assert.Equal(s.Persons, s.Races.Sum(r => r.Persons));
+                if (s.Kind != SettlementKind.Village)
+                {
+                    Assert.Equal(plan.ProspectRaces[s.Slot], s.Races.Select(r => r.Race));
+                    continue;
+                }
+                Assert.All(s.Races, r => Assert.True(r.Persons >= 1));
+                Assert.All(s.Races, r => Assert.Contains(r.Race, ofRegion));
+                Assert.Equal(s.Races.Count, s.Races.Select(r => r.Race).Distinct().Count());
             }
 
-            // Every person of the region is in a city, in a town or on the land, race by race.
+            // Every person of the region lives in a city, in a town or in a village, race by race.
             Assert.Equal(plan.Population.Races.Select(r => r.Race), built.Rural.Select(r => r.Race));
+            Assert.Equal(0, built.RuralPersons);
             foreach (var race in plan.Population.Races)
-            {
-                Assert.True(Of(built.Rural, race.Race) >= 0);
-                Assert.Equal(race.Persons, Of(built.Rural, race.Race) + built.Settlements.Sum(s => Of(s.Races, race.Race)));
-            }
+                Assert.Equal(race.Persons, built.Settlements.Sum(s => Of(s.Races, race.Race)));
 
-            // Each region is within a person or so of a tenth for each kind.
-            Assert.InRange(built.CityPersons, 0.1 * total - 1, 0.1 * total + 1);
-            Assert.InRange(built.TownPersons, 0.1 * total - 1, 0.1 * total + 1);
+            // Each region is within a person or so of a third for each kind.
+            Assert.InRange(built.CityPersons, total / 3.0 - 1, total / 3.0 + 1);
+            Assert.InRange(built.TownPersons, total / 3.0 - 1, total / 3.0 + 1);
+            Assert.InRange(built.VillagePersons, total / 3.0 - 2, total / 3.0 + 2);
         }
-        Assert.InRange((double)inCities / persons, 0.098, 0.102);
-        Assert.InRange((double)inTowns / persons, 0.098, 0.102);
+        Assert.InRange((double)inCities / persons, 0.332, 0.335);
+        Assert.InRange((double)inTowns / persons, 0.332, 0.335);
+        Assert.InRange((double)inVillages / persons, 0.332, 0.335);
     }
 
     [Fact]
@@ -278,7 +367,8 @@ public class SettlementTests
         Assert.Same(world.FindSettlement(id)!.Places.Settlements, settlement.Settlements);
 
         Assert.NotNull(settlement.Capital);
-        Assert.Equal(region.Plan!.Population.Total, settlement.CityPersons + settlement.TownPersons + settlement.RuralPersons);
+        Assert.Equal(region.Plan!.Population.Total, settlement.CityPersons + settlement.TownPersons + settlement.VillagePersons);
+        Assert.Equal(0, settlement.RuralPersons);
 
         // The cities and towns come back from the stored form of the region.
         var restored = Region.FromSnapshot(DomainJson.Deserialize<RegionSnapshot>(DomainJson.Serialize(region.ToSnapshot())));

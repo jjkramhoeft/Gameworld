@@ -108,8 +108,8 @@ public static partial class MapRenderer
     }
 
     /// <summary>
-    /// A diamond for a city Prospect and a dot for a town Prospect, coloured by class. Only
-    /// Prospects on show are drawn. The capital of the region, the seat of its ruling faction, is
+    /// A diamond for a city Prospect, a dot for a town Prospect and a small dot for a village
+    /// Prospect, coloured by class. Only Prospects on show are drawn. The capital of the region, the seat of its ruling faction, is
     /// a larger diamond with a light ring, whatever its Prospect is for: the capital is a city.
     /// </summary>
     private static void DrawProspects(World world, Canvas canvas, MapView view, HashSet<GridCoord> regions)
@@ -136,6 +136,11 @@ public static partial class MapRenderer
                 {
                     canvas.Diamond(x, y, 7.5 * zoom, MarkerEdge);
                     canvas.Diamond(x, y, 5.5 * zoom, colour);
+                }
+                else if (prospect.ForVillage)
+                {
+                    canvas.Disc(x, y, 2.6 * zoom, MarkerEdge);
+                    canvas.Disc(x, y, 1.6 * zoom, colour);
                 }
                 else
                 {
