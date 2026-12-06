@@ -420,7 +420,7 @@ public sealed class FactionRules
         var rulingSeat = Best(onShow.Where(p => Array.IndexOf(p.Races, leadRace) >= 0), p => p.Prospect.Score) ?? best;
         var factions = new List<Faction>
         {
-            new(Faction.RulingSlot, FactionRole.Ruling, rulingType, FormOf(rulingType, FactionRole.Ruling, reading),
+            new(new FactionId(new RegionId(region), Faction.RulingSlot), FactionRole.Ruling, rulingType, FormOf(rulingType, FactionRole.Ruling, reading),
                 _races[leadRace].Id, SeatOf(rulingSeat), null, [], null, Math.Clamp(1 - tension, 0, 1)),
         };
 
@@ -478,7 +478,7 @@ public sealed class FactionRules
                 var seat = Best(others.Where(p => Array.IndexOf(p.Races, race) >= 0), Far) ?? Best(others, Far) ?? rulingSeat;
 
                 var ground = (OppositionGround)Array.IndexOf(weighted, weighted.Max());
-                factions.Add(new Faction(Faction.OppositionSlot, FactionRole.Opposition, type, FormOf(type, FactionRole.Opposition, reading),
+                factions.Add(new Faction(new FactionId(new RegionId(region), Faction.OppositionSlot), FactionRole.Opposition, type, FormOf(type, FactionRole.Opposition, reading),
                     _races[race].Id, SeatOf(seat), trade?.Id, VocationsOf(trade), ground, Math.Clamp(tension, 0, 1)));
             }
         }
@@ -548,7 +548,7 @@ public sealed class FactionRules
                 seat = Best(onShow.Where(p => Array.IndexOf(p.Races, race) >= 0), Pull) ?? Best(onShow, Pull);
             }
 
-            factions.Add(new Faction(slot++, FactionRole.Lesser, kind.Type, FormOf(kind.Type, FactionRole.Lesser, reading),
+            factions.Add(new Faction(new FactionId(new RegionId(region), slot++), FactionRole.Lesser, kind.Type, FormOf(kind.Type, FactionRole.Lesser, reading),
                 _races[race].Id, SeatOf(seat), kind.Id, VocationsOf(kind), null, Math.Clamp(fit, 0, 1)));
         }
 

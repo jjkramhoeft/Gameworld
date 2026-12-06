@@ -65,26 +65,51 @@ public readonly record struct PatchId(PatchCellId Root)
     public override string ToString() => $"Patch{Root.Coord}";
 }
 
-/// <summary>The four kinds of entities with a generation state of their own.</summary>
+/// <summary>
+/// The four kinds of entities with a generation state of their own. Each kind has an identity
+/// type of its own: <see cref="SettlementId"/>, <see cref="FactionId"/>,
+/// <see cref="HouseholdId"/> and <see cref="PersonId"/>.
+/// </summary>
 public enum EntityKind
 {
-    City,
+    /// <summary>A city or a town.</summary>
+    Settlement,
     Faction,
     Household,
     Person,
 }
 
-/// <summary>
-/// City, Faction, Household and Person = parent + slot index. The identity is deterministic, so
-/// a Stub is addressable before it is Realised.
-/// </summary>
-/// <remarks>
-/// The parent of a faction, a city, a town and a household is its region
-/// (<see cref="Faction.IdIn"/>, <see cref="Settlement.IdIn"/>, <see cref="Household.IdIn"/>).
-/// The parent of a person is its household (<see cref="Person.IdIn"/>).
-/// </remarks>
-public readonly record struct SlotId<TParent>(TParent Parent, int Slot)
-    where TParent : struct
+// A settlement, a faction, a household and a person = parent + slot index. The identity is
+// deterministic, so a Stub is addressable before it is Realised, and played data and authored
+// data can point at it. Each kind has a type of its own, so that the ruling faction, a city
+// and a household of one region never share an identity. An identity says where the entity
+// was generated, not where it is now: it never changes.
+
+/// <summary>A faction = its region + its slot: 0 the ruling faction, 1 the opposition, 2 and up the lesser factions.</summary>
+public readonly record struct FactionId(RegionId Region, int Slot)
 {
-    public override string ToString() => $"{Parent}#{Slot}";
+    public override string ToString() => $"{Region}/F{Slot}";
+}
+
+/// <summary>A settlement (a city or a town) = its region + its slot: the index of its Prospect among the Prospects of the region.</summary>
+public readonly record struct SettlementId(RegionId Region, int Slot)
+{
+    public override string ToString() => $"{Region}/S{Slot}";
+}
+
+/// <summary>A household = its region + its slot: the index among the households of the region.</summary>
+public readonly record struct HouseholdId(RegionId Region, int Slot)
+{
+    public override string ToString() => $"{Region}/H{Slot}";
+}
+
+/// <summary>A person = its household + its slot in it: 0 the head, then the family, then the servants.</summary>
+public readonly record struct PersonId(HouseholdId Household, int Slot)
+{
+    public PersonId(RegionId region, int household, int slot) : this(new HouseholdId(region, household), slot) { }
+
+    /// <summary>The region of the household of the person.</summary>
+    public RegionId Region => Household.Region;
+
+    public override string ToString() => $"{Household}/P{Slot}";
 }

@@ -66,9 +66,12 @@ These rules come from the readme and are decided.
 - **Presentation is authored data.** Descriptions, histories and portraits come from an
   LLM or a diffusion model. They cost to produce, so they are stored as the source of
   truth and are never regenerated or evicted. Authored data must not contradict the Stub.
-- **Identity is deterministic.** A city, a faction, a household or a person is its parent
-  plus a slot index. So a Stub is addressable before it is Realised, and player state and
-  authored data can point at it. The parent of a faction is its region (section 4.2), and
+- **Identity is deterministic.** A settlement (a city or a town), a faction, a household
+  or a person is its parent plus a slot index, and each of the four has an identity of its
+  own kind (`SettlementId`, `FactionId`, `HouseholdId`, `PersonId`). So a Stub is
+  addressable before it is Realised, and played data and authored data can point at it. A
+  Stub points at another entity by its identity. An identity says where the entity was
+  generated and never changes. The parent of a faction is its region (section 4.2), and
   so is the parent of a city or a town (section 5.2) and of a household (section 6). The
   parent of a person is its household (section 7).
 - **Only a small and relevant set is precalculated.** The game supports a very large
@@ -80,14 +83,15 @@ These rules come from the readme and are decided.
 
 ### 1.2 Entity generation states
 
-Cities, factions, households and persons each have their own generation state. It is
+Settlements, factions, households and persons each have their own generation state. It is
 independent of the region generation stage:
 
 ```
 Stub → Pending → Realised
 ```
 
-- A **Stub** holds every gameplay-relevant fact, and is derived data. For a person: name,
+- A **Stub** holds every gameplay-relevant fact of the entity at the start of play, and
+  is derived data. For a person: name,
   age, sex, vocation, role, family links, faction membership, home and looks.
 - **Pending** means the authoring by LLM or diffusion model is in flight. On failure the
   entity returns to Stub.
@@ -1663,15 +1667,15 @@ surname  = from the surname model of the name style of the race of the family (s
 | Fact | Meaning |
 |---|---|
 | Slot | Its identity is the region and the slot. The households of the factions come first, by faction slot and round, then the others by the rank of their city or town, in the order they are drawn |
-| Settlement | The slot of the city or town it lives in |
-| Faction | The slot of its faction. None for a household of no faction |
+| Settlement | The identity of the city or town it lives in |
+| Faction | The identity of its faction. None for a household of no faction |
 | Race | The race of the family |
 | Wealth | Destitute, Poor, Common, Comfortable or Rich |
 | Surname | The surname of the family. A house shares it |
 | Head sex, head age | The sex and the age of the head. They are in the Stub so that the kin of a house is consistent before the persons are made |
 | Family | How many persons the family holds, the head included |
 | Servants | How many servants it holds, per race |
-| Kin | For a branch of a house: the slot of the first household, and Child or Sibling |
+| Kin | For a branch of a house: the identity of the first household, and Child or Sibling |
 
 **Measured** on 676 regions: the 13 × 13 regions around (0, 0) of the seeds `cellgen`,
 `atlas`, `ember` and `tide`, default Parameter Set. 674 of them have a city or a town.
@@ -1866,14 +1870,14 @@ surname    = the surname of the household                      a person of the f
 
 | Fact | Meaning |
 |---|---|
-| Household | The slot of its household. Its identity is the household and the slot |
+| Household | The identity of its household. Its own identity is the household and the slot |
 | Slot | The slot in the household: 0 the head, then the family in the order drawn, then the servants |
 | Given name, surname | From the name generator |
 | Race | The race of the family, or the race of the servant |
-| Sex, age | |
+| Sex, age | The age is the age at the start of play |
 | Role | Head, Spouse, Child, Parent, Sibling or Servant: the position in the household |
 | Vocation | The id of its vocation. None for a child, and where no vocation has a weight |
-| Spouse, father, mother | The slots of the husband or wife, the father and the mother, where they live in the household |
+| Spouse, father, mother | The identities of the husband or wife, the father and the mother, where they live in the household |
 | Looks | The portrait components of the person (section 9), drawn after the name (section 9.7) |
 
 The home of a person is the city or town of its household, and its faction and its wealth

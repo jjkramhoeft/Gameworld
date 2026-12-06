@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Gameworld.Domain;
 
 /// <summary>
@@ -120,11 +122,11 @@ public enum SettlementKind
 public sealed record RacePersons(RaceId Race, long Persons);
 
 /// <summary>
-/// A city or a town as a Stub: an actual settlement on a Prospect on show
+/// A settlement as a Stub: a city or a town on a Prospect on show
 /// (society-generation.md section 5.2). Its identity is the region and the slot. Everything in
 /// it is derived data.
 /// </summary>
-/// <param name="Slot">The slot in the region: the index of its Prospect among the Prospects of the region.</param>
+/// <param name="Id">The identity: the region and the slot in it, the index of its Prospect among the Prospects of the region.</param>
 /// <param name="Name">Its name: the name of its Prospect (society-generation.md section 5.3). No other city or town of the region has it.</param>
 /// <param name="Kind">A city or a town. The capital is a city whatever its Prospect is for.</param>
 /// <param name="Capital">The city is the capital of the region: the seat of its ruling faction.</param>
@@ -133,7 +135,7 @@ public sealed record RacePersons(RaceId Race, long Persons);
 /// <param name="Persons">How many persons live in it.</param>
 /// <param name="Races">The persons of each of its races, in the order of the races of the Prospect: the largest around it first and the drawn one last. A race of the list can hold nobody in a small place.</param>
 public sealed record Settlement(
-    int Slot,
+    SettlementId Id,
     string Name,
     SettlementKind Kind,
     bool Capital,
@@ -142,13 +144,15 @@ public sealed record Settlement(
     long Persons,
     IReadOnlyList<RacePersons> Races)
 {
-    /// <summary>The identity of the city or town: its region and its slot.</summary>
-    public SlotId<RegionId> IdIn(RegionId region) => new(region, Slot);
+    /// <summary>The slot of the city or town in its region.</summary>
+    [JsonIgnore]
+    public int Slot => Id.Slot;
 }
 
 /// <summary>
 /// What the Settled stage adds: the travel network, the cities and towns of the region and the
-/// persons that live on the land between them.
+/// persons that live on the land between them. It is named after its stage, as
+/// <see cref="RegionPlan"/> is: one city or town is a <see cref="Settlement"/>.
 /// </summary>
 /// <param name="Settlements">The cities and towns of the region, by rank: one on every Prospect on show.</param>
 /// <param name="Rural">The persons on the land, outside the cities and towns: one entry for every race, in the order of the Catalogue.</param>

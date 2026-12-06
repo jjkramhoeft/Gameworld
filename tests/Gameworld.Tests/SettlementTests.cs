@@ -10,6 +10,8 @@ namespace Gameworld.Tests;
 /// <summary>The cities and towns of a region: society-generation.md section 5.2.</summary>
 public class SettlementTests
 {
+    private static readonly GridCoord Here = new(3, -2);
+
     private static Race Race(RaceId id, double frequency) => RaceOf(id, Everywhere(frequency));
 
     /// <summary>
@@ -57,7 +59,7 @@ public class SettlementTests
         var (rules, races) = Rules();
         Assert.Equal(1000, races.Population.Total);
 
-        var built = rules.Build(races, [Site(0, city: true), Site(1, city: true), Site(2, city: false), Site(3, city: false), Site(4, city: false)], new PatchId(0, 0));
+        var built = rules.Build(Here, races, [Site(0, city: true), Site(1, city: true), Site(2, city: false), Site(3, city: false), Site(4, city: false)], new PatchId(0, 0));
 
         // A tenth of the 1,000 persons in the cities and a tenth in the towns.
         Assert.Equal((100, 100, 800), (built.CityPersons, built.TownPersons, built.RuralPersons));
@@ -87,7 +89,7 @@ public class SettlementTests
     public void The_capital_is_a_city_whatever_its_Prospect_is_for_and_ranks_first()
     {
         var (rules, races) = Rules();
-        var built = rules.Build(races, [Site(0, city: true), Site(1, city: true), Site(2, city: false)], new PatchId(2, 0));
+        var built = rules.Build(Here, races, [Site(0, city: true), Site(1, city: true), Site(2, city: false)], new PatchId(2, 0));
 
         Assert.Equal([2, 0, 1], built.Settlements.Select(s => s.Slot));
         Assert.All(built.Settlements, s => Assert.Equal(SettlementKind.City, s.Kind));
@@ -98,13 +100,13 @@ public class SettlementTests
         Assert.Equal((100, 0, 900), (built.CityPersons, built.TownPersons, built.RuralPersons));
 
         // Without a capital the cities and the towns follow their Prospects.
-        var plain = rules.Build(races, [Site(0, city: true), Site(1, city: false)], null);
+        var plain = rules.Build(Here, races, [Site(0, city: true), Site(1, city: false)], null);
         Assert.Equal([SettlementKind.City, SettlementKind.Town], plain.Settlements.Select(s => s.Kind));
         Assert.DoesNotContain(plain.Settlements, s => s.Capital);
         Assert.Equal([100L, 100], plain.Settlements.Select(s => s.Persons));
 
         // A region without a Prospect on show has no city and no town: all its persons are on the land.
-        var none = rules.Build(races, [], null);
+        var none = rules.Build(Here, races, [], null);
         Assert.Empty(none.Settlements);
         Assert.Equal(1000, none.RuralPersons);
     }
@@ -118,20 +120,20 @@ public class SettlementTests
         var (rules, races) = Rules(areaKm2: 3);
         var total = races.Population.Total;
         Assert.InRange(total, 30, 31);
-        var small = rules.Build(races, sites, new PatchId(0, 0));
+        var small = rules.Build(Here, races, sites, new PatchId(0, 0));
         Assert.Equal([3L, 1, 1, 1, 1, 1], small.Settlements.Select(s => s.Persons));
         Assert.Equal(total - 8, small.RuralPersons);
 
         // 4 persons and 6 places: the capital and the first towns hold one each, and nobody is counted twice.
         (rules, races) = Rules(areaKm2: 0.4);
         Assert.Equal(4, races.Population.Total);
-        var tiny = rules.Build(races, sites, new PatchId(0, 0));
+        var tiny = rules.Build(Here, races, sites, new PatchId(0, 0));
         Assert.Equal([1L, 1, 1, 1, 0, 0], tiny.Settlements.Select(s => s.Persons));
         Assert.Equal(0, tiny.RuralPersons);
 
         // A region without persons has its cities and towns, with nobody in them.
         (rules, races) = Rules(areaKm2: 0);
-        var empty = rules.Build(races, sites, null);
+        var empty = rules.Build(Here, races, sites, null);
         Assert.Equal(6, empty.Settlements.Length);
         Assert.All(empty.Settlements, s => Assert.Equal(0, s.Persons));
     }
@@ -159,14 +161,14 @@ public class SettlementTests
 
         // A share of 0 leaves the kind without persons, and its places stand empty.
         var (rules, races) = Rules(new SettlementParameters { CityShare = 0, TownShare = 0.3 });
-        var noCities = rules.Build(races, sites, new PatchId(0, 0));
+        var noCities = rules.Build(Here, races, sites, new PatchId(0, 0));
         Assert.Equal((0, 300, 700), (noCities.CityPersons, noCities.TownPersons, noCities.RuralPersons));
 
         // Two shares that sum to more than 1 are scaled down together: 0.9 and 0.6 are 0.6 and 0.4.
         (rules, races) = Rules(new SettlementParameters { CityShare = 0.9, TownShare = 0.6 });
         Assert.Equal(0.6, rules.CityShare, 12);
         Assert.Equal(0.4, rules.TownShare, 12);
-        var all = rules.Build(races, sites, new PatchId(0, 0));
+        var all = rules.Build(Here, races, sites, new PatchId(0, 0));
         Assert.Equal((600, 400, 0), (all.CityPersons, all.TownPersons, all.RuralPersons));
         Assert.All(all.Rural, r => Assert.Equal(0, r.Persons));
         Assert.Equal(750, all.Settlements.Sum(s => Of(s.Races, A)));
@@ -174,12 +176,12 @@ public class SettlementTests
 
         // A rank exponent of 0 gives the cities the same size, and the towns the same size.
         (rules, races) = Rules(new SettlementParameters { RankExponent = 0 });
-        var even = rules.Build(races, sites, new PatchId(0, 0));
+        var even = rules.Build(Here, races, sites, new PatchId(0, 0));
         Assert.Equal([50L, 50, 50, 50], even.Settlements.Select(s => s.Persons));
 
         // A higher exponent gives the capital more: by 1 / rank² the two cities share 100 as 80 and 20.
         (rules, races) = Rules(new SettlementParameters { RankExponent = 2 });
-        var steep = rules.Build(races, sites, new PatchId(0, 0));
+        var steep = rules.Build(Here, races, sites, new PatchId(0, 0));
         Assert.Equal([80L, 20], steep.Settlements.Take(2).Select(s => s.Persons));
         Assert.Equal(1, rules.RankWeight(1));
         Assert.Equal(0.25, rules.RankWeight(2), 12);
@@ -190,12 +192,12 @@ public class SettlementTests
     {
         // Half the region in one city that weighs B nine times as heavy as A: B has 250 persons only.
         var (rules, races) = Rules(new SettlementParameters { CityShare = 0.5, TownShare = 0 });
-        var built = rules.Build(races, [new SettlementSite(0, "Alderbury", new PatchId(0, 0), true, [1, 0], [1, 9])], new PatchId(0, 0));
+        var built = rules.Build(Here, races, [new SettlementSite(0, "Alderbury", new PatchId(0, 0), true, [1, 0], [1, 9])], new PatchId(0, 0));
         Assert.Equal([new RacePersons(B, 250), new RacePersons(A, 250)], built.Settlements[0].Races);
         Assert.Equal([new RacePersons(A, 500), new RacePersons(B, 0)], built.Rural);
 
         // A city that lists B only: the persons B cannot fill are of the other race of the region, last in the list.
-        var one = rules.Build(races, [new SettlementSite(0, "Alderbury", new PatchId(0, 0), true, [1], [1, 9])], new PatchId(0, 0));
+        var one = rules.Build(Here, races, [new SettlementSite(0, "Alderbury", new PatchId(0, 0), true, [1], [1, 9])], new PatchId(0, 0));
         Assert.Equal(500, one.Settlements[0].Persons);
         Assert.Equal([new RacePersons(B, 250), new RacePersons(A, 250)], one.Settlements[0].Races);
     }

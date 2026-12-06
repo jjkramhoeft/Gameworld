@@ -104,12 +104,12 @@ public sealed class HouseholdRules
                     // A branch of the house: its head is a child or a sibling of the head of the first household.
                     if (first.HeadAge - BranchAgeGap >= minAge && uKin < BranchChildChance)
                     {
-                        kin = new HouseholdKin(first.Slot, HouseholdRole.Child);
+                        kin = new HouseholdKin(first.Id, HouseholdRole.Child);
                         age = Hashing.Between(minAge, first.HeadAge - BranchAgeGap, uKinAge);
                     }
                     else
                     {
-                        kin = new HouseholdKin(first.Slot, HouseholdRole.Sibling);
+                        kin = new HouseholdKin(first.Id, HouseholdRole.Sibling);
                         age = Math.Clamp(first.HeadAge + Hashing.Between(-SiblingAgeSpread, SiblingAgeSpread, uKinAge), minAge, maxAge);
                     }
                 }
@@ -120,7 +120,7 @@ public sealed class HouseholdRules
                     : Surname(region, slot, race, surnames);
                 surnames.Add(surname);
 
-                var household = new Household(slot, settlement.Slot, faction.Slot, race, wealth, surname, sex, age, 1 + more, servants, kin);
+                var household = new Household(new HouseholdId(new RegionId(region), slot), settlement.Id, faction.Id, race, wealth, surname, sex, age, 1 + more, servants, kin);
                 households.Add(household);
                 first ??= household;
             }
@@ -150,7 +150,7 @@ public sealed class HouseholdRules
                 var slot = households.Count;
                 var surname = Surname(region, slot, race, surnames);
                 surnames.Add(surname);
-                households.Add(new Household(slot, settlement.Slot, null, race, wealth, surname, sex, age, family, servants));
+                households.Add(new Household(new HouseholdId(new RegionId(region), slot), settlement.Id, null, race, wealth, surname, sex, age, family, servants));
             }
         }
 

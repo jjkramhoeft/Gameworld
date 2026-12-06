@@ -9,6 +9,7 @@ namespace Gameworld.Tests;
 public class PersonTests
 {
     private static readonly GridCoord Here = new(3, -2);
+    private static readonly RegionId HereId = new(Here);
     private static readonly HouseholdPlace Town = new(SettlementTier.Town, false);
     private static readonly HouseholdPlace Capital = new(SettlementTier.Capital, true);
 
@@ -22,18 +23,18 @@ public class PersonTests
     private static Household Home(
         int slot, int family, WealthLevel wealth = WealthLevel.Common, Sex sex = Sex.Male, int age = 40,
         int? faction = null, HouseholdKin? kin = null, params (RaceId Race, long Persons)[] servants) =>
-        new(slot, 0, faction, RaceId.Midlanders, wealth, "Alder", sex, age, family,
+        new(new HouseholdId(HereId, slot), new SettlementId(HereId, 0), faction is { } f ? new FactionId(HereId, f) : null, RaceId.Midlanders, wealth, "Alder", sex, age, family,
             servants.Select(s => new RacePersons(s.Race, s.Persons)).ToArray(), kin);
 
     private static Faction Faction(FactionType type, params VocationId[] vocations) =>
-        new(0, FactionRole.Ruling, type, FactionForm.Crown, RaceId.Midlanders, new PatchId(0, 0), null, vocations, null, 0.5);
+        new(new FactionId(HereId, 0), FactionRole.Ruling, type, FactionForm.Crown, RaceId.Midlanders, new PatchId(0, 0), null, vocations, null, 0.5);
 
     /// <summary>What holds for the persons of every household.</summary>
     private static void AssertSound(Household household, IReadOnlyList<Person> persons, ParameterSet parameters)
     {
         Assert.Equal(household.Persons, persons.Count);
         Assert.Equal(Enumerable.Range(0, persons.Count), persons.Select(p => p.Slot));
-        Assert.All(persons, p => Assert.Equal(household.Slot, p.Household));
+        Assert.All(persons, p => Assert.Equal(household.Id, p.Household));
         Assert.All(persons, p => Assert.InRange(p.Age, 0, PersonRules.MaxAge));
         Assert.All(persons, p => Assert.False(string.IsNullOrWhiteSpace(p.GivenName)));
         Assert.All(persons, p => Assert.NotNull(p.Looks));
@@ -58,23 +59,23 @@ public class PersonTests
         // Husband and wife point at each other and are of age.
         foreach (var p in persons.Where(p => p.Spouse != null))
         {
-            var other = persons[p.Spouse!.Value];
-            Assert.Equal(p.Slot, other.Spouse);
+            var other = persons[p.Spouse!.Value.Slot];
+            Assert.Equal(p.Id, other.Spouse);
             Assert.NotEqual(p.Sex, other.Sex);
             Assert.True(p.Age >= PersonRules.MinSpouseAge);
         }
         Assert.True(persons.Count(p => p.Role == HouseholdRole.Spouse) <= 1);
-        if (persons.SingleOrDefault(p => p.Role == HouseholdRole.Spouse) is { } spouse) Assert.Equal(0, spouse.Spouse);
+        if (persons.SingleOrDefault(p => p.Role == HouseholdRole.Spouse) is { } spouse) Assert.Equal(0, spouse.Spouse?.Slot);
 
         // A father is a man and a mother a woman, each old enough to be the parent.
         foreach (var p in persons)
         {
-            if (p.Father is { } f)
+            if (p.Father?.Slot is { } f)
             {
                 Assert.Equal(Sex.Male, persons[f].Sex);
                 Assert.True(persons[f].Age - p.Age >= PersonRules.ParentAgeGap, $"A father of {persons[f].Age} with a child of {p.Age}.");
             }
-            if (p.Mother is { } m)
+            if (p.Mother?.Slot is { } m)
             {
                 Assert.Equal(Sex.Female, persons[m].Sex);
                 Assert.True(persons[m].Age - p.Age >= PersonRules.ParentAgeGap, $"A mother of {persons[m].Age} with a child of {p.Age}.");
@@ -86,8 +87,8 @@ public class PersonTests
         var couple = persons.Where(p => p.Role is HouseholdRole.Head or HouseholdRole.Spouse).ToList();
         foreach (var child in persons.Where(p => p.Role == HouseholdRole.Child))
         {
-            Assert.Equal(couple.SingleOrDefault(p => p.Sex == Sex.Male)?.Slot, child.Father);
-            Assert.Equal(couple.SingleOrDefault(p => p.Sex == Sex.Female)?.Slot, child.Mother);
+            Assert.Equal(couple.SingleOrDefault(p => p.Sex == Sex.Male)?.Id, child.Father);
+            Assert.Equal(couple.SingleOrDefault(p => p.Sex == Sex.Female)?.Id, child.Mother);
         }
         var parents = persons.Where(p => p.Role == HouseholdRole.Parent).ToList();
         Assert.True(parents.Count <= 2);
@@ -95,8 +96,8 @@ public class PersonTests
         if (household.Kin != null) Assert.Empty(parents);
         foreach (var born in persons.Where(p => p.Role is HouseholdRole.Head or HouseholdRole.Sibling))
         {
-            Assert.Equal(parents.SingleOrDefault(p => p.Sex == Sex.Male)?.Slot, born.Father);
-            Assert.Equal(parents.SingleOrDefault(p => p.Sex == Sex.Female)?.Slot, born.Mother);
+            Assert.Equal(parents.SingleOrDefault(p => p.Sex == Sex.Male)?.Id, born.Father);
+            Assert.Equal(parents.SingleOrDefault(p => p.Sex == Sex.Female)?.Id, born.Mother);
         }
         Assert.All(persons.Where(p => p.Role == HouseholdRole.Sibling), p =>
             Assert.True(Math.Abs(p.Age - head.Age) <= PersonRules.SiblingAgeSpread && p.Age >= PersonRules.MinSiblingAge));
@@ -132,7 +133,7 @@ public class PersonTests
         var parameters = ParameterSet.Default;
         var rules = Rules();
         var household = Home(4, family: 5, WealthLevel.Rich, Sex.Female, 44, servants: [(RaceId.Midlanders, 2), (RaceId.Dwarf, 1)]);
-        var persons = rules.PersonsOf(Here, household, null, Capital);
+        var persons = rules.PersonsOf(household, null, Capital);
         AssertSound(household, persons, parameters);
         Assert.Equal(8, persons.Count);
 
@@ -143,15 +144,18 @@ public class PersonTests
         Assert.All(servants, p => Assert.False(string.IsNullOrWhiteSpace(p.Surname)));
 
         // The same household gives the same persons; another household, region or seed gives others.
-        string Json(IReadOnlyList<Person> list) => DomainJson.Serialize(list.Select(p => p with { Household = 0 }));
-        Assert.Equal(Json(persons), Json(rules.PersonsOf(Here, household, null, Capital)));
-        Assert.NotEqual(Json(persons), Json(rules.PersonsOf(Here, household with { Slot = 5 }, null, Capital)));
-        Assert.NotEqual(Json(persons), Json(rules.PersonsOf(new GridCoord(3, -1), household, null, Capital)));
-        Assert.NotEqual(Json(persons), Json(Rules(seed: 8).PersonsOf(Here, household, null, Capital)));
+        // The identities are written without the household, so that two lists differ by the persons only.
+        static PersonId? Flat(PersonId? id) => id is { } known ? new PersonId(HereId, 0, known.Slot) : null;
+        string Json(IReadOnlyList<Person> list) => DomainJson.Serialize(list.Select(p =>
+            p with { Id = Flat(p.Id)!.Value, Spouse = Flat(p.Spouse), Father = Flat(p.Father), Mother = Flat(p.Mother) }));
+        Assert.Equal(Json(persons), Json(rules.PersonsOf(household, null, Capital)));
+        Assert.NotEqual(Json(persons), Json(rules.PersonsOf(household with { Id = household.Id with { Slot = 5 } }, null, Capital)));
+        Assert.NotEqual(Json(persons), Json(rules.PersonsOf(household with { Id = new HouseholdId(new RegionId(3, -1), household.Slot) }, null, Capital)));
+        Assert.NotEqual(Json(persons), Json(Rules(seed: 8).PersonsOf(household, null, Capital)));
 
         // A household of one is its head alone.
         var alone = Home(9, family: 1, WealthLevel.Poor, Sex.Female, 23);
-        var only = Assert.Single(rules.PersonsOf(Here, alone, null, Town));
+        var only = Assert.Single(rules.PersonsOf(alone, null, Town));
         Assert.Equal((HouseholdRole.Head, Sex.Female, 23, "Alder"), (only.Role, only.Sex, only.Age, only.Surname));
         Assert.Null(only.Spouse);
     }
@@ -173,9 +177,9 @@ public class PersonTests
                 levels[slot % levels.Length],
                 slot % 5 == 0 ? Sex.Female : Sex.Male,
                 age: 20 + slot * 7 % 46,
-                kin: slot % 6 == 0 ? new HouseholdKin(0, HouseholdRole.Sibling) : null,
+                kin: slot % 6 == 0 ? new HouseholdKin(new HouseholdId(HereId, 0), HouseholdRole.Sibling) : null,
                 servants: slot % 4 == 0 ? [(RaceId.Midlanders, 1 + slot % 3)] : []);
-            var persons = rules.PersonsOf(Here, household, null, slot % 2 == 0 ? Town : Capital);
+            var persons = rules.PersonsOf(household, null, slot % 2 == 0 ? Town : Capital);
             AssertSound(household, persons, parameters);
             foreach (var p in persons) roles[p.Role] = roles.GetValueOrDefault(p.Role) + 1;
             if (household.Family >= 2)
@@ -192,7 +196,7 @@ public class PersonTests
 
         // Without the chance of a spouse there is none, and with a working age of 0 every person of the family works.
         var changed = parameters with { People = new PeopleParameters { SpouseChance = 0, WorkingAge = 0 } };
-        var single = Rules(changed).PersonsOf(Here, Home(3, family: 6), null, Town);
+        var single = Rules(changed).PersonsOf(Home(3, family: 6), null, Town);
         AssertSound(Home(3, family: 6), single, changed);
         Assert.DoesNotContain(single, p => p.Role == HouseholdRole.Spouse);
         Assert.All(single, p => Assert.NotNull(p.Vocation));
@@ -210,7 +214,7 @@ public class PersonTests
                 for (var slot = 0; slot < 150; slot++)
                 {
                     var household = Home(slot, family: 4, wealth);
-                    var persons = rules.PersonsOf(Here, household, null, place);
+                    var persons = rules.PersonsOf(household, null, place);
                     var vocation = byId[persons[0].Vocation!.Value];
                     Assert.True(PersonRules.Fits(vocation, wealth), $"{vocation.Id} for a {wealth} household.");
                     Assert.True(vocation.LowestTier <= place.Tier, $"{vocation.Id} in a {place.Tier}.");
@@ -261,7 +265,7 @@ public class PersonTests
         var parameters = ParameterSet.Default;
         var rules = Rules();
         VocationId? Head(Faction faction, PersonRules? with = null, WealthLevel wealth = WealthLevel.Rich) =>
-            (with ?? rules).PersonsOf(Here, Home(1, family: 3, wealth, faction: 0), faction, Town)[0].Vocation;
+            (with ?? rules).PersonsOf(Home(1, family: 3, wealth, faction: 0), faction, Town)[0].Vocation;
 
         // Those who lead a faction that gathers no vocation, by its type. The tier of the place does not hold them back.
         Assert.Equal(VocationId.Noble, Head(Faction(FactionType.Family)));
@@ -274,7 +278,7 @@ public class PersonTests
         // A faction that gathers vocations: one of them, whatever the wealth of the household.
         Assert.Equal(VocationId.Smith, Head(Faction(FactionType.Vocation, VocationId.Smith), wealth: WealthLevel.Common));
         var company = Enumerable.Range(0, 60)
-            .Select(slot => rules.PersonsOf(Here, Home(slot, family: 1, faction: 0), Faction(FactionType.Vocation, VocationId.Soldier, VocationId.Guard), Town)[0].Vocation)
+            .Select(slot => rules.PersonsOf(Home(slot, family: 1, faction: 0), Faction(FactionType.Vocation, VocationId.Soldier, VocationId.Guard), Town)[0].Vocation)
             .ToHashSet();
         Assert.Equal([VocationId.Soldier, VocationId.Guard], company.OrderBy(v => v));
 
@@ -285,14 +289,14 @@ public class PersonTests
         Assert.True(PersonRules.Fits(Catalogue.Default.Vocations.Single(v => v.Id == fallback), WealthLevel.Rich));
 
         // And a servant has no vocation when the vocation of the servants is not in the list.
-        var served = Rules(catalogue: off).PersonsOf(Here, Home(2, family: 1, servants: [(RaceId.Midlanders, 2)]), null, Town);
+        var served = Rules(catalogue: off).PersonsOf(Home(2, family: 1, servants: [(RaceId.Midlanders, 2)]), null, Town);
         Assert.All(served.Skip(1), p => Assert.Null(p.Vocation));
     }
 
     [Fact]
     public void The_tier_of_a_place_follows_from_what_it_is()
     {
-        Settlement Place(SettlementKind kind, bool capital) => new(0, "Alderbury", kind, capital, new PatchId(0, 0), 1, 10, []);
+        Settlement Place(SettlementKind kind, bool capital) => new(new SettlementId(HereId, 0), "Alderbury", kind, capital, new PatchId(0, 0), 1, 10, []);
         Assert.Equal(SettlementTier.Capital, PersonRules.TierOf(Place(SettlementKind.City, true)));
         Assert.Equal(SettlementTier.City, PersonRules.TierOf(Place(SettlementKind.City, false)));
         Assert.Equal(SettlementTier.Town, PersonRules.TierOf(Place(SettlementKind.Town, false)));
@@ -317,7 +321,7 @@ public class PersonTests
             // Every person of a city or a town is a person of a household, race by race.
             foreach (var settlement in settlements)
             {
-                var slots = households.In(settlement).Select(h => h.Slot).ToHashSet();
+                var slots = households.In(settlement).Select(h => h.Id).ToHashSet();
                 var living = people.Persons.Where(p => slots.Contains(p.Household)).ToList();
                 Assert.Equal(settlement.Persons, living.Count);
                 foreach (var race in settlement.Races)
@@ -327,7 +331,7 @@ public class PersonTests
             // The head of a branch of a house is the age the kinship allows.
             foreach (var branch in households.Households.Where(h => h.Kin != null))
             {
-                var first = households.Households[branch.Kin!.Household];
+                var first = households.Households[branch.Kin!.Household.Slot];
                 Assert.Equal((first.Faction, first.Surname), (branch.Faction, branch.Surname));
                 if (branch.Kin.Relation == HouseholdRole.Child) Assert.True(first.HeadAge - branch.HeadAge >= 18);
             }

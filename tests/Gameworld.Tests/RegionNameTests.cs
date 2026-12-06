@@ -207,7 +207,7 @@ public class RegionNameTests
     }
 
     private static Faction Ruling(FactionType type, RaceId race) =>
-        new(Faction.RulingSlot, FactionRole.Ruling, type, FactionForm.Crown, race, null, null, [], null, 1);
+        new(new FactionId(new RegionId(0, 0), Faction.RulingSlot), FactionRole.Ruling, type, FactionForm.Crown, race, null, null, [], null, 1);
 
     [Fact]
     public void A_region_is_named_from_its_ruling_faction_and_its_persons()

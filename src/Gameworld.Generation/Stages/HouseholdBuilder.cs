@@ -26,11 +26,11 @@ public static class PeopleBuilder
     /// <param name="settlements">The cities and towns of the region, by rank.</param>
     public static RegionPeople Build(
         World world, PlanWork plan, IReadOnlyList<Settlement> settlements, RegionHouseholds households) =>
-        world.PersonRules.Build(plan.Region, households.Households, plan.Factions.Factions, PlacesOf(plan, settlements));
+        world.PersonRules.Build(households.Households, plan.Factions.Factions, PlacesOf(plan, settlements));
 
-    /// <summary>What the persons read of each city or town of the region, by its slot.</summary>
-    public static IReadOnlyDictionary<int, HouseholdPlace> PlacesOf(PlanWork plan, IReadOnlyList<Settlement> settlements) =>
+    /// <summary>What the persons read of each city or town of the region.</summary>
+    public static IReadOnlyDictionary<SettlementId, HouseholdPlace> PlacesOf(PlanWork plan, IReadOnlyList<Settlement> settlements) =>
         settlements.ToDictionary(
-            s => s.Slot,
+            s => s.Id,
             s => new HouseholdPlace(PersonRules.TierOf(s), FactionRules.OnWater(plan.Prospects[s.Slot])));
 }

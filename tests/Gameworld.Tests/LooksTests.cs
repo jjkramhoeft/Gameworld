@@ -191,8 +191,8 @@ public class LooksTests
         Assert.Empty(Jewels(Adult(RaceId.Duskreaders, wealth: WealthLevel.Rich)));
 
         // The person of a household.
-        var household = new Household(0, 0, null, RaceId.Midlanders, WealthLevel.Rich, "Alder", Sex.Male, 41, 2, []);
-        var head = new Person(0, 0, "Edric", "Alder", RaceId.Midlanders, Sex.Male, 41, HouseholdRole.Head, VocationId.Noble, Spouse: 1);
+        var household = new Household(new HouseholdId(HereId, 0), new SettlementId(HereId, 0), null, RaceId.Midlanders, WealthLevel.Rich, "Alder", Sex.Male, 41, 2, []);
+        var head = new Person(new PersonId(HereId, 0, 0), "Edric", "Alder", RaceId.Midlanders, Sex.Male, 41, HouseholdRole.Head, VocationId.Noble, Spouse: new PersonId(HereId, 0, 1));
         Assert.Equal(new Wearer(RaceId.Midlanders, Sex.Male, 41, WealthLevel.Rich, true, VocationId.Noble), Wearer.Of(head, household));
         Assert.Contains("kingsMantleAndCrown", Dress(Wearer.Of(head, household)));
     }
@@ -339,7 +339,7 @@ public class LooksTests
     [Fact]
     public void The_looks_of_a_person_are_written_and_read_back()
     {
-        var bare = new Person(0, 0, "Edric", "Alder", RaceId.Midlanders, Sex.Male, 41, HouseholdRole.Head, VocationId.Noble);
+        var bare = new Person(new PersonId(HereId, 0, 0), "Edric", "Alder", RaceId.Midlanders, Sex.Male, 41, HouseholdRole.Head, VocationId.Noble);
         Assert.Null(bare.Looks);
 
         var looks = new Looks("ruddyFair", "blue", "greyingDark", "chestnut", "chinLengthBob", "furredGownAndWoundHood", "blue", "gold", ["goldSignetRing", "ringBrooch"]);
@@ -370,6 +370,7 @@ public class LooksTests
     // ───────────────────────── The draw: section 9.7 ─────────────────────────
 
     private static readonly GridCoord Here = new(3, -2);
+    private static readonly RegionId HereId = new(Here);
     private static readonly HouseholdPlace Capital = new(SettlementTier.Capital, true);
 
     private static (PersonRules Persons, LooksRules Looks) Rules(Catalogue? catalogue = null, uint seed = 7)
@@ -380,7 +381,7 @@ public class LooksTests
     }
 
     private static Household Home(int slot, RaceId race, int family, WealthLevel wealth = WealthLevel.Common, Sex sex = Sex.Male, int age = 40, int? faction = null, int servants = 0) =>
-        new(slot, 0, faction, race, wealth, "Alder", sex, age, family, servants > 0 ? [new RacePersons(race, servants)] : []);
+        new(new HouseholdId(HereId, slot), new SettlementId(HereId, 0), faction is { } f ? new FactionId(HereId, f) : null, race, wealth, "Alder", sex, age, family, servants > 0 ? [new RacePersons(race, servants)] : []);
 
     /// <summary>Households of every default race, wealth and size, with their persons.</summary>
     private static IEnumerable<(Household Household, IReadOnlyList<Person> Persons)> Households(PersonRules rules, int perRace = 40)
@@ -392,7 +393,7 @@ public class LooksTests
             {
                 var household = Home(slot, race.Id, family: 1 + slot % 8, levels[slot % levels.Length],
                     slot % 5 == 0 ? Sex.Female : Sex.Male, age: 20 + slot * 7 % 46, servants: slot % 4 == 0 ? 1 + slot % 3 : 0);
-                yield return (household, rules.PersonsOf(Here, household, null, Capital));
+                yield return (household, rules.PersonsOf(household, null, Capital));
             }
     }
 
@@ -483,13 +484,13 @@ public class LooksTests
         {
             // The Midlanders have five skin colours, eight eye colours and ten hair colours.
             var household = Home(slot, RaceId.Midlanders, family: 3 + slot % 6, age: 30 + slot % 30, servants: slot % 3);
-            var persons = rules.PersonsOf(Here, household, null, Capital);
+            var persons = rules.PersonsOf(household, null, Capital);
 
             // With its father and its mother in the household, every colour of a person is one of theirs.
             foreach (var child in persons.Where(p => p.Father != null && p.Mother != null))
             {
                 withBoth++;
-                var (own, father, mother) = (Colours(child), Colours(persons[child.Father!.Value]), Colours(persons[child.Mother!.Value]));
+                var (own, father, mother) = (Colours(child), Colours(persons[child.Father!.Value.Slot]), Colours(persons[child.Mother!.Value.Slot]));
                 for (var k = 0; k < 3; k++)
                 {
                     Assert.True(own[k] == father[k] || own[k] == mother[k], $"{own[k]} of {father[k]} and {mother[k]}.");
@@ -510,7 +511,7 @@ public class LooksTests
                     Assert.True(siblings.Select(p => Colours(p)[k]).Distinct().Count() <= 2);
             foreach (var child in persons.Where(p => p.Role == HouseholdRole.Child && (p.Father ?? p.Mother) is { } && (p.Father == null || p.Mother == null)))
             {
-                var parent = Colours(persons[(child.Father ?? child.Mother)!.Value]);
+                var parent = Colours(persons[(child.Father ?? child.Mother)!.Value.Slot]);
                 var others = persons.Where(p => p.Role == HouseholdRole.Child).Select(Colours).ToList();
                 for (var k = 0; k < 3; k++)
                     Assert.True(others.Select(o => o[k]).Where(c => c != parent[k]).Distinct().Count() <= 1);
@@ -545,10 +546,10 @@ public class LooksTests
         var seen = 0;
         for (var slot = 0; slot < 200; slot++)
         {
-            var persons = rules.PersonsOf(Here, Home(slot, RaceId.Sunlanders, family: 5, age: 62 + slot % 4), null, Capital);
+            var persons = rules.PersonsOf(Home(slot, RaceId.Sunlanders, family: 5, age: 62 + slot % 4), null, Capital);
             Assert.All(persons, p => Assert.Equal("black", p.Looks!.NaturalHairColour));
             Assert.Contains(persons[0].Looks!.HairColour, new[] { "greyingDark", "ironGrey", "white" });
-            foreach (var child in persons.Where(p => p.Father == 0 && p.Age < LooksRules.GreyingFrom))
+            foreach (var child in persons.Where(p => p.Father?.Slot == 0 && p.Age < LooksRules.GreyingFrom))
             {
                 seen++;
                 Assert.Equal("black", child.Looks!.HairColour);
@@ -563,7 +564,7 @@ public class LooksTests
         var p = Catalogue.Default;
         var (rules, _) = Rules();
         var outfits = p.Outfits.ToDictionary(o => o.Id);
-        var faction = new Faction(0, FactionRole.Ruling, FactionType.Family, FactionForm.Crown, RaceId.Midlanders, new PatchId(0, 0), null, [], null, 0.5,
+        var faction = new Faction(new FactionId(HereId, 0), FactionRole.Ruling, FactionType.Family, FactionForm.Crown, RaceId.Midlanders, new PatchId(0, 0), null, [], null, 0.5,
             MainColour: "teal", SecondaryColour: "saffron");
         var favourites = p.Races.Single(r => r.Id == RaceId.Midlanders).FavouriteColours;
         Assert.DoesNotContain("teal", favourites);
@@ -574,7 +575,7 @@ public class LooksTests
         var plain = (Open: 0, Teal: 0, Favourite: 0);
         for (var slot = 0; slot < 400; slot++)
         {
-            foreach (var person in rules.PersonsOf(Here, Home(slot, RaceId.Midlanders, family: 4, WealthLevel.Rich, faction: 0), faction, Capital))
+            foreach (var person in rules.PersonsOf(Home(slot, RaceId.Midlanders, family: 4, WealthLevel.Rich, faction: 0), faction, Capital))
             {
                 if (person.Looks!.Outfit is not { } id || outfits[id].MainColour != null) continue;
                 open++;
@@ -588,7 +589,7 @@ public class LooksTests
                     if (person.Looks.OutfitAccentColour == "saffron") trimmed.Saffron++;
                 }
             }
-            foreach (var person in rules.PersonsOf(Here, Home(slot, RaceId.Midlanders, family: 4, WealthLevel.Rich), null, Capital))
+            foreach (var person in rules.PersonsOf(Home(slot, RaceId.Midlanders, family: 4, WealthLevel.Rich), null, Capital))
             {
                 if (person.Looks!.Outfit is not { } id || outfits[id].MainColour != null) continue;
                 plain.Open++;
@@ -610,19 +611,19 @@ public class LooksTests
     {
         var (rules, looks) = Rules();
         var household = Home(4, RaceId.Midlanders, family: 6, WealthLevel.Rich, servants: 2);
-        var persons = rules.PersonsOf(Here, household, null, Capital);
+        var persons = rules.PersonsOf(household, null, Capital);
 
         // The same household gives the same looks; another household, region or seed gives others.
         string Json(IEnumerable<Looks> list) => DomainJson.Serialize(list);
         var drawn = persons.Select(p => p.Looks!).ToList();
-        Assert.Equal(Json(drawn), Json(looks.LooksOf(Here, household, null, persons)));
-        Assert.NotEqual(Json(drawn), Json(looks.LooksOf(Here, household with { Slot = 5 }, null, persons)));
-        Assert.NotEqual(Json(drawn), Json(looks.LooksOf(new GridCoord(3, -1), household, null, persons)));
-        Assert.NotEqual(Json(drawn), Json(new LooksRules(Catalogue.Default, 8).LooksOf(Here, household, null, persons)));
+        Assert.Equal(Json(drawn), Json(looks.LooksOf(household, null, persons)));
+        Assert.NotEqual(Json(drawn), Json(looks.LooksOf(household with { Id = household.Id with { Slot = 5 } }, null, persons)));
+        Assert.NotEqual(Json(drawn), Json(looks.LooksOf(household with { Id = new HouseholdId(new RegionId(3, -1), household.Slot) }, null, persons)));
+        Assert.NotEqual(Json(drawn), Json(new LooksRules(Catalogue.Default, 8).LooksOf(household, null, persons)));
 
         // The looks take nothing from the streams of the persons: who they are does not change with what is worn.
         var bare = Catalogue.Default with { Hairstyles = [], Outfits = [], Accessories = [] };
-        var undressed = Rules(bare).Persons.PersonsOf(Here, household, null, Capital);
+        var undressed = Rules(bare).Persons.PersonsOf(household, null, Capital);
         Assert.Equal(DomainJson.Serialize(persons.Select(p => p with { Looks = null })), DomainJson.Serialize(undressed.Select(p => p with { Looks = null })));
         Assert.All(undressed, p => Assert.Equal((null, null, null, null, 0),
             (p.Looks!.Hairstyle, p.Looks.Outfit, p.Looks.OutfitMainColour, p.Looks.OutfitAccentColour, p.Looks.Accessories.Count)));
@@ -632,9 +633,9 @@ public class LooksTests
 
         // A race without colours gives persons without them, and a link that points at the person itself is not followed.
         var plain = Catalogue.Default with { Races = Catalogue.Default.Races.Select(r => r with { SkinColours = [], EyeColours = [], HairColours = [] }).ToArray() };
-        Assert.All(Rules(plain).Persons.PersonsOf(Here, household, null, Capital), p => Assert.Equal((null, null, null, null),
+        Assert.All(Rules(plain).Persons.PersonsOf(household, null, Capital), p => Assert.Equal((null, null, null, null),
             (p.Looks!.SkinColour, p.Looks.EyeColour, p.Looks.HairColour, p.Looks.NaturalHairColour)));
-        var loop = new[] { persons[0] with { Father = 0, Mother = 1 }, persons[1] with { Role = HouseholdRole.Sibling, Father = 0, Mother = 0 } };
-        Assert.Equal(2, looks.LooksOf(Here, household, null, loop).Count);
+        var loop = new[] { persons[0] with { Father = persons[0].Id, Mother = persons[1].Id }, persons[1] with { Role = HouseholdRole.Sibling, Father = persons[0].Id, Mother = persons[0].Id } };
+        Assert.Equal(2, looks.LooksOf(household, null, loop).Count);
     }
 }

@@ -6,7 +6,7 @@ namespace Gameworld.Domain;
 /// </summary>
 public enum GenerationState
 {
-    /// <summary>Holds every gameplay-relevant fact. Derived data.</summary>
+    /// <summary>Holds every gameplay-relevant fact of the entity at the start of play. Derived data.</summary>
     Stub,
     /// <summary>The authoring by LLM or diffusion model is in flight. On failure the entity returns to Stub.</summary>
     Pending,
@@ -44,11 +44,13 @@ public readonly record struct EntityGeneration(AuthoringTrack Text, AuthoringTra
     public static EntityGeneration Stub => new(AuthoringTrack.Stub, AuthoringTrack.Stub);
 }
 
-/// <summary>The class a piece of generated data belongs to.</summary>
+/// <summary>The class a piece of data of a world belongs to, named by where it comes from.</summary>
 public enum DataClass
 {
     /// <summary>A pure function of the foundation. The database is only a cache of it: it can be evicted and recomputed with an identical result.</summary>
     Derived,
     /// <summary>Comes from an LLM or a diffusion model. Stored as the source of truth, never regenerated or evicted.</summary>
     Authored,
+    /// <summary>Comes from play: what the player does and what changes in the world as time passes. It belongs to a playthrough, points at derived data by identity and cannot be recomputed.</summary>
+    Played,
 }

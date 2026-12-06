@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 
 namespace Gameworld.Domain;
 
@@ -91,7 +92,7 @@ public enum OppositionGround
 /// A faction as a Stub: a group of people in one region, a political grouping. Its identity is
 /// the region and the slot. Everything in it is derived data.
 /// </summary>
-/// <param name="Slot">The slot in the region: 0 the ruling faction, 1 the opposition, 2 and up the lesser factions. Slot 1 is empty in a region without an opposition.</param>
+/// <param name="Id">The identity: the region and the slot in it. Slot 0 is the ruling faction, 1 the opposition, 2 and up the lesser factions. Slot 1 is empty in a region without an opposition.</param>
 /// <param name="LeadRace">The id of the race of its leaders. A faction of the type Race holds that race only; any other faction is open to the races of its seat.</param>
 /// <param name="Seat">The patch of the Prospect the faction sits on. Null in a region without a Prospect on show.</param>
 /// <param name="Kind">The id of the kind of a lesser faction, and of the trade of a guild in opposition. Null otherwise.</param>
@@ -101,7 +102,7 @@ public enum OppositionGround
 /// <param name="MainColour">The id of its main colour: the field of its banner and the cloth of its livery. Null when the Catalogue has no colours.</param>
 /// <param name="SecondaryColour">The id of its secondary colour: the device on the banner and the trim of the livery. Never the main colour. Null when the Catalogue has fewer than two colours.</param>
 public sealed record Faction(
-    int Slot,
+    FactionId Id,
     FactionRole Role,
     FactionType Type,
     FactionForm Form,
@@ -121,8 +122,9 @@ public sealed record Faction(
     /// <summary>The slot of the first lesser faction.</summary>
     public const int FirstLesserSlot = 2;
 
-    /// <summary>The identity of the faction: its region and its slot.</summary>
-    public SlotId<RegionId> IdIn(RegionId region) => new(region, Slot);
+    /// <summary>The slot of the faction in its region.</summary>
+    [JsonIgnore]
+    public int Slot => Id.Slot;
 }
 
 /// <summary>One value per type of faction.</summary>

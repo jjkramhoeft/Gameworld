@@ -44,7 +44,7 @@ The project is in phase 1.
 
 ### Status
 
-The map is generated through all its stages, from the cells to the travel network, with the flora and fauna of every patch. Of the society, the races of each region, their potential population, the factions of each region, the name of each region, and the cities and towns of each region with their names, their persons and their races are generated. The households of every city and town are generated, those of the factions first, and so are the persons of every household: each with a name, a sex, an age, a position in the household, family links, a vocation and looks: a skin, an eye and a hair colour, a hairstyle, an outfit with its two colours, and accessories. A child has the skin, eye and hair colours of its father or its mother. The persons on the land are still a count per race. The person-name generator gives the names of the persons, the surnames of the households and some of the first parts of city and town names. The vocations of the countryside, the variant of a vocation and the tools are not drawn yet. The races, the vocations, the tools, the flora, the fauna and the resources carry a description and a lore in the Parameter Set, for the pictures to come, and so do the biomes and the variants of the vocations; every one of the default texts is written. The portrait components are in the Parameter Set too: the skin, eye and hair colours, the hairstyles, the outfits and the accessories that the looks of a person are picked from. Nothing is authored yet: no description, history or portrait of a person. There is no database either: the apps compute everything in memory.
+The map is generated through all its stages, from the cells to the travel network, with the flora and fauna of every patch. Of the society, the races of each region, their potential population, the factions of each region, the name of each region, and the cities and towns of each region with their names, their persons and their races are generated. The households of every city and town are generated, those of the factions first, and so are the persons of every household: each with a name, a sex, an age, a position in the household, family links, a vocation and looks: a skin, an eye and a hair colour, a hairstyle, an outfit with its two colours, and accessories. A child has the skin, eye and hair colours of its father or its mother. The persons on the land are still a count per race. The person-name generator gives the names of the persons, the surnames of the households and some of the first parts of city and town names. The vocations of the countryside, the variant of a vocation and the tools are not drawn yet. The races, the vocations, the tools, the flora, the fauna and the resources carry a description and a lore in the Catalogue, for the pictures to come, and so do the biomes and the variants of the vocations; every one of the default texts is written. The portrait components are in the Catalogue too: the skin, eye and hair colours, the hairstyles, the outfits and the accessories that the looks of a person are picked from. Nothing is authored yet: no description, history or portrait of a person. Nothing is played either: there is no playthrough, no player and no played data, so the world stands as it is at the start of play. There is no database: the apps compute everything in memory.
 
 ## Concepts
 
@@ -52,6 +52,7 @@ Each concept below says what the thing is, what it is called and how it relates 
 
 ```text
 Foundation = seed + generator version + Parameter Set
+├─ Playthrough                          the player and the played data: what has changed since the start of play
 └─ World, unbounded
    ├─ Map                               docs/map-generation.md
    │  ├─ Region ▸ Zone ▸ Patch          three nested levels, each built from Cells
@@ -63,7 +64,7 @@ Foundation = seed + generator version + Parameter Set
       ├─ Race                           six of them share the potential population of a region
       ├─ Faction                        a ruling faction per region, an opposition, lesser factions
       ├─ Region name                    the realm of the ruling faction
-      ├─ City and town                  one on every Prospect on show, with a name and races
+      ├─ Settlement                     a city or a town: one on every Prospect on show, with a name and races
       ├─ Household, Person              a family and its servants; a person with a vocation and looks
       ├─ Vocation, Tool                 the work of a person, and the tools of the work
       ├─ Looks                          skin, eyes, hair, outfit and accessories of a person
@@ -95,12 +96,23 @@ The Catalogue is defined in code, in `src/Gameworld.Domain`: every list is writt
 
 A race, a vocation and each of its variants, a tool, a kind of flora or fauna, a resource and each of its variants, a biome, a bedrock type, an elevation type, a type and a form of faction, a kind of settlement and a settlement tier each have a description and a lore: the texts a picture of it is to be drawn from, so that an invented thing looks the same every time. So do a hairstyle, an outfit and an accessory, and a skin, eye or hair colour has a description. No generation rule reads them. A text that is not written yet is `**missing description**`.
 
-#### Derived and authored data
+#### Derived, authored and played data
 
-All generated data belongs to one of two classes:
+All data of a world belongs to one of three classes, each named by where it comes from:
 
 * **Derived data** is a pure function of the foundation (seed + Parameter Set + generator version). Regions, zones, patches, rivers, lakes, heights, biomes, flora and fauna, resources, Prospects, the potential population, the travel network and all Stubs are derived. The database is only a cache of derived data: it can be evicted and recomputed with an identical result.
 * **Authored data** comes from an LLM or a diffusion model. It costs to produce, so it is stored as the source of truth and is never regenerated or evicted.
+* **Played data** comes from play: what the player does, and what changes in the world as time passes. Where the player is, what it owns, a death, a move, a price, the progress of a quest. It belongs to a playthrough, it is stored as the source of truth, and it cannot be recomputed. Nothing of it exists yet: it comes with phase 2.
+
+Derived data describes the world at the start of play, and it never changes. Played data is laid over it: it points at derived data by identity and says what is different now. A person who has died is still in the derived data of its region, and the played data says that it is dead. So a region can be evicted and recomputed at any time during play, and nothing that has happened is lost.
+
+Authored data describes an entity as its Stub does: as it is at the start of play. How a text or a portrait follows a change in the played data is not decided.
+
+#### Playthrough
+
+One game played on a foundation: the player, and everything that has changed since the start of play. A playthrough references exactly one foundation and owns its played data.
+
+The start of play is the moment the derived data describes: the age of a person is its age at the start of play. The world has no calendar yet. How time is counted from the start of play is not decided.
 
 #### Randomness
 
@@ -114,9 +126,13 @@ All structural identities are deterministic. No database generated ids appear in
 
 * Region, zone cell and patch cell = coordinate in the grid of its level
 * Zone and patch = the identity of its root cell (see Zone)
-* City, faction, household and person = parent + slot index. The parent of a faction, a city, a town and a household is its region. The parent of a person is its household
+* Settlement, faction, household and person = parent + slot index. The parent of a faction, a settlement and a household is its region. The parent of a person is its household
 
-This lets player state and authored data point at derived data that may be evicted and recomputed, and it makes a Stub addressable before it is Realised.
+Each of the four has an identity of its own kind, so the ruling faction, the capital and the first household of a region are three identities, not one. A Stub points at another entity by its identity: a household at its settlement and its faction, a person at its husband or wife, its father and its mother. A Prospect is a thing of the map and is pointed at by its patch: the seat of a faction is a patch, and so is the place of a settlement.
+
+An identity says where an entity was generated, not where it is now. It never changes: a person who moves to another household keeps its identity, and the move is played data.
+
+This lets played data and authored data point at derived data that may be evicted and recomputed, and it makes a Stub addressable before it is Realised.
 
 #### Region generation stage
 
@@ -141,9 +157,9 @@ The policy for when a region advances (Detailed within some distance of the play
 
 #### Entity generation state
 
-Cities, factions, households and persons each have their own generation state, independent of the region generation stage: Stub → Pending → Realised.
+Settlements, factions, households and persons each have their own generation state, independent of the region generation stage: Stub → Pending → Realised.
 
-A Stub holds every gameplay-relevant fact and is derived data. Pending means the authoring by LLM or diffusion model is in flight, and on failure the entity returns to Stub. Realised adds the authored presentation only, which must not contradict the Stub. Text and portrait are tracked separately. See [docs/society-generation.md](docs/society-generation.md) section 1.2.
+A Stub holds every gameplay-relevant fact of the entity at the start of play and is derived data. Pending means the authoring by LLM or diffusion model is in flight, and on failure the entity returns to Stub. Realised adds the authored presentation only, which must not contradict the Stub. Text and portrait are tracked separately. See [docs/society-generation.md](docs/society-generation.md) section 1.2.
 
 ### The map
 
@@ -302,11 +318,11 @@ The name of a region is the name of the realm of its ruling faction: Western Wat
 
 A name is a prefix, a middle and a suffix from weighted word lists, and the prefix and the suffix can be missing. The lead race of the ruling faction picks the lists: the human races have theirs and the other races theirs. A region with few persons can be a Duchy or a County and one with many can be Grand or Great. A ruling faction of the type Family is a house: only a house rules a Kingdom or an Empire, and its surname can be the middle of the name. The surname comes from the name model of the lead race.
 
-#### City and town
+#### Settlement: city and town
 
-An actual settlement on a Prospect. Cities and towns belong to the Settled stage. A city can exist with a population count long before any individual in it is authored.
+A settlement is a city or a town: an actual place of people on a Prospect. Those are the two kinds of settlement, and there is no other: the persons outside them live on the land. Settlements belong to the Settled stage. A city can exist with a population count long before any individual in it is authored.
 
-A city or a town stands on every Prospect on show, and on no other: a city on a Prospect for a city, a town on a Prospect for a town. The capital of the region, the seat of its ruling faction, is always a city, whatever its Prospect is for. The identity of a city or a town is its region and a slot, the place of its Prospect among the Prospects of the region.
+A city or a town stands on every Prospect on show, and on no other: a city on a Prospect for a city, a town on a Prospect for a town. The capital of the region, the seat of its ruling faction, is always a city, whatever its Prospect is for. The identity of a settlement is its region and a slot, the place of its Prospect among the Prospects of the region.
 
 The potential population of a region becomes its persons: a share of them lives in its cities, a share in its towns and the rest on the land. The two shares are Parameter Set values, a tenth each by default. The cities of a region share their persons by rank, and so do the towns: the capital is the first, then the other cities, then the towns, and a place weighs one over its rank. No city or town stands empty where the region has a person for it.
 
@@ -330,7 +346,7 @@ A house is the households of one faction of the type Family. They are one family
 
 An NPC in the game. Persons belong to the Peopled stage, and the identity of a person is its household and a slot in it. Every person of a household is generated as a Stub, so every person of a city or a town is an individual. The persons of the land are still a count per race.
 
-The Stub of a person holds name, sex, age, race, vocation, role, family links and its household. The household gives the person its home, its wealth and its faction. The role is the position in the household for now: head, spouse, child, parent, sibling or servant. The family links are the husband or wife, the father and the mother, where they live in the same household. The name is not authored: it comes from the name generator in the name style of the race, so a person has a name already as a Stub. The Stub also holds the looks of the person, which are drawn with it. The textual description, the history and the portrait are authored.
+The Stub of a person holds name, sex, age at the start of play, race, vocation, role, family links and its household. The household gives the person its home, its wealth and its faction. The role is the position in the household for now: head, spouse, child, parent, sibling or servant. The family links are the husband or wife, the father and the mother, where they live in the same household. Each link is the identity of the other person, so a link can point into another household once a rule draws one. The name is not authored: it comes from the name generator in the name style of the race, so a person has a name already as a Stub. The Stub also holds the looks of the person, which are drawn with it. The textual description, the history and the portrait are authored.
 
 #### Vocation
 

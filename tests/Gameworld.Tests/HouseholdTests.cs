@@ -10,16 +10,17 @@ namespace Gameworld.Tests;
 public class HouseholdTests
 {
     private static readonly GridCoord Here = new(3, -2);
+    private static readonly RegionId HereId = new(Here);
 
     private static HouseholdRules Rules(HousingParameters? housing = null, uint seed = 7) =>
         new(ParameterSet.Default with { Housing = housing ?? new HousingParameters() }, Catalogue.Default, seed);
 
     private static Settlement Place(int slot, int rank, bool city, params (RaceId Race, long Persons)[] races) =>
-        new(slot, $"Place {slot}", city ? SettlementKind.City : SettlementKind.Town, rank == 1, new PatchId(slot, 0), rank,
+        new(new SettlementId(HereId, slot), $"Place {slot}", city ? SettlementKind.City : SettlementKind.Town, rank == 1, new PatchId(slot, 0), rank,
             races.Sum(r => r.Persons), races.Select(r => new RacePersons(r.Race, r.Persons)).ToArray());
 
     private static Faction Faction(int slot, FactionType type, RaceId leadRace, int? seat, FactionRole? role = null) =>
-        new(slot, role ?? (slot == 0 ? FactionRole.Ruling : slot == 1 ? FactionRole.Opposition : FactionRole.Lesser), type,
+        new(new FactionId(HereId, slot), role ?? (slot == 0 ? FactionRole.Ruling : slot == 1 ? FactionRole.Opposition : FactionRole.Lesser), type,
             type == FactionType.Family ? FactionForm.House : FactionForm.Guild, leadRace,
             seat is { } s ? new PatchId(s, 0) : null, null, [], null, 0.5);
 
@@ -40,7 +41,7 @@ public class HouseholdTests
             Assert.All(households, h => Assert.Contains(settlement.Races, r => r.Race == h.Race));
         }
         Assert.All(built.Households, h => Assert.True(h.Family >= 1));
-        Assert.All(built.Households, h => Assert.Contains(settlements, s => s.Slot == h.Settlement));
+        Assert.All(built.Households, h => Assert.Contains(settlements, s => s.Id == h.Settlement));
     }
 
     [Fact]
@@ -81,10 +82,11 @@ public class HouseholdTests
         Assert.Empty(built.In(settlements[4]));
 
         // The households of the factions come first, by faction and round; the others follow by the rank of their place.
-        Assert.Equal([0, 0, 2, 2], built.Households.Take(4).Select(h => h.Faction));
+        Assert.Equal([0, 0, 2, 2], built.Households.Take(4).Select(h => h.Faction!.Value.Slot));
+        Assert.All(built.Households, h => Assert.Equal(HereId, h.Id.Region));
         var plain = built.Households.Skip(4).ToList();
         Assert.All(plain, h => Assert.Null(h.Faction));
-        var ranks = plain.Select(h => settlements.Single(s => s.Slot == h.Settlement).Rank).ToList();
+        var ranks = plain.Select(h => settlements.Single(s => s.Id == h.Settlement).Rank).ToList();
         Assert.Equal(ranks.OrderBy(r => r), ranks);
 
         // The same region gives the same households, and another seed gives others.
@@ -108,7 +110,7 @@ public class HouseholdTests
             // The ruling house: its surname is the one in the name of the region, and its first household is Rich.
             var ruling = built.Of(factions[0]).ToList();
             Assert.Equal(2, ruling.Count);
-            Assert.All(ruling, h => Assert.Equal(("Alder", A, 0), (h.Surname, h.Race, h.Settlement)));
+            Assert.All(ruling, h => Assert.Equal(("Alder", A, 0), (h.Surname, h.Race, h.Settlement.Slot)));
             Assert.Equal(WealthLevel.Rich, ruling[0].Wealth);
             Assert.Null(ruling[0].Kin);
 
@@ -123,7 +125,7 @@ public class HouseholdTests
             foreach (var house in new[] { ruling, great })
             {
                 var kin = house[1].Kin!;
-                Assert.Equal(house[0].Slot, kin.Household);
+                Assert.Equal(house[0].Id, kin.Household);
                 Assert.InRange(house[1].HeadAge, minAge, maxAge);
                 if (kin.Relation == HouseholdRole.Child)
                     Assert.True(house[1].HeadAge <= house[0].HeadAge - HouseholdRules.BranchAgeGap);
@@ -146,7 +148,7 @@ public class HouseholdTests
         var guild = Faction(2, FactionType.Vocation, A, 1);
         var built = Rules().Build(Here, [guild], small, null);
         AssertExact(small, built);
-        Assert.Equal([1, 3], built.Of(guild).Select(h => h.Settlement));
+        Assert.Equal([1, 3], built.Of(guild).Select(h => h.Settlement.Slot));
         Assert.All(built.Of(guild), h => Assert.Equal(A, h.Race));
 
         // Three factions on one seat of four persons: each gets its first head before any gets a second.
@@ -160,7 +162,7 @@ public class HouseholdTests
         // More households per faction is a parameter.
         Settlement[] large = [Place(0, 1, city: true, (A, 40))];
         built = Rules(new HousingParameters { FactionHouseholds = 3 }).Build(Here, [Faction(0, FactionType.Place, A, 0)], large, null);
-        Assert.Equal(3, built.Households.Count(h => h.Faction == 0));
+        Assert.Equal(3, built.Households.Count(h => h.Faction?.Slot == 0));
         built = Rules(new HousingParameters { FactionHouseholds = 0 }).Build(Here, [Faction(0, FactionType.Place, A, 0)], large, null);
         Assert.DoesNotContain(built.Households, h => h.Faction != null);
         AssertExact(large, built);
@@ -174,13 +176,13 @@ public class HouseholdTests
         var order = Faction(2, FactionType.Belief, A, 0);
         var built = Rules().Build(Here, [order], settlements, null);
         AssertExact(settlements, built);
-        Assert.Equal([(1, A), (1, A)], built.Of(order).Select(h => (h.Settlement, h.Race)));
+        Assert.Equal([(1, A), (1, A)], built.Of(order).Select(h => (h.Settlement.Slot, h.Race)));
 
         // The lead race is in no city or town: the households are at the seat, of the race with the most persons there.
         Settlement[] without = [Place(0, 1, city: true, (B, 3), (C, 5)), Place(1, 2, city: false, (B, 2))];
         built = Rules().Build(Here, [order], without, null);
         AssertExact(without, built);
-        Assert.Equal([(0, C), (0, C)], built.Of(order).Select(h => (h.Settlement, h.Race)));
+        Assert.Equal([(0, C), (0, C)], built.Of(order).Select(h => (h.Settlement.Slot, h.Race)));
 
         // A faction of the type Race holds its race only: it has no household without it, and no servant of another race.
         var enclave = Faction(2, FactionType.Race, A, 0);

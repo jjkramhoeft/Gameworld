@@ -496,7 +496,7 @@ public class FactionTests
                     types.Add(faction.Type);
                     Assert.Contains(faction.LeadRace, ofRegion);
                     Assert.InRange(faction.Grip, 0, 1);
-                    Assert.Equal(new SlotId<RegionId>(id, faction.Slot), faction.IdIn(id));
+                    Assert.Equal(id, faction.Id.Region);
 
                     // The seat is a Prospect on show of the region.
                     if (onShow.Length == 0) Assert.Null(faction.Seat);

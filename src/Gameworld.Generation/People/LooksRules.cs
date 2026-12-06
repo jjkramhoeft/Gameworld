@@ -194,12 +194,12 @@ public sealed class LooksRules
     /// father or their mother; everybody else has the colours of the race. The hairstyle, the
     /// outfit, its two colours and the accessories are drawn among what the person can wear.
     /// </summary>
-    /// <param name="region">The region: the identity the draws are seeded from.</param>
-    /// <param name="household">The household: its wealth and its race.</param>
+    /// <param name="household">The household: its wealth and its race, and the identity the draws are seeded from.</param>
     /// <param name="faction">The faction of the household: its colours. Null for a household of no faction.</param>
     /// <param name="persons">The persons of the household, by slot.</param>
-    public IReadOnlyList<Looks> LooksOf(GridCoord region, Household household, Faction? faction, IReadOnlyList<Person> persons)
+    public IReadOnlyList<Looks> LooksOf(Household household, Faction? faction, IReadOnlyList<Person> persons)
     {
+        var region = household.Id.Region.Coord;
         var numbers = new double[persons.Count][];
         for (var slot = 0; slot < persons.Count; slot++)
         {
@@ -245,8 +245,10 @@ public sealed class LooksRules
             born[slot] = colouring;
             return colouring;
         }
-        int? Living(int? parent, int child) =>
-            parent is { } slot && slot >= 0 && slot < persons.Count && slot != child && !(asked[slot] && born[slot] is null) ? slot : null;
+        // A father or a mother of another household is not read: it counts as one who does not live here.
+        int? Living(PersonId? parent, int child) =>
+            parent is { } id && id.Household == household.Id && id.Slot is var slot
+            && slot >= 0 && slot < persons.Count && slot != child && !(asked[slot] && born[slot] is null) ? slot : null;
 
         var looks = new Looks[persons.Count];
         for (var slot = 0; slot < persons.Count; slot++)

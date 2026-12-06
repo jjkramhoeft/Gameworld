@@ -67,10 +67,11 @@ public sealed class SettlementRules
     }
 
     /// <summary>The cities and towns of a region.</summary>
+    /// <param name="region">The region: the parent of the identity of each city or town.</param>
     /// <param name="races">The races of the region and its potential population.</param>
     /// <param name="sites">The Prospects on show of the region, in the order of its Prospects.</param>
     /// <param name="capital">The patch of the seat of the ruling faction; null in a region without one.</param>
-    public RegionSettlements Build(RegionRaces races, IReadOnlyList<SettlementSite> sites, PatchId? capital)
+    public RegionSettlements Build(GridCoord region, RegionRaces races, IReadOnlyList<SettlementSite> sites, PatchId? capital)
     {
         // The persons of the region that are not yet placed in a city or a town, per race.
         var left = races.Population.Races.Select(r => r.Persons).ToArray();
@@ -113,7 +114,7 @@ public sealed class SettlementRules
             var persons = isCity ? cityPersons[k] : townPersons[k - cities.Count];
             var site = sites[at];
             settlements.Add(new Settlement(
-                site.Slot,
+                new SettlementId(new RegionId(region), site.Slot),
                 site.Name,
                 isCity ? SettlementKind.City : SettlementKind.Town,
                 at == capitalAt,

@@ -5,8 +5,10 @@ namespace Gameworld.Domain;
 
 /// <summary>
 /// The json form of the domain model, for storage and for data transfer between backend and
-/// frontend clients. Grid coordinates and identities are written as [i, j], world points as
-/// [x, y] and enums as their names.
+/// frontend clients. Grid coordinates and the identities of the map are written as [i, j], the
+/// identity of a faction, a settlement or a household as [i, j, slot] (the region and the
+/// slot), that of a person as [i, j, household, slot], world points as [x, y] and enums as
+/// their names.
 /// </summary>
 public static class DomainJson
 {
@@ -29,6 +31,10 @@ public static class DomainJson
             new IdConverter<PatchCellId>(c => new PatchCellId(c), id => id.Coord),
             new IdConverter<ZoneId>(c => new ZoneId(new ZoneCellId(c)), id => id.Coord),
             new IdConverter<PatchId>(c => new PatchId(new PatchCellId(c)), id => id.Coord),
+            new SlotConverter<FactionId>(n => new FactionId(new RegionId(n[0], n[1]), n[2]), id => [id.Region.Coord.I, id.Region.Coord.J, id.Slot], 3),
+            new SlotConverter<SettlementId>(n => new SettlementId(new RegionId(n[0], n[1]), n[2]), id => [id.Region.Coord.I, id.Region.Coord.J, id.Slot], 3),
+            new SlotConverter<HouseholdId>(n => new HouseholdId(new RegionId(n[0], n[1]), n[2]), id => [id.Region.Coord.I, id.Region.Coord.J, id.Slot], 3),
+            new SlotConverter<PersonId>(n => new PersonId(new RegionId(n[0], n[1]), n[2], n[3]), id => [id.Region.Coord.I, id.Region.Coord.J, id.Household.Slot, id.Slot], 4),
             new WorldPointConverter(),
             new SeedConverter(),
             new FloatArrayConverter(),
@@ -71,6 +77,31 @@ public static class DomainJson
     {
         public override T Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) => make(ReadCoord(ref reader));
         public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) => WriteCoord(writer, coord(value));
+    }
+
+    /// <summary>The identity of an entity of the society: a short array of whole numbers.</summary>
+    private sealed class SlotConverter<T>(Func<int[], T> make, Func<T, int[]> numbers, int count) : JsonConverter<T>
+    {
+        public override T Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
+        {
+            if (reader.TokenType != JsonTokenType.StartArray) throw new JsonException($"Expected an array of {count} numbers.");
+            var read = new int[count];
+            for (var k = 0; k < count; k++)
+            {
+                reader.Read();
+                read[k] = reader.GetInt32();
+            }
+            reader.Read();
+            if (reader.TokenType != JsonTokenType.EndArray) throw new JsonException($"Expected an array of {count} numbers.");
+            return make(read);
+        }
+
+        public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options)
+        {
+            writer.WriteStartArray();
+            foreach (var n in numbers(value)) writer.WriteNumberValue(n);
+            writer.WriteEndArray();
+        }
     }
 
     private sealed class WorldPointConverter : JsonConverter<WorldPoint>

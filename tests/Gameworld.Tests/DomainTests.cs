@@ -185,7 +185,7 @@ public class DomainTests
         region.Advance(plan);
         var settlement = new RegionSettlement(
             new TravelNetwork([]),
-            [new Settlement(0, "Alderbury", SettlementKind.City, true, new PatchId(4, 5), 1, 120, [new RacePersons(RaceId.Midlanders, 120)])],
+            [new Settlement(new SettlementId(region.Id, 0), "Alderbury", SettlementKind.City, true, new PatchId(4, 5), 1, 120, [new RacePersons(RaceId.Midlanders, 120)])],
             [new RacePersons(RaceId.Midlanders, 1080)]);
         region.Advance(settlement);
         Assert.Equal(RegionStage.Settled, region.Stage);
@@ -196,20 +196,20 @@ public class DomainTests
 
         // The cities and towns come back as they were, and a city is its region and its slot.
         Assert.Equal(DomainJson.Serialize(settlement), DomainJson.Serialize(restored.Settlement));
-        Assert.Equal(new SlotId<RegionId>(region.Id, 0), restored.Settlement!.Capital!.IdIn(region.Id));
+        Assert.Equal(new SettlementId(region.Id, 0), restored.Settlement!.Capital!.Id);
         Assert.Equal((120, 0, 1080), (restored.Settlement.CityPersons, restored.Settlement.TownPersons, restored.Settlement.RuralPersons));
 
         // The households come after the cities and towns, and the persons after the households.
         var people = new RegionPeople(
         [
-            new Person(0, 0, "Edric", "Alder", RaceId.Midlanders, Sex.Male, 41, HouseholdRole.Head, VocationId.Noble, Spouse: 1),
-            new Person(0, 1, "Maud", "Alder", RaceId.Midlanders, Sex.Female, 38, HouseholdRole.Spouse, null, Spouse: 0),
-            new Person(0, 2, "Wat", "Reed", RaceId.Midlanders, Sex.Male, 19, HouseholdRole.Servant, VocationId.Servant),
+            new Person(new PersonId(region.Id, 0, 0), "Edric", "Alder", RaceId.Midlanders, Sex.Male, 41, HouseholdRole.Head, VocationId.Noble, Spouse: new PersonId(region.Id, 0, 1)),
+            new Person(new PersonId(region.Id, 0, 1), "Maud", "Alder", RaceId.Midlanders, Sex.Female, 38, HouseholdRole.Spouse, null, Spouse: new PersonId(region.Id, 0, 0)),
+            new Person(new PersonId(region.Id, 0, 2), "Wat", "Reed", RaceId.Midlanders, Sex.Male, 19, HouseholdRole.Servant, VocationId.Servant),
         ]);
         Assert.Throws<InvalidOperationException>(() => region.Advance(people));
         var households = new RegionHouseholds(
         [
-            new Household(0, 0, 0, RaceId.Midlanders, WealthLevel.Rich, "Alder", Sex.Male, 41, 2, [new RacePersons(RaceId.Midlanders, 1)]),
+            new Household(new HouseholdId(region.Id, 0), new SettlementId(region.Id, 0), new FactionId(region.Id, 0), RaceId.Midlanders, WealthLevel.Rich, "Alder", Sex.Male, 41, 2, [new RacePersons(RaceId.Midlanders, 1)]),
         ]);
         region.Advance(households);
         Assert.Equal(RegionStage.Housed, region.Stage);
@@ -223,9 +223,21 @@ public class DomainTests
 
         // A household is its region and its slot, a person its household and its slot in it.
         var household = peopled.Households!.Households[0];
-        Assert.Equal(new SlotId<RegionId>(region.Id, 0), household.IdIn(region.Id));
+        Assert.Equal(new HouseholdId(region.Id, 0), household.Id);
+        Assert.Equal((new SettlementId(region.Id, 0), new FactionId(region.Id, 0)), (household.Settlement, household.Faction));
         Assert.Equal((2, 1L, 3L), (household.Family, household.ServantCount, household.Persons));
-        Assert.Equal(new SlotId<SlotId<RegionId>>(new SlotId<RegionId>(region.Id, 0), 2), peopled.People!.Persons[2].IdIn(region.Id));
+        var servant = peopled.People!.Persons[2];
+        Assert.Equal(new PersonId(region.Id, 0, 2), servant.Id);
+        Assert.Equal((household.Id, 2), (servant.Household, servant.Slot));
+        Assert.Equal(peopled.People.Persons[1].Id, peopled.People.Persons[0].Spouse);
+
+        // An identity is written as the coordinate of its region and its slots, and each kind says what it is.
+        var (i, j) = (region.Id.Coord.I, region.Id.Coord.J);
+        Assert.Equal($"[{i},{j},0]", DomainJson.Serialize(household.Id));
+        Assert.Equal($"[{i},{j},0,2]", DomainJson.Serialize(servant.Id));
+        Assert.Equal(servant.Id, DomainJson.Deserialize<PersonId>(DomainJson.Serialize(servant.Id)));
+        Assert.Equal($"{region.Id}/H0/P2", servant.Id.ToString());
+        Assert.Equal(($"{region.Id}/F0", $"{region.Id}/S0"), (new FactionId(region.Id, 0).ToString(), new SettlementId(region.Id, 0).ToString()));
         Assert.Equal("Edric Alder", peopled.People.Persons[0].Name);
     }
 

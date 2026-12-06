@@ -23,6 +23,6 @@ public static class SettlementBuilder
                 world.PopulationRules.SettlementWeights(plan.Races, place.Around)));
         }
         var capital = plan.Factions.Ruling?.Seat;
-        return world.SettlementRules.Build(plan.Races, sites, capital);
+        return world.SettlementRules.Build(plan.Region, plan.Races, sites, capital);
     }
 }

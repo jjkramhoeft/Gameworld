@@ -100,22 +100,20 @@ public sealed class PersonRules
         : SettlementTier.Town;
 
     /// <summary>The persons of the households of a region.</summary>
-    /// <param name="region">The region: the identity the draws are seeded from.</param>
-    /// <param name="households">The households of the region, by slot.</param>
+    /// <param name="households">The households of the region, by slot. The draws of each are seeded from its identity: its region and its slot.</param>
     /// <param name="factions">The factions of the region, by slot.</param>
-    /// <param name="places">What the persons read of each city or town, by its slot.</param>
+    /// <param name="places">What the persons read of each city or town.</param>
     public RegionPeople Build(
-        GridCoord region,
         IReadOnlyList<Household> households,
         IReadOnlyList<Faction> factions,
-        IReadOnlyDictionary<int, HouseholdPlace> places)
+        IReadOnlyDictionary<SettlementId, HouseholdPlace> places)
     {
         var persons = new List<Person>();
         foreach (var household in households)
         {
-            var faction = household.Faction is { } slot ? factions.FirstOrDefault(f => f.Slot == slot) : null;
+            var faction = household.Faction is { } id ? factions.FirstOrDefault(f => f.Id == id) : null;
             var place = places.TryGetValue(household.Settlement, out var p) ? p : new HouseholdPlace(SettlementTier.Town, false);
-            persons.AddRange(PersonsOf(region, household, faction, place));
+            persons.AddRange(PersonsOf(household, faction, place));
         }
         return new RegionPeople(persons);
     }
@@ -132,9 +130,13 @@ public sealed class PersonRules
         public Draft? Mother { get; set; }
     }
 
-    /// <summary>The persons of one household: the head, the family and the servants.</summary>
-    public IReadOnlyList<Person> PersonsOf(GridCoord region, Household household, Faction? faction, HouseholdPlace place)
+    /// <summary>
+    /// The persons of one household: the head, the family and the servants. The draws are seeded
+    /// from the identity of the household: its region and its slot.
+    /// </summary>
+    public IReadOnlyList<Person> PersonsOf(Household household, Faction? faction, HouseholdPlace place)
     {
+        var region = household.Id.Region.Coord;
         var rng = new Sfc32(HouseholdRules.Key(_seed, HouseholdPurpose, region, household.Slot, 0));
         var (uHeadVocation, uSpouse, uGap, uSpouseSame, uSpouseVocation) =
             (rng.Next(), rng.Next(), rng.Next(), rng.Next(), rng.Next());
@@ -250,16 +252,16 @@ public sealed class PersonRules
             }
             given.Add(name);
             var surname = d.Role == HouseholdRole.Servant ? RegionNameRules.Surname(style, names) : household.Surname;
-            persons.Add(new Person(household.Slot, slot, name, surname, d.Race, d.Sex, d.Age, d.Role, d.Vocation,
-                SlotOf(d.Spouse), SlotOf(d.Father), SlotOf(d.Mother)));
+            persons.Add(new Person(new PersonId(household.Id, slot), name, surname, d.Race, d.Sex, d.Age, d.Role, d.Vocation,
+                IdOf(d.Spouse), IdOf(d.Father), IdOf(d.Mother)));
         }
 
         // The looks, each from a stream of its own: they read the persons and change nothing of them.
-        var looks = _looks.LooksOf(region, household, faction, persons);
+        var looks = _looks.LooksOf(household, faction, persons);
         for (var slot = 0; slot < persons.Count; slot++) persons[slot] = persons[slot] with { Looks = looks[slot] };
         return persons;
 
-        int? SlotOf(Draft? other) => other == null ? null : drafts.IndexOf(other);
+        PersonId? IdOf(Draft? other) => other == null ? null : new PersonId(household.Id, drafts.IndexOf(other));
     }
 
     /// <summary>

@@ -255,15 +255,15 @@ internal sealed class Inspection
     /// <summary>The households of a city or a town, with their persons once the region is Peopled. Null until the region is Housed.</summary>
     private HouseholdInfo[]? HouseholdsOf(Settlement place) => _households?.In(place).Select(h =>
     {
-        var faction = h.Faction is { } slot ? _plan?.Factions.Factions.FirstOrDefault(f => f.Slot == slot) : null;
-        var first = h.Kin is { } kin ? _households.Households[kin.Household] : null;
+        var faction = h.Faction is { } id ? _plan?.Factions.Factions.FirstOrDefault(f => f.Id == id) : null;
+        var first = h.Kin is { } kin ? _households.Households[kin.Household.Slot] : null;
         return new HouseholdInfo(
             h.Slot, h.Surname, RaceName(h.Race), h.Wealth,
             faction is null ? null : new HouseholdFaction(
                 faction.Slot, faction.Role, faction.Kind is null ? faction.Form.ToString() : FactionRules.KindName(faction.Kind)),
             h.Family, h.ServantCount, h.HeadSex, h.HeadAge,
             first is null ? null : new HouseholdKinInfo(
-                first.Slot, h.Kin!.Relation, _settled?.Places.Settlements.FirstOrDefault(s => s.Slot == first.Settlement)?.Name),
+                first.Slot, h.Kin!.Relation, _settled?.Places.Settlements.FirstOrDefault(s => s.Id == first.Settlement)?.Name),
             _people?.Of(h).Select(p => new PersonLine(
                 p.Slot, p.GivenName, p.Surname, RaceName(p.Race), p.Sex, p.Age, p.Role,
                 p.Vocation is { } held ? VocationName(held) : null, LooksOf(p.Looks))).ToArray());
