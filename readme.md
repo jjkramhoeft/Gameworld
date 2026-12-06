@@ -390,7 +390,7 @@ A named colour of cloth, paint and banners: red, indigo, saffron. The colours ar
 | [docs/races-and-worldbuilding.md](docs/races-and-worldbuilding.md) | A framework for building a near-human race: origin, anchor traits, culture and the relation to humans |
 | [docs/NameGenerator-Reuse.md](docs/NameGenerator-Reuse.md) | The person-name generator |
 | [docs/RegionNameGenerator-Reuse.md](docs/RegionNameGenerator-Reuse.md) | The region-name generator of an earlier project: the original and the corrected form that names the regions here |
-| [docs/research/](docs/research/) | 22 source notes: the map notes behind the research document, and research for the society and the living world (races, human races, factions, faction generation, vocations, portrait components, heraldry, flora and fauna, city and town naming), and three notes on sequential art for graphic short stories. The default lists of the portrait components are built from the note on them |
+| [docs/research/](docs/research/) | 23 source notes: the map notes behind the research document, and research for the society and the living world (races, human races, factions, faction generation, vocations, portrait components, heraldry, flora and fauna, city and town naming), three notes on sequential art for graphic short stories, and a note on quest systems in role-playing games (groundwork, nothing about quests is decided). The default lists of the portrait components are built from the note on them |
 | [docs/plans/](docs/plans/) | Plans for changes, each with its status |
 | [braindump.md](braindump.md) | Notes and ideas in progress, not decided |
 
