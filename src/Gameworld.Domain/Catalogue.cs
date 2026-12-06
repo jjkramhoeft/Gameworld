@@ -114,7 +114,7 @@ public sealed record Catalogue
     /// The name, the description and the lore of each biome (§13). The list only holds texts:
     /// which biome a patch gets is decided by the biome rules.
     /// </summary>
-    public IReadOnlyList<BiomeText> Biomes { get; init; } = BiomeText.All;
+    public IReadOnlyList<KindText<Biome>> Biomes { get; init; } = KindTexts.Biomes;
 
     /// <summary>
     /// The name, the description and the lore of Ocean, Flat Land, Lowland, Hills and

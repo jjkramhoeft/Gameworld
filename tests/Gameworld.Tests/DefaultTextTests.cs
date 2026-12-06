@@ -142,7 +142,7 @@ public class DefaultTextTests
     public void The_default_biomes_are_the_17_biomes_in_order_and_all_have_both_texts()
     {
         var biomes = Catalogue.Default.Biomes;
-        Assert.Equal(Enum.GetValues<Biome>(), biomes.Select(b => b.Biome));
+        Assert.Equal(Enum.GetValues<Biome>(), biomes.Select(b => b.Kind));
         Assert.Equal("Ice & snow", biomes[0].Name);
         Assert.All(biomes, biome => AssertWritten(biome.Name, biome.Description, biome.Lore));
     }

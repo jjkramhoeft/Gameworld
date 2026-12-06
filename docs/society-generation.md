@@ -105,7 +105,7 @@ any individual in it is authored.
 A race is a people that can live in the world: Northmen, Elves, Dwarves and so on. Races
 are needed to generate factions, households and persons.
 
-The races are a list in the Catalogue: `Race.All` in `src/Gameworld.Domain/Races.cs`. The
+The races are a list in the Catalogue: `Race.All` in `src/Gameworld.Domain/Races.Defaults.cs`. The
 Catalogue is defined in code and no file loads it (readme, "Catalogue"). The list is
 expected to change late in phase 2, and a race is added or changed by editing the list
 (see [adding-a-race.md](adding-a-race.md)). Each race has:
@@ -124,7 +124,8 @@ expected to change late in phase 2, and a race is added or changed by editing th
   persons of the race (section 7). A
   race that does not say so has the style Common.
 - A **frequency for each of the 17 biomes**: how frequent the race is in that biome,
-  relative to the other races. 0 means the race does not live there.
+  relative to the other races. 0 means the race does not live there, and so does a biome
+  the race does not name.
 - A **height modifier**: a factor on the frequencies of the race that depends on the
   height of the land. It can cut a race off at a height or fade it in and out. A race
   without a height modifier lives at every height.

@@ -1151,7 +1151,7 @@ the elevation type, and the final biome uses the height from the height map (13.
 With its biome a patch gets a few kinds of flora and fauna (13.4).
 
 **The texts.** The Catalogue has a list `Biomes`: one entry for each of the 17 biomes,
-with its `Biome`, its `Name`, a `Description` and a `Lore`. The list holds texts only: no
+with its `Kind` (the biome), its `Name`, a `Description` and a `Lore`. The list holds texts only: no
 rule reads it, and which biome a patch gets is decided by the rules below alone. The
 description is what a picture of the land is drawn from. The default description of a
 biome is the real land it stands for, from the column "Stands for" of
@@ -1161,7 +1161,8 @@ say what the land looks like. The Volcano is not in that table: its description 
 written in the defaults and says what the mountain looks like. The lore of a biome is
 what the peoples of [races-basis.md](races-basis.md) make of the land. A biome
 without a text has `**missing description**`, the text that marks one that is not written
-yet. The list is in `src/Gameworld.Domain/Biomes.Defaults.cs`.
+yet. The list is `KindTexts.Biomes` in `src/Gameworld.Domain/KindTexts.cs`, with those of
+the other fixed sets.
 
 ### 13.1 Inputs
 

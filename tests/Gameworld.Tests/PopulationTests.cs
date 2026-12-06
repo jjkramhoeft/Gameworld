@@ -68,17 +68,17 @@ public class PopulationTests
         // Every race has a frequency for every biome, and lives in at least one of them.
         foreach (var race in races)
         {
-            var frequencies = Enum.GetValues<Biome>().Select(b => race.BiomeFrequency[b]).ToArray();
+            var frequencies = Enum.GetValues<Biome>().Select(b => race.FrequencyIn(b)).ToArray();
             Assert.All(frequencies, f => Assert.True(f >= 0));
             Assert.Contains(frequencies, f => f > 0);
         }
 
         // A frequency is the habitat weight times how common the race is: Midlanders 3 · 5 in Temperate grassland.
         Race Of(RaceId id) => races.Single(r => r.Id == id);
-        Assert.Equal(0, Of(RaceId.Midlanders).BiomeFrequency[Biome.IceAndSnow]);
-        Assert.Equal(15, Of(RaceId.Midlanders).BiomeFrequency[Biome.TemperateGrassland]);
-        Assert.Equal(5, Of(RaceId.Midlanders).BiomeFrequency[Biome.BorealForest]);
-        Assert.Equal(1.5, Of(RaceId.Bitterbloods).BiomeFrequency[Biome.Mangrove]);
+        Assert.Equal(0, Of(RaceId.Midlanders).FrequencyIn(Biome.IceAndSnow));
+        Assert.Equal(15, Of(RaceId.Midlanders).FrequencyIn(Biome.TemperateGrassland));
+        Assert.Equal(5, Of(RaceId.Midlanders).FrequencyIn(Biome.BorealForest));
+        Assert.Equal(1.5, Of(RaceId.Bitterbloods).FrequencyIn(Biome.Mangrove));
 
         // Five races have a height modifier; the height does not matter to the others.
         Assert.Equal(Domain.Race.OnlyFrom(200), Of(RaceId.Dwarf).HeightModifier);
@@ -94,12 +94,12 @@ public class PopulationTests
     [Fact]
     public void A_race_that_is_off_is_no_race_of_the_rules()
     {
-        var midlanders = new Race(RaceId.Midlanders, "Midlanders", true, Everywhere(0) with { Savanna = 3, Tundra = 1 });
-        var moonfolk = new Race(Moonfolk, "Moon folk", false, Everywhere(0) with { Savanna = 1 })
+        var midlanders = new Race(RaceId.Midlanders, "Midlanders", true, Only((Biome.Savanna, 3), (Biome.Tundra, 1)));
+        var moonfolk = new Race(Moonfolk, "Moon folk", false, Only((Biome.Savanna, 1)))
         {
             HeightModifier = [new(300, 0), new(500, 1)],
         };
-        Assert.Equal(0, midlanders.BiomeFrequency[Biome.HotDesert]);
+        Assert.Equal(0, midlanders.FrequencyIn(Biome.HotDesert));
         Assert.Null(midlanders.HeightModifier);
 
         Assert.Equal([RaceId.Midlanders], Rules(midlanders, moonfolk).Races.Select(r => r.Id));
@@ -124,14 +124,14 @@ public class PopulationTests
             if (biome == Biome.Volcano)
             {
                 // Only the Dwarves live on a Volcano: native, 3 · 2.3.
-                Assert.Equal(6.9, plain.Races[At(RaceId.Dwarf)].BiomeFrequency[biome]);
+                Assert.Equal(6.9, plain.Races[At(RaceId.Dwarf)].FrequencyIn(biome));
                 Assert.Equal(1, shares[At(RaceId.Dwarf)]);
             }
             Assert.Equal(28, shares.Length);
             Assert.Equal(1, shares.Sum(), 12);
-            var sum = plain.Races.Sum(r => r.BiomeFrequency[biome]);
+            var sum = plain.Races.Sum(r => r.FrequencyIn(biome));
             for (var k = 0; k < shares.Length; k++)
-                Assert.Equal(plain.Races[k].BiomeFrequency[biome] / sum, shares[k], 12);
+                Assert.Equal(plain.Races[k].FrequencyIn(biome) / sum, shares[k], 12);
             Assert.Equal(shares, plain.Shares(biome, 900));
         }
 
@@ -237,7 +237,7 @@ public class PopulationTests
     [Fact]
     public void Nobody_lives_in_a_biome_that_no_race_that_is_on_lives_in()
     {
-        var frost = new Race(FrostFolk, "Frost folk", true, Everywhere(0) with { IceAndSnow = 3, Tundra = -5 });
+        var frost = new Race(FrostFolk, "Frost folk", true, Only((Biome.IceAndSnow, 3), (Biome.Tundra, -5)));
         var rules = Rules(frost);
         Assert.Equal([1.0], rules.Shares(Biome.IceAndSnow, 120));
         Assert.Empty(rules.Shares(Biome.Savanna, 120));
@@ -438,8 +438,8 @@ public class PopulationTests
     [Fact]
     public void A_patch_where_none_of_the_races_of_the_region_lives_holds_nobody()
     {
-        var warm = new Race(Warm, "Warm folk", true, Everywhere(0) with { Savanna = 5 });
-        var cold = new Race(Cold, "Cold folk", true, Everywhere(0) with { IceAndSnow = 1 });
+        var warm = new Race(Warm, "Warm folk", true, Only((Biome.Savanna, 5)));
+        var cold = new Race(Cold, "Cold folk", true, Only((Biome.IceAndSnow, 1)));
         PopulationPatch[] land =
         [
             (Biome.Savanna, 120, 128, Resources(0.5), 0.5), // 384 persons
@@ -471,7 +471,7 @@ public class PopulationTests
         Race[] races =
         [
             RaceOf(A, Everywhere(4)), RaceOf(B, Everywhere(3)), RaceOf(C, Everywhere(2)),
-            RaceOf(D, Everywhere(0) with { Tundra = 30 }), RaceOf(E, Everywhere(1)),
+            RaceOf(D, Only((Biome.Tundra, 30))), RaceOf(E, Everywhere(1)),
         ];
         PopulationPatch[] land =
         [

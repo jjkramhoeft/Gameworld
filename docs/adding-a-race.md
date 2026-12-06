@@ -1,8 +1,8 @@
 # Adding a race
 
 The races are a list in the Catalogue, and the Catalogue is defined in code: the list is
-`Race.All` in [src/Gameworld.Domain/Races.cs](../src/Gameworld.Domain/Races.cs), and the id of
-a race is a value of the enum `RaceId` in the same file. No file loads a race, so a race is
+`Race.All` in [src/Gameworld.Domain/Races.Defaults.cs](../src/Gameworld.Domain/Races.Defaults.cs), and the id of
+a race is a value of the enum `RaceId` in [src/Gameworld.Domain/Races.cs](../src/Gameworld.Domain/Races.cs). No file loads a race, so a race is
 added in the code. There are two steps, and they differ a lot in
 work:
 
@@ -29,7 +29,7 @@ A race is sixteen things:
 | `Enabled` | Whether the race lives in the world. A race that is off gets no population. |
 | `Human` | Optional. `true` for a human people. A region whose ruling faction it leads is then named from the word lists of the human races (society-generation.md section 4.10). Any other race does not set it. |
 | `NameStyle` | Optional. Which name model the names of the race come from: `Common` (British), `Exotic` (elven) or `Dark` (dark elven). Not set, the race has `Common`. |
-| `BiomeFrequency` | How frequent the race is in each of the 17 biomes, relative to the other races. |
+| `BiomeFrequency` | How frequent the race is in each of the 17 biomes, relative to the other races. A biome that is left out has the frequency 0. |
 | `HeightModifier` | Optional. How the height of the land changes the frequency. Not set, the height does not matter to the race. |
 | `FactionLeaning` | Optional. How much the race leans to each of the six types of faction, 0 to 3. Not set, the race leans to every type alike, with 1. |
 | `AppreciatedRaces` | Optional. The ids of the other races the race appreciates. |
@@ -57,7 +57,7 @@ frequency(race, biome) = habitat(race, biome) · common(race)
 Follow the same scheme, so the new race compares to the others. A race with `common` 1
 that is native to a biome gets 3 there, against 15 for Midlanders in Temperate grassland.
 
-The biomes, in the order of the habitat weights of a `Make(...)` line, are: `IceAndSnow`, `Tundra`, `ColdSteppe`,
+The biomes, in the order of the habitat weights of a row of the `Habitat` grid, are: `IceAndSnow`, `Tundra`, `ColdSteppe`,
 `BorealForest`, `ColdDesert`, `TemperateGrassland`, `WoodlandAndShrubland`,
 `TemperateMixedForest`, `TemperateBroadleafForest`, `TemperateRainForest`, `HotDesert`,
 `ThornScrub`, `Savanna`, `TropicalDryForest`, `TropicalRainForest`, `Mangrove`, `Volcano`.
@@ -207,13 +207,32 @@ A world is generated with a new race once the race has three things:
 1. **Its id.** Add a value to the enum `RaceId` in
    [src/Gameworld.Domain/Races.cs](../src/Gameworld.Domain/Races.cs), at the end.
 
-2. **Its entry.** Add a `Make(...)` line at the end of `Race.All` in the same file, and the
-   race to the tables above the list: `DefaultLeanings`, `DefaultRelations`,
-   `DefaultFavouriteColours`, `DefaultLooks` and `DefaultNameStyles`. `Make` reads each of
-   them, and the list is not built without them (see the first row of the table in step 3).
+2. **Its entry.** Add an entry at the end of `Race.All` in
+   [src/Gameworld.Domain/Races.Defaults.cs](../src/Gameworld.Domain/Races.Defaults.cs), and a
+   row for the race at the end of the two grids below the list: `Habitat` and `Leaning`. The
+   entry holds what is the race's own, and every line of it can be left out. The list is not
+   built without the two rows, and the compiler warns of a race that has none (CS8509).
 
    ```csharp
-   Make(Moonfolk, "Moon folk", 1, /*           */ 0, 0, 0, 2, 0, 0, 0, 3, 2, 0, 0, 0, 0, 0, 0, 0) with { HeightModifier = [new(100, 0), new(300, 1)] },
+   R(Moonfolk, "Moon folk") with
+   {
+       NameStyle = NameStyle.Exotic,
+       HeightModifier = [new(100, 0), new(300, 1)],
+       AppreciatedRaces = [Elf],
+       HatedRaces = [Orc],
+       FavouriteColours = ["silver", "indigo"],
+       SkinColours = ["veryFairCool"],
+       EyeColours = ["grey"],
+       HairColours = ["silverWhite"],
+   },
+   ```
+
+   ```csharp
+   Moonfolk => Weights(1, /*       */ 0, 0, 0, 2, 0, 0, 0, 3, 2, 0, 0, 0, 0, 0, 0, 0, 0),
+   ```
+
+   ```csharp
+   Moonfolk => /*     */ new(1, 2, 1, 2, 3, 1),
    ```
 
    Its description and its lore can wait: without an entry in `DefaultTexts.Races.cs` it has
@@ -255,7 +274,8 @@ Do step 2 first and look at the numbers. Then change these together:
 
 | Where | What |
 |---|---|
-| [src/Gameworld.Domain/Races.cs](../src/Gameworld.Domain/Races.cs) | Move the value of `RaceId` and the `Make(...)` line of `Race.All` to the place of the race in the list: a test holds the enum and the list in the same order. The line is id, name, `common`, then the 16 habitat weights in the order of the column header. The Volcano has no column: a seventeenth weight is the one on a Volcano, and without it the race has the frequency 0 there. Only the Dwarves have one. Every race of the list is on. Add `with { HeightModifier = ... }` for a height modifier; `OnlyFrom` and `OnlyBelow` make the two steps. Add the race to `DefaultLeanings` in the same record: its leaning to the six types of faction. Add it to `DefaultRelations` too: the races it appreciates and hates, and add its id to the lists of the races that appreciate or hate it. Add it to `DefaultFavouriteColours`: its favourite colours. Add it to `DefaultLooks`: its skin, eye and hair colours. Add it to `DefaultNameStyles`: its name style. A race without an entry in any of them fails when the list is built. Add a human race to `DefaultHumanRaces` too. |
+| [src/Gameworld.Domain/Races.cs](../src/Gameworld.Domain/Races.cs) | Move the value of `RaceId` to the place of the race in the list: a test holds the enum and the list in the same order. |
+| [src/Gameworld.Domain/Races.Defaults.cs](../src/Gameworld.Domain/Races.Defaults.cs) | Move the entry of the race in `Race.All` and its rows in the two grids to the same place. The entry is the id and the name, then what is the race's own: `Human = true` for a human race, its `NameStyle` where it is not Common, a `HeightModifier` (`OnlyFrom` and `OnlyBelow` make the two steps), the races it appreciates and hates, its favourite colours, and its skin, eye and hair colours. Add its id to the lists of the races that appreciate or hate it. Its row in the `Habitat` grid is `common`, then the 17 habitat weights in the order of the column header, the Volcano last. Its row in the `Leaning` grid is its leaning to the six types of faction. Every race of the list is on. |
 | [src/Gameworld.Domain/DefaultTexts.Races.cs](../src/Gameworld.Domain/DefaultTexts.Races.cs) | Add the description and the lore of the race under its id: the parts "Appearance" and "History and lore" of its entry in races-basis.md, each paragraph on one line. Without an entry the race has `**missing description**` for both. |
 | [src/Gameworld.Domain/Looks.Defaults.cs](../src/Gameworld.Domain/Looks.Defaults.cs) | Name the race in the hairstyles, the outfits and the accessories it wears, or add entries for it, with their texts in `DefaultTexts.Hairstyles.cs`, `DefaultTexts.Outfits.cs` and `DefaultTexts.Accessories.cs`. A test checks that every race of the list has a hairstyle and an outfit for each sex at each wealth. A new entry is a row of [research/portrait-components.md](research/portrait-components.md) first: another test holds the names and the order of the lists against the tables of that note. |
 | [src/Gameworld.Generation/Names/SettlementNameLexicons.cs](../src/Gameworld.Generation/Names/SettlementNameLexicons.cs) | Add the lexicon of the race under its id: its first parts and its place words for the names of its cities and towns (society-generation.md section 5.3). A test checks that every race of the list has one, that every tongue has place words for a city and for a town, and that no first part or place word stands twice in a list. Adding a lexicon does not change the names the other races give. |

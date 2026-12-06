@@ -282,7 +282,7 @@ public class LooksTests
             Outfits = [new("smock", "Smock", true) { MainColour = "grey", Description = "A grey smock." }],
             Accessories = [new("bead", "Bead", true, AccessoryKind.BodyJewellery)],
             HairColours = [new("black", "Black", "black hair") { Greying = "grey" }, new("grey", "Grey", "grey hair")],
-            Races = [new(RaceId.Elf, "Elves", true, TestData.Everywhere(0) with { Tundra = 1 }) { HairColours = ["black"] }],
+            Races = [new(RaceId.Elf, "Elves", true, TestData.Only((Biome.Tundra, 1))) { HairColours = ["black"] }],
         };
         Assert.Equal((null, 0, WealthLevel.Destitute, WealthLevel.Rich, 0, null, null, null),
             (set.Hairstyles[0].WornBy.Sex, set.Hairstyles[0].WornBy.Races.Count, set.Hairstyles[0].WornBy.LowestWealth, set.Hairstyles[0].WornBy.HighestWealth,

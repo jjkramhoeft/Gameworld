@@ -428,7 +428,7 @@ public sealed class PopulationRules
 
     private static double Frequency(Race race, Biome biome)
     {
-        var f = race.BiomeFrequency[biome];
+        var f = race.FrequencyIn(biome);
         return f > 0 && double.IsFinite(f) ? f : 0;
     }
 
