@@ -95,7 +95,7 @@ public sealed record BiomeRecord(
 /// <param name="Site">The Voronoi site.</param>
 /// <param name="Owner">The region that contains the site. Derived, not part of the identity.</param>
 /// <param name="ElevationType">The initial type: Ocean for an ocean seed, else the land type drawn by weight.</param>
-/// <param name="Bedrock">The bedrock id drawn by the weights of the elevation type; null for an ocean seed.</param>
+/// <param name="Bedrock">The bedrock drawn by the weights of the elevation type; null for an ocean seed.</param>
 /// <param name="IsOceanSeed">One of the zone cells its region chose as ocean seeds.</param>
 /// <param name="Links">The determined number of ocean links (0, 1 or 2). 0 for a cell that is not an ocean seed.</param>
 /// <param name="Expansions">The determined number of land neighbours the cell converts in each expansion pass, if it expands in that pass.</param>
@@ -105,7 +105,7 @@ public sealed record ZoneCell(
     WorldPoint Site,
     RegionId Owner,
     ElevationType ElevationType,
-    string? Bedrock,
+    Bedrock? Bedrock,
     bool IsOceanSeed,
     int Links,
     IReadOnlyList<int> Expansions,
@@ -148,13 +148,13 @@ public sealed record SitedRegion(
 /// <param name="Region">The region that owns the root cell.</param>
 /// <param name="Cells">All zone cells with this root, sorted by key. They can be owned by other regions.</param>
 /// <param name="ElevationType">Ocean, or the land type of the root cell.</param>
-/// <param name="Bedrock">The bedrock id of the root cell; null for an ocean zone.</param>
+/// <param name="Bedrock">The bedrock of the root cell; null for an ocean zone.</param>
 public sealed record Zone(
     ZoneId Id,
     RegionId Region,
     IReadOnlyList<ZoneCellId> Cells,
     ElevationType ElevationType,
-    string? Bedrock)
+    Bedrock? Bedrock)
 {
     public bool IsOcean => ElevationType == ElevationType.Ocean;
 }
@@ -171,8 +171,8 @@ public sealed record Zone(
 /// <param name="IsCoastal">One of its patch cells has a neighbour on the other side of the coast.</param>
 /// <param name="Biome">The biome of a land patch; null for an ocean patch.</param>
 /// <param name="Resources">The resources of the patch. An ocean patch only carries sea resources.</param>
-/// <param name="Flora">The ids of the kinds of flora of the patch, in the order of the Parameter Set. They fit its biome; an ocean patch holds flora of the sea.</param>
-/// <param name="Fauna">The ids of the kinds of fauna of the patch, in the order of the Parameter Set. They fit its biome; an ocean patch holds fauna of the sea.</param>
+/// <param name="Flora">The ids of the kinds of flora of the patch, in the order of the Catalogue. They fit its biome; an ocean patch holds flora of the sea.</param>
+/// <param name="Fauna">The ids of the kinds of fauna of the patch, in the order of the Catalogue. They fit its biome; an ocean patch holds fauna of the sea.</param>
 public sealed record Patch(
     PatchId Id,
     ZoneId Zone,

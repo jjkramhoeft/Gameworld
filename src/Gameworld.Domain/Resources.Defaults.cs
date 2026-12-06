@@ -8,10 +8,10 @@ namespace Gameworld.Domain;
 // No doc holds them: they are written here. The arcane materials that are a kind of the default
 // flora take both texts of that kind.
 
-public sealed partial record ResourceParameters
+public sealed partial record ResourceText
 {
     /// <summary>The default list: the 27 generated resources and their 323 variants.</summary>
-    public static IReadOnlyList<ResourceParameters> Defaults { get; } =
+    public static IReadOnlyList<ResourceText> All { get; } =
     [
         R(Resource.Grain, "Grain",
         [

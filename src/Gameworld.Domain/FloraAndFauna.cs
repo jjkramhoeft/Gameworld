@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
@@ -45,41 +44,71 @@ public enum FaunaType
 }
 
 /// <summary>
-/// A kind of flora: a plant that can grow in the world. The flora are a list in the Parameter
-/// Set, so a kind is added, changed or switched off without touching the generation code.
+/// A kind of flora: a plant that can grow in the world. The flora are a list in the Catalogue,
+/// so a kind is added, changed or switched off without touching the generation code.
 /// </summary>
-[Description("A kind of flora: a plant that can grow in the world, and the biomes it grows in.")]
-public sealed partial record FloraParameters(
-    [property: Description("The id the generated data knows the kind by. Unique in the list; keep it when the name changes.")] string Id,
-    [property: Description("The name shown for the kind.")] string Name,
-    [property: Description("The type of the kind: Tree, Shrub, Flower, Herb, Fruit, Grass, Vine, Fungus, Moss, Aquatic or Arcane.")] FloraType Type,
-    [property: Description("Whether the kind grows in the world. A kind that is off is never drawn for a patch.")] bool Enabled,
-    [property: Description("The biomes the kind grows in. A land patch can only get a kind that lists its biome (§13.4).")] IReadOnlyList<Biome> Biomes)
+/// <param name="Id">The id the generated data knows the kind by. Unique in the list; keep it when
+/// the name changes.</param>
+/// <param name="Name">The name shown for the kind.</param>
+/// <param name="Type">The type of the kind: Tree, Shrub, Flower, Herb, Fruit, Grass, Vine, Fungus,
+/// Moss, Aquatic or Arcane.</param>
+/// <param name="Enabled">Whether the kind grows in the world. A kind that is off is never drawn for
+/// a patch.</param>
+/// <param name="Biomes">The biomes the kind grows in. A land patch can only get a kind that lists
+/// its biome (§13.4).</param>
+public sealed partial record FloraKind(
+    string Id,
+    string Name,
+    FloraType Type,
+    bool Enabled,
+    IReadOnlyList<Biome> Biomes)
 {
-    [Description("Whether the kind grows in the sea: an ocean patch can only get a kind that is of the sea (§13.4).")]
+    /// <summary>
+    /// Whether the kind grows in the sea: an ocean patch can only get a kind that is of the sea
+    /// (§13.4).
+    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Sea { get; init; }
 
-    [Description("How frequent the kind is, relative to the other kinds that fit a patch. A kind with twice the frequency is drawn about twice as often. 0 or below means never (§13.4).")]
+    /// <summary>
+    /// How frequent the kind is, relative to the other kinds that fit a patch. A kind with twice
+    /// the frequency is drawn about twice as often. 0 or below means never (§13.4).
+    /// </summary>
     public double Frequency { get; init; } = 1;
 
-    [Description("The Supernatural (0 to 100) a patch needs for the kind to grow there. 0 means anywhere. The arcane plants of the defaults need 60, 75 or 90 (§13.4).")]
+    /// <summary>
+    /// The Supernatural (0 to 100) a patch needs for the kind to grow there. 0 means anywhere. The
+    /// arcane plants of the defaults need 60, 75 or 90 (§13.4).
+    /// </summary>
     [Range(0, 100)]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public double MinSupernatural { get; init; }
 
-    [Description("The type of flora the kind stands in for. A patch that gets the kind gets no kind of that type: the giant mushrooms of the defaults stand in for the trees. Left out means the kind stands in for nothing (§13.4).")]
+    /// <summary>
+    /// The type of flora the kind stands in for. A patch that gets the kind gets no kind of that
+    /// type: the giant mushrooms of the defaults stand in for the trees. By default the kind
+    /// stands in for nothing (§13.4).
+    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public FloraType? StandsInFor { get; init; }
 
-    [Description("What the kind is: its form, its size, where it grows and what it is used for (§13.4). A picture of it is drawn from this text, so an invented one needs it to look the same every time. No generation rule reads it. The text \"**missing description**\" marks one that is not written yet.")]
+    /// <summary>
+    /// What the kind is: its form, its size, where it grows and what it is used for (§13.4). A
+    /// picture of it is drawn from this text, so an invented one needs it to look the same every
+    /// time. No generation rule reads it. The text "**missing description**" marks one that is not
+    /// written yet.
+    /// </summary>
     public string Description { get; init; } = DefaultTexts.Missing;
 
-    [Description("The lore of the kind: what the peoples of the world make of it and tell about it (§13.4). No generation rule reads it. The text \"**missing description**\" marks one that is not written yet.")]
+    /// <summary>
+    /// The lore of the kind: what the peoples of the world make of it and tell about it (§13.4). No
+    /// generation rule reads it. The text "**missing description**" marks one that is not written
+    /// yet.
+    /// </summary>
     public string Lore { get; init; } = DefaultTexts.Missing;
 
     /// <summary>A kind from the biome codes of its entry. An arcane plant is rare beside the ordinary plants.</summary>
-    private static FloraParameters Make(string id, string name, FloraType type, string habitat, double minSupernatural = 0, FloraType? standsInFor = null) =>
+    private static FloraKind Make(string id, string name, FloraType type, string habitat, double minSupernatural = 0, FloraType? standsInFor = null) =>
         new(id, name, type, true, BiomeCodes.Biomes(habitat))
         {
             Sea = BiomeCodes.Sea(habitat),
@@ -93,36 +122,62 @@ public sealed partial record FloraParameters(
 
 /// <summary>
 /// A kind of fauna: a creature that can live in the world. The fauna are a list in the
-/// Parameter Set, like the flora.
+/// Catalogue, like the flora.
 /// </summary>
-[Description("A kind of fauna: a creature that can live in the world, and the biomes it lives in.")]
-public sealed partial record FaunaParameters(
-    [property: Description("The id the generated data knows the kind by. Unique in the list; keep it when the name changes.")] string Id,
-    [property: Description("The name shown for the kind.")] string Name,
-    [property: Description("The type of the kind: Critter (small), Animal (ordinary wildlife and livestock), Beast (large or dangerous) or Monster (supernatural or legendary).")] FaunaType Type,
-    [property: Description("Whether the kind lives in the world. A kind that is off is never drawn for a patch.")] bool Enabled,
-    [property: Description("The biomes the kind lives in. A land patch can only get a kind that lists its biome (§13.4).")] IReadOnlyList<Biome> Biomes)
+/// <param name="Id">The id the generated data knows the kind by. Unique in the list; keep it when
+/// the name changes.</param>
+/// <param name="Name">The name shown for the kind.</param>
+/// <param name="Type">The type of the kind: Critter (small), Animal (ordinary wildlife and
+/// livestock), Beast (large or dangerous) or Monster (supernatural or legendary).</param>
+/// <param name="Enabled">Whether the kind lives in the world. A kind that is off is never drawn for
+/// a patch.</param>
+/// <param name="Biomes">The biomes the kind lives in. A land patch can only get a kind that lists
+/// its biome (§13.4).</param>
+public sealed partial record FaunaKind(
+    string Id,
+    string Name,
+    FaunaType Type,
+    bool Enabled,
+    IReadOnlyList<Biome> Biomes)
 {
-    [Description("Whether the kind lives in the sea: an ocean patch can only get a kind that is of the sea (§13.4).")]
+    /// <summary>
+    /// Whether the kind lives in the sea: an ocean patch can only get a kind that is of the sea
+    /// (§13.4).
+    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Sea { get; init; }
 
-    [Description("How frequent the kind is, relative to the other kinds that fit a patch. A kind with twice the frequency is drawn about twice as often. 0 or below means never (§13.4).")]
+    /// <summary>
+    /// How frequent the kind is, relative to the other kinds that fit a patch. A kind with twice
+    /// the frequency is drawn about twice as often. 0 or below means never (§13.4).
+    /// </summary>
     public double Frequency { get; init; } = 1;
 
-    [Description("The Supernatural (0 to 100) a patch needs for the kind to live there. 0 means anywhere. The monsters of the defaults need 60, 75 or 90 (§13.4).")]
+    /// <summary>
+    /// The Supernatural (0 to 100) a patch needs for the kind to live there. 0 means anywhere. The
+    /// monsters of the defaults need 60, 75 or 90 (§13.4).
+    /// </summary>
     [Range(0, 100)]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public double MinSupernatural { get; init; }
 
-    [Description("What the kind is: its form, its size, where it lives and how it behaves (§13.4). A picture of it is drawn from this text, so an invented one needs it to look the same every time. No generation rule reads it. The text \"**missing description**\" marks one that is not written yet.")]
+    /// <summary>
+    /// What the kind is: its form, its size, where it lives and how it behaves (§13.4). A picture
+    /// of it is drawn from this text, so an invented one needs it to look the same every time. No
+    /// generation rule reads it. The text "**missing description**" marks one that is not written
+    /// yet.
+    /// </summary>
     public string Description { get; init; } = DefaultTexts.Missing;
 
-    [Description("The lore of the kind: what the peoples of the world make of it and tell about it (§13.4). No generation rule reads it. The text \"**missing description**\" marks one that is not written yet.")]
+    /// <summary>
+    /// The lore of the kind: what the peoples of the world make of it and tell about it (§13.4). No
+    /// generation rule reads it. The text "**missing description**" marks one that is not written
+    /// yet.
+    /// </summary>
     public string Lore { get; init; } = DefaultTexts.Missing;
 
     /// <summary>A kind from the biome codes of its entry. A beast is less frequent than the smaller animals, and a monster is rare.</summary>
-    private static FaunaParameters Make(string id, string name, FaunaType type, string habitat, double minSupernatural = 0) =>
+    private static FaunaKind Make(string id, string name, FaunaType type, string habitat, double minSupernatural = 0) =>
         new(id, name, type, true, BiomeCodes.Biomes(habitat))
         {
             Sea = BiomeCodes.Sea(habitat),

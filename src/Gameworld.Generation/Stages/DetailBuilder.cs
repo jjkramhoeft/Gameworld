@@ -14,7 +14,7 @@ public sealed class PatchDetail
     public GridCoord Root => Shape.Root;
     /// <summary>The elevation type of the patch's zone; Ocean for an ocean patch.</summary>
     public required ElevationType ZoneType { get; init; }
-    public required string? Bedrock { get; init; }
+    public required Bedrock? Bedrock { get; init; }
     /// <summary>The patch lies in a river-poor flat zone.</summary>
     public required bool RiverPoor { get; init; }
     /// <summary>The Initial Temperature field at the patch's site.</summary>
@@ -189,7 +189,7 @@ internal static class DetailBuilder
             return ResourceRules.Ocean(new OceanResourceInput(
                 seed, patch.Root, patch.Shape.Coastal, patch.SeaLevelTemperatureC, patch.Prosperity));
         // The rock of a Volcano is volcanic, whatever the bedrock of its zone (section 14.1).
-        var bedrock = biome!.Biome == Biome.Volcano ? BedrockIds.Volcanic : patch.Bedrock;
+        var bedrock = biome!.Biome == Biome.Volcano ? Bedrock.Volcanic : patch.Bedrock;
         return ResourceRules.Land(new LandResourceInput(
             seed, patch.Root, patch.Shape.Zone, biome, patch.ZoneType, bedrock,
             patch.Shape.Coastal, patch.RiverPoor, patch.Water, patch.Prosperity, patch.Supernatural));
@@ -215,10 +215,10 @@ internal static class DetailBuilder
             if (cells.ZoneType(zone) is not (ElevationType.Hills or ElevationType.Mountains)) continue;
             switch (cells.ZoneBedrock(zone))
             {
-                case BedrockIds.FoldBelt or BedrockIds.Volcanic or BedrockIds.Shield:
+                case Bedrock.FoldBelt or Bedrock.Volcanic or Bedrock.Shield:
                     gold[k] = 1;
                     break;
-                case BedrockIds.Granite:
+                case Bedrock.Granite:
                     tin[k] = 1;
                     break;
             }

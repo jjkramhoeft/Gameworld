@@ -34,35 +34,42 @@ public sealed class World
     private readonly Dictionary<RegionId, CostGrid> _costGrids = new();
     private readonly Dictionary<long, bool> _riverPoor = new();
 
-    public World(Foundation foundation)
+    public World(Foundation foundation, Catalogue? catalogue = null)
     {
         if (foundation.GeneratorVersion != GeneratorVersion)
             throw new ArgumentException(
                 $"The foundation is for generator version {foundation.GeneratorVersion}; this generator is version {GeneratorVersion}.",
                 nameof(foundation));
         Foundation = foundation;
-        Cells = new CellMap(foundation);
+        Catalogue = catalogue ??= Catalogue.Default;
+        Cells = new CellMap(foundation, catalogue);
         Fields = new Fields(foundation);
         BiomeRules = new BiomeRules(foundation.Parameters.Elevation.Biomes);
-        PopulationRules = new PopulationRules(foundation.Parameters, foundation.Seed.Value);
-        FactionRules = new FactionRules(foundation.Parameters, foundation.Seed.Value);
-        RegionNameRules = new RegionNameRules(foundation.Parameters, foundation.Seed.Value);
-        SettlementNameRules = new SettlementNameRules(foundation.Parameters, foundation.Seed.Value);
+        PopulationRules = new PopulationRules(foundation.Parameters, catalogue, foundation.Seed.Value);
+        FactionRules = new FactionRules(foundation.Parameters, catalogue, foundation.Seed.Value);
+        RegionNameRules = new RegionNameRules(foundation.Parameters, catalogue, foundation.Seed.Value);
+        SettlementNameRules = new SettlementNameRules(catalogue, foundation.Seed.Value);
         SettlementRules = new SettlementRules(foundation.Parameters, PopulationRules);
-        HouseholdRules = new HouseholdRules(foundation.Parameters, foundation.Seed.Value);
-        LooksRules = new LooksRules(foundation.Parameters, foundation.Seed.Value);
-        PersonRules = new PersonRules(foundation.Parameters, LooksRules, foundation.Seed.Value);
-        FloraFaunaRules = new FloraFaunaRules(foundation.Parameters);
-        VocationRules = new VocationRules(foundation.Parameters);
+        HouseholdRules = new HouseholdRules(foundation.Parameters, catalogue, foundation.Seed.Value);
+        LooksRules = new LooksRules(catalogue, foundation.Seed.Value);
+        PersonRules = new PersonRules(foundation.Parameters, catalogue, LooksRules, foundation.Seed.Value);
+        FloraFaunaRules = new FloraFaunaRules(foundation.Parameters, catalogue);
+        VocationRules = new VocationRules(catalogue);
         RiverBeds = new RiverBeds(this);
     }
 
-    /// <summary>A world for a seed text and a Parameter Set, at the current generator version.</summary>
-    public static World Create(string seedText, ParameterSet? parameters = null) =>
-        new(new Foundation(Seed.FromText(seedText), GeneratorVersion, parameters ?? ParameterSet.Default));
+    /// <summary>
+    /// A world for a seed text and a Parameter Set, at the current generator version. The
+    /// catalogue is that of the game; a test can give one with lists of its own.
+    /// </summary>
+    public static World Create(string seedText, ParameterSet? parameters = null, Catalogue? catalogue = null) =>
+        new(new Foundation(Seed.FromText(seedText), GeneratorVersion, parameters ?? ParameterSet.Default), catalogue);
 
     public Foundation Foundation { get; }
     public ParameterSet Parameters => Foundation.Parameters;
+
+    /// <summary>The lists the world is generated from: the races, the vocations, the flora and so on.</summary>
+    public Catalogue Catalogue { get; }
     public CellMap Cells { get; }
     public Fields Fields { get; }
     public BiomeRules BiomeRules { get; }

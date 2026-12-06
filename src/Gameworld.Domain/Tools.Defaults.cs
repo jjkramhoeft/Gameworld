@@ -5,10 +5,10 @@ namespace Gameworld.Domain;
 // "Fitting vocations", the vocation it stands under first. The emblem weights are the
 // judgement of society-generation.md section 8.1: starting values, not tuned.
 
-public sealed partial record ToolParameters
+public sealed partial record Tool
 {
     /// <summary>The default list: 146 tools, all on, at least two for each of the 51 default vocations.</summary>
-    public static IReadOnlyList<ToolParameters> Defaults { get; } =
+    public static IReadOnlyList<Tool> All { get; } =
     [
         // Farmer
         Make("heavyPlough", "Heavy plough", 2, ["farmer"]),

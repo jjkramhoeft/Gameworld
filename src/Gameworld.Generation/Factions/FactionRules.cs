@@ -137,52 +137,52 @@ public sealed class FactionRules
     /// </summary>
     public static IReadOnlyList<LesserKind> Kinds { get; } =
     [
-        new("merchants", "Merchants' guild", FactionType.Vocation, ["merchant", "shopkeeper", "carter"], [], false,
+        new("merchants", "Merchants' guild", FactionType.Vocation, [VocationIds.Merchant, VocationIds.Shopkeeper, VocationIds.Carter], [], false,
             r => (0.4 + 0.6 * (0.65 * r.Trade + 0.35 * r.Wealth)) * City(r)),
-        new("miners", "Miners' guild", FactionType.Vocation, ["miner", "quarryman", "smelter"],
+        new("miners", "Miners' guild", FactionType.Vocation, [VocationIds.Miner, VocationIds.Quarryman, VocationIds.Smelter],
             [Resource.IronOre, Resource.CopperOre, Resource.Tin, Resource.SilverAndLead, Resource.Gold, Resource.GemsAndPearls], false,
             r => 0.9 * r.Ore),
-        new("smiths", "Smiths' guild", FactionType.Vocation, ["smith", "artificer"], [Resource.IronOre], false,
+        new("smiths", "Smiths' guild", FactionType.Vocation, [VocationIds.Smith, VocationIds.Artificer], [Resource.IronOre], false,
             r => Ramp(r.ListedOf(Resource.IronOre), 0.02, 0.08) * (0.5 + 0.5 * Ramp(r.MeanOf(Resource.Fuel), 0.33, 0.6)) * City(r)),
-        new("mariners", "Mariners' guild", FactionType.Vocation, ["sailor", "fisher", "shipwright"], [Resource.Fish], true,
+        new("mariners", "Mariners' guild", FactionType.Vocation, [VocationIds.Sailor, VocationIds.Fisher, VocationIds.Shipwright], [Resource.Fish], true,
             r => Ramp(r.Harbours, 0, 3) * (0.5 + 0.5 * Ramp(r.MeanOf(Resource.Fish), 0.28, 0.41))),
-        new("clothiers", "Clothiers' guild", FactionType.Vocation, ["weaver", "tailor", "tanner", "leatherworker"],
+        new("clothiers", "Clothiers' guild", FactionType.Vocation, [VocationIds.Weaver, VocationIds.Tailor, VocationIds.Tanner, VocationIds.Leatherworker],
             [Resource.Fibre, Resource.Dyes], false,
             r => (0.5 * Ramp(r.MeanOf(Resource.Fibre), 0.2, 0.47) + 0.3 * Ramp(r.MeanOf(Resource.Dyes), 0.03, 0.17)
                   + 0.2 * Ramp(r.MeanOf(Resource.Livestock), 0.33, 0.53)) * City(r)),
-        new("builders", "Builders' guild", FactionType.Vocation, ["mason", "carpenter"], [Resource.Stone, Resource.Timber], false,
+        new("builders", "Builders' guild", FactionType.Vocation, [VocationIds.Mason, VocationIds.Carpenter], [Resource.Stone, Resource.Timber], false,
             r => (0.6 * Ramp(r.MeanOf(Resource.Stone), 0.04, 0.22) + 0.4 * Ramp(r.MeanOf(Resource.Timber), 0.3, 0.65))
                  * City(r) * (0.5 + 0.5 * r.Urban)),
-        new("salters", "Salters' guild", FactionType.Vocation, ["salter"], [Resource.Salt], false,
+        new("salters", "Salters' guild", FactionType.Vocation, [VocationIds.Salter], [Resource.Salt], false,
             r => 0.9 * Ramp(r.ListedOf(Resource.Salt), 0, 0.04)),
-        new("caravaneers", "Caravan company", FactionType.Vocation, ["carter", "merchant", "innkeeper"],
+        new("caravaneers", "Caravan company", FactionType.Vocation, [VocationIds.Carter, VocationIds.Merchant, VocationIds.Innkeeper],
             [Resource.HorsesAndPackAnimals], false,
             r => r.Dry * Ramp(r.MeanOf(Resource.HorsesAndPackAnimals), 0.22, 0.4) * (0.5 + 0.5 * Ramp(r.BestTradeFactor, 0.5, 1))),
-        new("foresters", "Foresters' guild", FactionType.Vocation, ["forester", "hunter", "charcoalBurner"],
+        new("foresters", "Foresters' guild", FactionType.Vocation, [VocationIds.Forester, VocationIds.Hunter, VocationIds.CharcoalBurner],
             [Resource.Timber, Resource.FursAndIvory], false,
             r => 0.9 * (0.5 * Ramp(r.MeanOf(Resource.Timber), 0.3, 0.65) + 0.5 * Ramp(r.MeanOf(Resource.FursAndIvory), 0.02, 0.21))),
-        new("drovers", "Drovers' guild", FactionType.Vocation, ["herder", "butcher"],
+        new("drovers", "Drovers' guild", FactionType.Vocation, [VocationIds.Herder, VocationIds.Butcher],
             [Resource.Livestock, Resource.HorsesAndPackAnimals], false,
             r => 0.9 * r.Herd * r.Open),
-        new("apothecaries", "Apothecaries' guild", FactionType.Vocation, ["healer", "alchemist"],
+        new("apothecaries", "Apothecaries' guild", FactionType.Vocation, [VocationIds.Healer, VocationIds.Alchemist],
             [Resource.Herbs, Resource.Reagents, Resource.Spices], false,
             r => 0.4 * Ramp(r.MeanOf(Resource.Herbs), 0.3, 0.52) + 0.3 * Ramp(r.MeanOf(Resource.Reagents), 0, 0.015)
                  + 0.3 * Ramp(r.MeanOf(Resource.Spices), 0, 0.12)),
-        new("victuallers", "Victuallers' guild", FactionType.Vocation, ["miller", "baker", "brewer", "innkeeper"],
+        new("victuallers", "Victuallers' guild", FactionType.Vocation, [VocationIds.Miller, VocationIds.Baker, VocationIds.Brewer, VocationIds.Innkeeper],
             [Resource.Grain, Resource.Orchard], false,
             r => (0.5 * r.Grain + 0.5 * Ramp(r.MeanOf(Resource.Orchard), 0.22, 0.56)) * r.Urban * City(r)),
-        new("goldsmiths", "Goldsmiths' guild", FactionType.Vocation, ["jeweller"],
+        new("goldsmiths", "Goldsmiths' guild", FactionType.Vocation, [VocationIds.Jeweller],
             [Resource.Gold, Resource.SilverAndLead, Resource.GemsAndPearls], false,
             r => r.Precious * (0.5 + 0.5 * r.Wealth) * City(r)),
-        new("freeCompany", "Free company", FactionType.Vocation, ["soldier", "guard"], [], false,
+        new("freeCompany", "Free company", FactionType.Vocation, [VocationIds.Soldier, VocationIds.Guard], [], false,
             r => 0.5 * r.Rough + 0.5 * r.Poor),
-        new("thieves", "Thieves' guild", FactionType.Vocation, ["thief", "beggar"], [], false,
+        new("thieves", "Thieves' guild", FactionType.Vocation, [VocationIds.Thief, VocationIds.Beggar], [], false,
             r => r.Wealth * r.Urban * (0.5 + 0.5 * r.Uneven) * City(r)),
-        new("order", "Order", FactionType.Belief, ["priest", "scribe", "healer"], [], false,
+        new("order", "Order", FactionType.Belief, [VocationIds.Priest, VocationIds.Scribe, VocationIds.Healer], [], false,
             r => 0.35 + 0.65 * Math.Max(r.Arcane, 0.6 * r.Poor)),
-        new("circle", "Circle", FactionType.Magic, ["mage", "alchemist", "seer"], [Resource.ArcaneMaterials], false,
+        new("circle", "Circle", FactionType.Magic, [VocationIds.Mage, VocationIds.Alchemist, VocationIds.Seer], [Resource.ArcaneMaterials], false,
             r => r.Arcane),
-        new("greatHouse", "Great house", FactionType.Family, ["noble"], [], false,
+        new("greatHouse", "Great house", FactionType.Family, [VocationIds.Noble], [], false,
             r => 0.8 * (0.6 * r.Grain + 0.4 * r.People)),
         new("charteredTown", "Chartered town", FactionType.Place, [], [], false,
             r => r.Urban * (0.4 + 0.6 * r.Trade)),
@@ -194,23 +194,23 @@ public sealed class FactionRules
 
     private readonly FactionParameters _parameters;
     private readonly double _minorityBoost;
-    private readonly RaceParameters[] _races;
+    private readonly Race[] _races;
     private readonly HashSet<string> _vocations;
-    /// <summary>The colours that are colours, in the order of the Parameter Set, with their lightness.</summary>
+    /// <summary>The colours that are colours, in the order of the Catalogue, with their lightness.</summary>
     private readonly (string Id, double Lightness)[] _colours;
     /// <summary>Per race that is on, per colour of <see cref="_colours"/>: the place of the colour among the favourite colours of the race from 1, or 0.</summary>
     private readonly int[][] _favourite;
     private readonly uint _seed;
 
     /// <param name="seed">The seed of the foundation: it gives the draws.</param>
-    public FactionRules(ParameterSet parameters, uint seed = 0)
+    public FactionRules(ParameterSet parameters, Catalogue catalogue, uint seed = 0)
     {
         _parameters = parameters.Planning.Factions;
         _minorityBoost = Math.Max(0, parameters.Planning.Population.MinorityBoost);
-        _races = parameters.Races.Where(r => r.Enabled).ToArray();
-        _vocations = parameters.Vocations.Where(v => v.Enabled).Select(v => v.Id).ToHashSet(StringComparer.Ordinal);
-        _colours = parameters.Colours
-            .Select(c => (c.Id, Known: ColourParameters.TryLightness(c.Hex, out var lightness), Lightness: lightness))
+        _races = catalogue.Races.Where(r => r.Enabled).ToArray();
+        _vocations = catalogue.Vocations.Where(v => v.Enabled).Select(v => v.Id).ToHashSet(StringComparer.Ordinal);
+        _colours = catalogue.Colours
+            .Select(c => (c.Id, Known: Domain.Colour.TryLightness(c.Hex, out var lightness), Lightness: lightness))
             .Where(c => c.Known && !string.IsNullOrWhiteSpace(c.Id))
             .DistinctBy(c => c.Id)
             .Select(c => (c.Id, c.Lightness))
@@ -355,7 +355,7 @@ public sealed class FactionRules
         var reading = Read(land, races, prospects);
         var fits = Fits(reading);
 
-        // The races of the region in the order of the Parameter Set, with their share and their standing.
+        // The races of the region in the order of the Catalogue, with their share and their standing.
         var members = races.Races.OrderBy(k => k).ToArray();
         int Largest() => members.OrderByDescending(k => races.Persons[k]).ThenBy(k => k).First();
         double Share(int race) => races.Persons[race] / persons;

@@ -696,8 +696,8 @@ public class WorldTests
         Assert.NotEmpty(stone);
         Assert.All(stone, s => Assert.Contains(s.Variant, volcanicStone));
         // A Volcano has its own few kinds of flora and fauna, none of the sea.
-        var flora = parameters.Flora.ToDictionary(f => f.Id);
-        var fauna = parameters.Fauna.ToDictionary(f => f.Id);
+        var flora = world.Catalogue.Flora.ToDictionary(f => f.Id);
+        var fauna = world.Catalogue.Fauna.ToDictionary(f => f.Id);
         Assert.All(mountains, p =>
         {
             Assert.NotEmpty(p.Flora);

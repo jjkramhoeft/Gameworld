@@ -30,14 +30,14 @@ public sealed class RegionNameRules
     public const int HouseNameAttempts = 10;
 
     private readonly RegionNameParameters _parameters;
-    private readonly Dictionary<string, RaceParameters> _races = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Race> _races = new(StringComparer.Ordinal);
     private readonly uint _seed;
 
     /// <param name="seed">The seed of the foundation: it gives the draws.</param>
-    public RegionNameRules(ParameterSet parameters, uint seed = 0)
+    public RegionNameRules(ParameterSet parameters, Catalogue catalogue, uint seed = 0)
     {
         _parameters = parameters.Planning.Names;
-        foreach (var race in parameters.Races) _races.TryAdd(race.Id, race);
+        foreach (var race in catalogue.Races) _races.TryAdd(race.Id, race);
         _seed = seed;
     }
 
@@ -47,10 +47,10 @@ public sealed class RegionNameRules
         : persons > _parameters.LargeRegionPersons ? RegionNameSize.Large
         : RegionNameSize.Middling;
 
-    /// <summary>Whether a race is human; false for an id that is not a race of the Parameter Set.</summary>
+    /// <summary>Whether a race is human; false for an id that is not a race of the Catalogue.</summary>
     public bool IsHuman(string race) => _races.TryGetValue(race, out var r) && r.Human;
 
-    /// <summary>The name style of a race; Common for an id that is not a race of the Parameter Set.</summary>
+    /// <summary>The name style of a race; Common for an id that is not a race of the Catalogue.</summary>
     public NameStyle StyleOf(string race) => _races.TryGetValue(race, out var r) ? r.NameStyle : NameStyle.Common;
 
     /// <summary>

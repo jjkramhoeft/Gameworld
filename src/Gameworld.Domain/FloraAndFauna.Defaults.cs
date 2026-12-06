@@ -7,10 +7,10 @@ namespace Gameworld.Domain;
 // S1, S2 and S3 of the note. The flora end with one kind the note does not hold, the giant
 // mushrooms.
 
-public sealed partial record FloraParameters
+public sealed partial record FloraKind
 {
     /// <summary>The default list: 208 kinds of flora in eleven types, all on.</summary>
-    public static IReadOnlyList<FloraParameters> Defaults { get; } =
+    public static IReadOnlyList<FloraKind> All { get; } =
     [
         Make("spruce", "Spruce", FloraType.Tree, "Bor TMx"),
         Make("scotsPine", "Scots pine", FloraType.Tree, "Bor WSh TMx"),
@@ -224,10 +224,10 @@ public sealed partial record FloraParameters
     ];
 }
 
-public sealed partial record FaunaParameters
+public sealed partial record FaunaKind
 {
     /// <summary>The default list: 167 kinds of fauna in four types, all on.</summary>
-    public static IReadOnlyList<FaunaParameters> Defaults { get; } =
+    public static IReadOnlyList<FaunaKind> All { get; } =
     [
         Make("lemming", "Lemming", FaunaType.Critter, "Tun"),
         Make("arcticHare", "Arctic hare", FaunaType.Critter, "Ice Tun"),

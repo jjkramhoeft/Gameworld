@@ -61,7 +61,7 @@ public class SettlementNameTests
     public void Every_default_race_has_a_lexicon_of_its_own()
     {
         Assert.Equal(
-            ParameterSet.Default.Races.Select(r => r.Id).Order(StringComparer.Ordinal),
+            Catalogue.Default.Races.Select(r => r.Id).Order(StringComparer.Ordinal),
             SettlementNameLexicons.Races.Order(StringComparer.Ordinal));
         Assert.Null(SettlementNameLexicons.Of("nobody"));
     }
@@ -315,11 +315,11 @@ public class SettlementNameTests
     [Fact]
     public void A_race_without_a_lexicon_takes_that_of_its_name_style()
     {
-        var parameters = ParameterSet.Default with
+        var catalogue = Catalogue.Default with
         {
-            Races = [.. ParameterSet.Default.Races, ParameterSet.Default.Races[0] with { Id = "newcomers", NameStyle = NameStyle.Dark }],
+            Races = [.. Catalogue.Default.Races, Catalogue.Default.Races[0] with { Id = "newcomers", NameStyle = NameStyle.Dark }],
         };
-        var rules = new SettlementNameRules(parameters, 7);
+        var rules = new SettlementNameRules(catalogue, 7);
         Assert.Same(SettlementNameLexicons.Of("elf"), rules.LexiconOf("elf"));
         Assert.Same(SettlementNameLexicons.OfStyle(NameStyle.Dark), rules.LexiconOf("newcomers"));
         Assert.Same(SettlementNameLexicons.OfStyle(NameStyle.Common), rules.LexiconOf("nobody"));
@@ -356,7 +356,7 @@ public class SettlementNameTests
     [Fact]
     public void No_two_Prospects_of_a_region_get_the_same_name()
     {
-        var rules = new SettlementNameRules(ParameterSet.Default, 20261120);
+        var rules = new SettlementNameRules(Catalogue.Default, 20261120);
 
         // Twenty towns of one race with nothing to tell them apart.
         var towns = Enumerable.Range(0, 20)
@@ -379,7 +379,7 @@ public class SettlementNameTests
         Assert.Equal(new SettlementNaming(drawn.Name, race, drawn.Site), rules.Name([mixed])[0]);
 
         // Another seed gives other names.
-        var other = new SettlementNameRules(ParameterSet.Default, 7);
+        var other = new SettlementNameRules(Catalogue.Default, 7);
         Assert.NotEqual(names.Select(n => n.Name), other.Name(towns).Select(n => n.Name));
     }
 

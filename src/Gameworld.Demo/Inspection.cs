@@ -273,7 +273,7 @@ internal sealed class Inspection
     private PersonLooks? LooksOf(Looks? looks)
     {
         if (looks is null) return null;
-        var p = _world.Parameters;
+        var p = _world.Catalogue;
         return new PersonLooks(
             p.SkinColours.FirstOrDefault(c => c.Id == looks.SkinColour)?.Name,
             p.EyeColours.FirstOrDefault(c => c.Id == looks.EyeColour)?.Name,
@@ -308,7 +308,7 @@ internal sealed class Inspection
             _cells.ZoneType(root),
             _info.Ocean,
             bedrock,
-            _world.Parameters.Bedrocks.FirstOrDefault(b => b.Id == bedrock)?.Name,
+            _world.Catalogue.Bedrocks.FirstOrDefault(b => b.Bedrock == bedrock)?.Name,
             site,
             zone?.Cells.Count ?? 1,
             OceanOrigin(root),
@@ -406,7 +406,7 @@ internal sealed class Inspection
         int landCount = 0, oceanCount = 0, coastal = 0, withRiver = 0, navigable = 0, harbours = 0;
         double largestRiver = 0, largestMouth = 0;
         var types = new AreaSum<ElevationType>();
-        var bedrocks = new AreaSum<string>();
+        var bedrocks = new AreaSum<Bedrock>();
         var biomes = new AreaSum<Biome>();
         SpreadSum temperature = new(), precipitation = new(), prosperity = new(), supernatural = new(), heights = new();
         var resources = new ResourceSum();
@@ -468,20 +468,20 @@ internal sealed class Inspection
 
     // ───────────────────────── Names ─────────────────────────
 
-    private string RaceName(string id) => _world.Parameters.Races.FirstOrDefault(x => x.Id == id)?.Name ?? id;
+    private string RaceName(string id) => _world.Catalogue.Races.FirstOrDefault(x => x.Id == id)?.Name ?? id;
 
-    private string VocationName(string id) => _world.Parameters.Vocations.FirstOrDefault(x => x.Id == id)?.Name ?? id;
+    private string VocationName(string id) => _world.Catalogue.Vocations.FirstOrDefault(x => x.Id == id)?.Name ?? id;
 
-    private string BedrockName(string id) => _world.Parameters.Bedrocks.FirstOrDefault(x => x.Id == id)?.Name ?? id;
+    private string BedrockName(Bedrock bedrock) => _world.Catalogue.Bedrocks.FirstOrDefault(x => x.Bedrock == bedrock)?.Name ?? bedrock.ToString();
 
     private KindInfo FloraKind(string id) =>
-        _world.Parameters.Flora.FirstOrDefault(x => x.Id == id) is { } kind ? new(kind.Name, kind.Type.ToString()) : new(id, "");
+        _world.Catalogue.Flora.FirstOrDefault(x => x.Id == id) is { } kind ? new(kind.Name, kind.Type.ToString()) : new(id, "");
 
     private KindInfo FaunaKind(string id) =>
-        _world.Parameters.Fauna.FirstOrDefault(x => x.Id == id) is { } kind ? new(kind.Name, kind.Type.ToString()) : new(id, "");
+        _world.Catalogue.Fauna.FirstOrDefault(x => x.Id == id) is { } kind ? new(kind.Name, kind.Type.ToString()) : new(id, "");
 
     private ColourInfo? Colour(string? id) =>
-        _world.Parameters.Colours.FirstOrDefault(x => x.Id == id) is { } colour ? new(colour.Name, colour.Hex) : null;
+        _world.Catalogue.Colours.FirstOrDefault(x => x.Id == id) is { } colour ? new(colour.Name, colour.Hex) : null;
 
     /// <summary>Where the Prospect of a patch is placed. Null for a patch without one.</summary>
     private WorldPoint? SpotOf(PatchId patch) => _plan?.Prospects.FirstOrDefault(p => p.Patch == patch)?.Spot;
@@ -550,7 +550,7 @@ public sealed record ZoneInfo(
     RegionId Region,
     ElevationType ElevationType,
     bool Ocean,
-    string? Bedrock,
+    Bedrock? Bedrock,
     string? BedrockName,
     WorldPoint Site,
     int Cells,
@@ -679,8 +679,8 @@ public sealed record RaceLine(string Name, double Persons, RaceStanding Standing
 /// <param name="Seat">The patch of the Prospect the faction sits on.</param>
 /// <param name="SeatSpot">Where that Prospect is placed.</param>
 /// <param name="SeatHere">The seat is the patch under the pointer.</param>
-/// <param name="MainColour">Its main colour. Null when the Parameter Set has no colours.</param>
-/// <param name="SecondaryColour">Its secondary colour. Null when the Parameter Set has fewer than two colours.</param>
+/// <param name="MainColour">Its main colour. Null when the Catalogue has no colours.</param>
+/// <param name="SecondaryColour">Its secondary colour. Null when the Catalogue has fewer than two colours.</param>
 public sealed record FactionInfo(
     int Slot, FactionRole Role, FactionType Type, FactionForm Form, string LeadRace, string? Kind,
     string[] Vocations, OppositionGround? Ground, double Grip, PatchId? Seat, WorldPoint? SeatSpot, bool SeatHere,

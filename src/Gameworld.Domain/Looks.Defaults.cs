@@ -30,7 +30,7 @@ internal static class Worn
         "halfling", "gnome", "orc", "amberbloods", "swiftborn", "flinchless", "stillfaces", "catfolk",
     ];
 
-    internal static WearerParameters By(
+    internal static WornBy By(
         Sex? sex = null, string[]? races = null, WealthLevel from = Destitute, WealthLevel to = Rich,
         string[]? vocations = null, int? fromAge = null, int? toAge = null, bool? married = null) => new()
         {
@@ -45,10 +45,10 @@ internal static class Worn
         };
 }
 
-public sealed partial record SkinColourParameters
+public sealed partial record SkinColour
 {
     /// <summary>The default list: 32 skin colours, twelve human tones and twenty of the other races.</summary>
-    public static IReadOnlyList<SkinColourParameters> Defaults { get; } =
+    public static IReadOnlyList<SkinColour> All { get; } =
     [
         // The human tones, from light to dark
         new("veryFairCool", "Very fair, cool", "very fair skin with a cool pink undertone, lightly freckled"),
@@ -87,10 +87,10 @@ public sealed partial record SkinColourParameters
     ];
 }
 
-public sealed partial record EyeColourParameters
+public sealed partial record EyeColour
 {
     /// <summary>The default list: 27 eye colours, eight human ones and nineteen of the other races.</summary>
-    public static IReadOnlyList<EyeColourParameters> Defaults { get; } =
+    public static IReadOnlyList<EyeColour> All { get; } =
     [
         // The human colours
         new("blue", "Blue", "clear blue eyes"),
@@ -125,10 +125,10 @@ public sealed partial record EyeColourParameters
     ];
 }
 
-public sealed partial record HairColourParameters
+public sealed partial record HairColour
 {
     /// <summary>The default list: 23 hair colours. Ten are the base colours, four those of age and nine those of single races.</summary>
-    public static IReadOnlyList<HairColourParameters> Defaults { get; } =
+    public static IReadOnlyList<HairColour> All { get; } =
     [
         // The base colours
         new("black", "Black", "jet black hair with a faint blue sheen") { Greying = "greyingDark" },
@@ -159,10 +159,10 @@ public sealed partial record HairColourParameters
     ];
 }
 
-public sealed partial record HairstyleParameters
+public sealed partial record Hairstyle
 {
     /// <summary>The default list: 46 hairstyles, all on. Every default race has one for each sex.</summary>
-    public static IReadOnlyList<HairstyleParameters> Defaults { get; } =
+    public static IReadOnlyList<Hairstyle> All { get; } =
     [
         // Women
         Make("looseWithCirclet", "Loose with circlet", By(Female, ["midlanders", "flinchless", "elf"], toAge: 30, married: false)),
@@ -216,10 +216,10 @@ public sealed partial record HairstyleParameters
     ];
 }
 
-public sealed partial record OutfitParameters
+public sealed partial record Outfit
 {
     /// <summary>The default list: 72 outfits, all on. Every default race has one for each sex at each wealth.</summary>
-    public static IReadOnlyList<OutfitParameters> Defaults { get; } =
+    public static IReadOnlyList<Outfit> All { get; } =
     [
         // Women
         Make("kirtleAndApron", "Kirtle and apron", By(Female, Midland, from: Poor, to: Common), "grey", "white"),
@@ -299,10 +299,10 @@ public sealed partial record OutfitParameters
     ];
 }
 
-public sealed partial record AccessoryParameters
+public sealed partial record Accessory
 {
     /// <summary>The default list: 51 accessories, all on, of eight kinds.</summary>
-    public static IReadOnlyList<AccessoryParameters> Defaults { get; } =
+    public static IReadOnlyList<Accessory> All { get; } =
     [
         // Necklaces
         Make("amberAndGlassBeadString", "Amber and glass bead string", Necklace, By(Female, ["northmen"])),

@@ -28,6 +28,13 @@ if (options.ExportSchema is { } schemaPath)
     return 0;
 }
 
+if (options.ExportCatalogue is { } cataloguePath)
+{
+    File.WriteAllText(cataloguePath, Catalogue.Default.ToJson() + Environment.NewLine);
+    Console.WriteLine($"Wrote the Catalogue to {cataloguePath}");
+    return 0;
+}
+
 var parameters = options.ParametersPath is { } path ? ParameterSet.Load(path) : ParameterSet.Default;
 var foundation = new Foundation(Seed.FromText(options.Seed), World.GeneratorVersion, parameters);
 var world = new World(foundation);
@@ -129,6 +136,7 @@ internal sealed record Options
     public bool WriteRegions { get; init; } = true;
     public string? ExportParameters { get; init; }
     public string? ExportSchema { get; init; }
+    public string? ExportCatalogue { get; init; }
 
     public static Options? Parse(string[] args)
     {
@@ -159,6 +167,7 @@ internal sealed record Options
                     case "--no-regions": o = o with { WriteRegions = false }; break;
                     case "--export-parameters": o = o with { ExportParameters = Value() }; break;
                     case "--export-schema": o = o with { ExportSchema = Value() }; break;
+                    case "--export-catalogue": o = o with { ExportCatalogue = Value() }; break;
                     case "-h" or "--help":
                         Help();
                         return null;
@@ -193,5 +202,7 @@ internal sealed record Options
           --export-parameters <file>  write the default Parameter Set to a json file and stop
           --export-schema <file>      write the JSON Schema of the Parameter Set (the help text of
                                       every parameter) to a file and stop
+          --export-catalogue <file>   write the Catalogue (the races, the vocations and the other
+                                      lists, with their texts) to a json file and stop
         """);
 }

@@ -30,10 +30,10 @@ public class ResourceRulesTests
         (Biome.Volcano, 6, 10, 600),
     ];
 
-    private static readonly string[] Bedrocks =
+    private static readonly Bedrock[] Bedrocks =
     [
-        BedrockIds.Shield, BedrockIds.FoldBelt, BedrockIds.Granite, BedrockIds.Volcanic, BedrockIds.Basalt,
-        BedrockIds.Ophiolite, BedrockIds.Carbonate, BedrockIds.Clastic, BedrockIds.Alluvium,
+        Bedrock.Shield, Bedrock.FoldBelt, Bedrock.Granite, Bedrock.Volcanic, Bedrock.Basalt,
+        Bedrock.Ophiolite, Bedrock.Carbonate, Bedrock.Clastic, Bedrock.Alluvium,
     ];
 
     private static readonly ElevationType[] LandTypes =
@@ -58,7 +58,7 @@ public class ResourceRulesTests
     private static LandResourceInput Land(
         BiomeRecord biome,
         ElevationType zoneType,
-        string bedrock,
+        Bedrock bedrock,
         bool coastal = false,
         bool riverPoor = false,
         WaterSite water = default,
@@ -238,7 +238,7 @@ public class ResourceRulesTests
     [Fact]
     public void EveryVariantTheRulesGiveHasTextsInTheDefaultResourceList()
     {
-        var texts = ParameterSet.Default.Resources;
+        var texts = Catalogue.Default.Resources;
         void Check(PatchResources result)
         {
             foreach (var resource in ResourceCatalog.All)
@@ -266,7 +266,7 @@ public class ResourceRulesTests
     {
         // T = 12, T₀ = 13, P = 800: m = 800 / 380 = 2.1, a broadleaf forest. tg = 12 + 5.5 = 17.5, season = 1.
         var result = ResourceRules.Land(Land(Record(Biome.TemperateBroadleafForest),
-            ElevationType.Lowland, BedrockIds.Carbonate, water: River(3)));
+            ElevationType.Lowland, Bedrock.Carbonate, water: River(3)));
 
         // Bread wheat: 17.5 °C is on [15, 23] and 800 mm on [750, 900], lowland farmland 1, soil 1.
         Assert.Equal(1, result.AmountOf(Resource.Grain), 12);
@@ -312,7 +312,7 @@ public class ResourceRulesTests
         foreach (var patch in Coords(200))
         {
             var result = ResourceRules.Land(Land(Record(Biome.IceAndSnow),
-                ElevationType.FlatLand, BedrockIds.Alluvium, patch: patch, zone: patch));
+                ElevationType.FlatLand, Bedrock.Alluvium, patch: patch, zone: patch));
 
             // Stone is the one resource any land patch can roll (2 % here).
             foreach (var resource in ResourceCatalog.All)
@@ -330,7 +330,7 @@ public class ResourceRulesTests
         var coal = 0;
         foreach (var patch in Coords(2000))
         {
-            var fuel = ResourceRules.Land(Land(Record(Biome.ColdDesert), ElevationType.Hills, BedrockIds.Clastic,
+            var fuel = ResourceRules.Land(Land(Record(Biome.ColdDesert), ElevationType.Hills, Bedrock.Clastic,
                 patch: patch))[Resource.Fuel];
             if (fuel.Variant != "coal") continue;
             coal++;
@@ -341,7 +341,7 @@ public class ResourceRulesTests
 
         foreach (var patch in Coords(2000))
         {
-            var fuel = ResourceRules.Land(Land(Record(Biome.ColdDesert), ElevationType.Hills, BedrockIds.Shield,
+            var fuel = ResourceRules.Land(Land(Record(Biome.ColdDesert), ElevationType.Hills, Bedrock.Shield,
                 patch: patch))[Resource.Fuel];
             Assert.Equal("dung fuel", fuel.Variant);
             Assert.Equal(ResourceOrigin.Potential, fuel.Origin);
@@ -351,7 +351,7 @@ public class ResourceRulesTests
     [Fact]
     public void Land_StreamTinNeedsATinLoad()
     {
-        int Count(double tinLoad, double river, string bedrock, double maxAmount)
+        int Count(double tinLoad, double river, Bedrock bedrock, double maxAmount)
         {
             var found = 0;
             foreach (var patch in Coords(2000))
@@ -367,19 +367,19 @@ public class ResourceRulesTests
             return found;
         }
 
-        Assert.Equal(0, Count(0, 3, BedrockIds.Shield, 1));
-        Assert.InRange(Count(1, 3, BedrockIds.Shield, 1), 600, 800);        // chance 0.35
-        Assert.InRange(Count(0.5, 3, BedrockIds.Shield, 0.7), 280, 420);    // chance 0.175, rich 0.4 + 0.3
-        Assert.Equal(0, Count(1, 0.5, BedrockIds.Shield, 1));               // needs river ≥ 1
-        Assert.Equal(0, Count(1, 3, BedrockIds.Clastic, 1));                // not on copper bedrock
+        Assert.Equal(0, Count(0, 3, Bedrock.Shield, 1));
+        Assert.InRange(Count(1, 3, Bedrock.Shield, 1), 600, 800);        // chance 0.35
+        Assert.InRange(Count(0.5, 3, Bedrock.Shield, 0.7), 280, 420);    // chance 0.175, rich 0.4 + 0.3
+        Assert.Equal(0, Count(1, 0.5, Bedrock.Shield, 1));               // needs river ≥ 1
+        Assert.Equal(0, Count(1, 3, Bedrock.Clastic, 1));                // not on copper bedrock
     }
 
     [Fact]
     public void Land_RiversIrrigateTheDatePalm()
     {
         // Hot desert, 150 mm. Date palm water 100 / 200 / 300 / 400, needs a river.
-        var dry = ResourceRules.Land(Land(Record(Biome.HotDesert), ElevationType.FlatLand, BedrockIds.Alluvium));
-        var wet = ResourceRules.Land(Land(Record(Biome.HotDesert), ElevationType.FlatLand, BedrockIds.Alluvium,
+        var dry = ResourceRules.Land(Land(Record(Biome.HotDesert), ElevationType.FlatLand, Bedrock.Alluvium));
+        var wet = ResourceRules.Land(Land(Record(Biome.HotDesert), ElevationType.FlatLand, Bedrock.Alluvium,
             water: River(10)));
 
         // Without a river: trap(150) = 0.5, × 0.25 for the missing river.
@@ -405,12 +405,12 @@ public class ResourceRulesTests
         foreach (var zone in Coords(400))
         {
             var rich = ResourceRules.Land(Land(Record(Biome.TropicalRainForest), ElevationType.Lowland,
-                BedrockIds.Shield, zone: zone));
+                Bedrock.Shield, zone: zone));
             if (rich.AmountOf(Resource.Spices) > 0) withSpices++;
 
             // Boost 0 closes every boosted gate; honey still gives the stimulant.
             var poor = ResourceRules.Land(Land(Record(Biome.TropicalRainForest), ElevationType.Lowland,
-                BedrockIds.Shield, prosperity: 0, zone: zone));
+                Bedrock.Shield, prosperity: 0, zone: zone));
             if (poor.AmountOf(Resource.Spices) > 0) poorWithSpices++;
             Assert.Equal(0, poor.AmountOf(Resource.Dyes));
             Assert.Equal(0, poor.AmountOf(Resource.FursAndIvory));
@@ -429,7 +429,7 @@ public class ResourceRulesTests
         foreach (var zone in Coords(1000))
         {
             var furs = ResourceRules.Land(Land(Record(Biome.BorealForest), ElevationType.Lowland,
-                BedrockIds.Shield, zone: zone))[Resource.FursAndIvory];
+                Bedrock.Shield, zone: zone))[Resource.FursAndIvory];
             if (furs.Amount == 0) continue;
             gated++;
             Assert.Equal(0.85, furs.Amount, 12);
@@ -443,26 +443,26 @@ public class ResourceRulesTests
     {
         var broadleaf = Record(Biome.TemperateBroadleafForest);
 
-        var open = ResourceRules.Land(Land(broadleaf, ElevationType.Lowland, BedrockIds.Shield, coastal: true));
+        var open = ResourceRules.Land(Land(broadleaf, ElevationType.Lowland, Bedrock.Shield, coastal: true));
         Assert.Equal(0.8, open.AmountOf(Resource.Fish), 12);
         Assert.Contains(open[Resource.Fish].Variant, new[] { "sardine and anchovy", "oysters and mussels" });
 
-        var harbour = ResourceRules.Land(Land(broadleaf, ElevationType.Lowland, BedrockIds.Shield, coastal: true,
+        var harbour = ResourceRules.Land(Land(broadleaf, ElevationType.Lowland, Bedrock.Shield, coastal: true,
             water: new WaterSite(0, 0, 0, true, 0, 0)));
         Assert.Equal(1, harbour.AmountOf(Resource.Fish), 12);
 
-        var mangrove = ResourceRules.Land(Land(Record(Biome.Mangrove), ElevationType.FlatLand, BedrockIds.Alluvium,
+        var mangrove = ResourceRules.Land(Land(Record(Biome.Mangrove), ElevationType.FlatLand, Bedrock.Alluvium,
             coastal: true));
         Assert.Equal(0.9, mangrove.AmountOf(Resource.Fish), 12);
         Assert.Equal("crabs, lobsters and shrimp", mangrove[Resource.Fish].Variant);
 
         // A 10 km² lake: 0.45 + 0.3 · 0.5, above the 0.3 of its small river.
-        var lake = ResourceRules.Land(Land(broadleaf, ElevationType.Lowland, BedrockIds.Shield,
+        var lake = ResourceRules.Land(Land(broadleaf, ElevationType.Lowland, Bedrock.Shield,
             water: new WaterSite(2, 0, 10e6, false, 0, 0)));
         Assert.Equal(0.6, lake.AmountOf(Resource.Fish), 12);
         Assert.Equal("lake fish", lake[Resource.Fish].Variant);
 
-        var largeRiver = ResourceRules.Land(Land(broadleaf, ElevationType.Lowland, BedrockIds.Shield, water: River(90)));
+        var largeRiver = ResourceRules.Land(Land(broadleaf, ElevationType.Lowland, Bedrock.Shield, water: River(90)));
         Assert.Equal(0.7, largeRiver.AmountOf(Resource.Fish), 12);
         Assert.Equal("sturgeon", largeRiver[Resource.Fish].Variant);
     }
@@ -474,7 +474,7 @@ public class ResourceRulesTests
         foreach (var patch in Coords(300))
         {
             var stone = ResourceRules.Land(Land(Record(Biome.BorealForest), ElevationType.Mountains,
-                BedrockIds.Carbonate, patch: patch))[Resource.Stone];
+                Bedrock.Carbonate, patch: patch))[Resource.Stone];
             Assert.InRange(stone.Amount, 0.35, 1);
             Assert.Contains(stone.Variant, new[] { "limestone", "marble" });
             Assert.Equal(ResourceOrigin.Deposit, stone.Origin);
@@ -485,7 +485,7 @@ public class ResourceRulesTests
         foreach (var patch in Coords(2000))
         {
             var stone = ResourceRules.Land(Land(Record(Biome.TemperateGrassland), ElevationType.FlatLand,
-                BedrockIds.Alluvium, patch: patch))[Resource.Stone];
+                Bedrock.Alluvium, patch: patch))[Resource.Stone];
             if (stone.Amount == 0) continue;
             found++;
             Assert.Equal("field stone and boulders", stone.Variant);
@@ -503,7 +503,7 @@ public class ResourceRulesTests
         foreach (var patch in Coords(2000))
         {
             var stone = ResourceRules.Land(Land(Record(Biome.TemperateGrassland), ElevationType.FlatLand,
-                BedrockIds.Clastic, patch: patch))[Resource.Stone];
+                Bedrock.Clastic, patch: patch))[Resource.Stone];
             if (stone.Variant != "gypsum and alabaster") continue;
             gypsum++;
             Assert.Equal(ResourceOrigin.Deposit, stone.Origin);
@@ -514,9 +514,9 @@ public class ResourceRulesTests
         foreach (var patch in Coords(500))
         {
             Assert.NotEqual("gypsum and alabaster", ResourceRules.Land(Land(Record(Biome.TemperateGrassland),
-                ElevationType.Mountains, BedrockIds.Clastic, patch: patch))[Resource.Stone].Variant);
+                ElevationType.Mountains, Bedrock.Clastic, patch: patch))[Resource.Stone].Variant);
             Assert.NotEqual("gypsum and alabaster", ResourceRules.Land(Land(Record(Biome.TemperateGrassland),
-                ElevationType.FlatLand, BedrockIds.Carbonate, patch: patch))[Resource.Stone].Variant);
+                ElevationType.FlatLand, Bedrock.Carbonate, patch: patch))[Resource.Stone].Variant);
         }
     }
 
@@ -528,7 +528,7 @@ public class ResourceRulesTests
         foreach (var patch in Coords(2000))
         {
             var reagents = ResourceRules.Land(Land(Record(Biome.TemperateMixedForest), ElevationType.Mountains,
-                BedrockIds.Volcanic, patch: patch))[Resource.Reagents];
+                Bedrock.Volcanic, patch: patch))[Resource.Reagents];
             if (reagents.Amount == 0) continue;
             found++;
             Assert.Contains(reagents.Variant, new[] { "alum", "sulphur", "quicksilver" });
@@ -542,13 +542,13 @@ public class ResourceRulesTests
         foreach (var patch in Coords(2000))
         {
             Assert.Equal(0, ResourceRules.Land(Land(Record(Biome.TemperateMixedForest), ElevationType.Mountains,
-                BedrockIds.Shield, patch: patch)).AmountOf(Resource.Reagents));
+                Bedrock.Shield, patch: patch)).AmountOf(Resource.Reagents));
             // The low volcanic ground has none either.
             Assert.Equal(0, ResourceRules.Land(Land(Record(Biome.TemperateMixedForest), ElevationType.Lowland,
-                BedrockIds.Volcanic, patch: patch)).AmountOf(Resource.Reagents));
+                Bedrock.Volcanic, patch: patch)).AmountOf(Resource.Reagents));
 
             var clastic = ResourceRules.Land(Land(Record(Biome.TemperateMixedForest), ElevationType.Lowland,
-                BedrockIds.Clastic, patch: patch))[Resource.Reagents];
+                Bedrock.Clastic, patch: patch))[Resource.Reagents];
             if (clastic.Amount > 0)
             {
                 shale++;
@@ -557,7 +557,7 @@ public class ResourceRulesTests
             }
 
             var carbonate = ResourceRules.Land(Land(Record(Biome.TemperateMixedForest), ElevationType.Hills,
-                BedrockIds.Carbonate, patch: patch))[Resource.Reagents];
+                Bedrock.Carbonate, patch: patch))[Resource.Reagents];
             if (carbonate.Amount > 0)
             {
                 cave++;
@@ -580,7 +580,7 @@ public class ResourceRulesTests
             foreach (var patch in Coords(60))
             {
                 var result = ResourceRules.Land(Land(Record(Biome.HotDesert), ElevationType.FlatLand,
-                    BedrockIds.Alluvium, riverPoor: true, patch: patch, zone: zone));
+                    Bedrock.Alluvium, riverPoor: true, patch: patch, zone: zone));
                 saltHere |= result.AmountOf(Resource.Salt) > 0;
                 var reagents = result[Resource.Reagents];
                 if (reagents.Amount == 0) continue;
@@ -596,33 +596,33 @@ public class ResourceRulesTests
     [Fact]
     public void Land_HerbsFollowTheBiomeAndTheHeight()
     {
-        var shrubland = ResourceRules.Land(Land(Record(Biome.WoodlandAndShrubland), ElevationType.Lowland, BedrockIds.Shield));
+        var shrubland = ResourceRules.Land(Land(Record(Biome.WoodlandAndShrubland), ElevationType.Lowland, Bedrock.Shield));
         Assert.Equal(0.8, shrubland.AmountOf(Resource.Herbs), 12);
         Assert.Contains(shrubland[Resource.Herbs].Variant, new[] { "sage", "thyme and rosemary", "poppy" });
         Assert.Equal(ResourceOrigin.Potential, shrubland[Resource.Herbs].Origin);
 
         // + 0.15 in hills and mountains.
-        var hills = ResourceRules.Land(Land(Record(Biome.WoodlandAndShrubland), ElevationType.Hills, BedrockIds.Shield));
+        var hills = ResourceRules.Land(Land(Record(Biome.WoodlandAndShrubland), ElevationType.Hills, Bedrock.Shield));
         Assert.Equal(0.95, hills.AmountOf(Resource.Herbs), 12);
         Assert.Contains(hills[Resource.Herbs].Variant, new[] { "sage", "thyme and rosemary", "poppy" });
 
-        var mountains = ResourceRules.Land(Land(Record(Biome.TemperateBroadleafForest), ElevationType.Mountains, BedrockIds.Shield));
+        var mountains = ResourceRules.Land(Land(Record(Biome.TemperateBroadleafForest), ElevationType.Mountains, Bedrock.Shield));
         Assert.Equal(0.75, mountains.AmountOf(Resource.Herbs), 12);
         Assert.Contains(mountains[Resource.Herbs].Variant, new[] { "gentian", "arnica" });
 
         // A desert keeps its own herbs in the mountains, and reaches the listing only there.
-        var desert = ResourceRules.Land(Land(Record(Biome.HotDesert), ElevationType.Mountains, BedrockIds.Shield));
+        var desert = ResourceRules.Land(Land(Record(Biome.HotDesert), ElevationType.Mountains, Bedrock.Shield));
         Assert.Equal(0.25, desert.AmountOf(Resource.Herbs), 12);
         Assert.Contains(desert[Resource.Herbs].Variant, new[] { "aloe", "senna" });
 
         foreach (var type in LandTypes)
-            Assert.Equal(0, ResourceRules.Land(Land(Record(Biome.IceAndSnow), type, BedrockIds.Shield)).AmountOf(Resource.Herbs));
+            Assert.Equal(0, ResourceRules.Land(Land(Record(Biome.IceAndSnow), type, Bedrock.Shield)).AmountOf(Resource.Herbs));
 
         // Every other land biome has herbs, with a variant.
         foreach (var climate in Climates)
         {
             if (climate.Biome == Biome.IceAndSnow) continue;
-            var herbs = ResourceRules.Land(Land(Record(climate.Biome), ElevationType.Lowland, BedrockIds.Shield))[Resource.Herbs];
+            var herbs = ResourceRules.Land(Land(Record(climate.Biome), ElevationType.Lowland, Bedrock.Shield))[Resource.Herbs];
             Assert.True(herbs.Amount > 0);
             Assert.NotNull(herbs.Variant);
         }
@@ -631,35 +631,35 @@ public class ResourceRulesTests
     [Fact]
     public void Land_PackAnimalsOfTheColdAndOfTheTropicalForests()
     {
-        var tundra = ResourceRules.Land(Land(Record(Biome.Tundra), ElevationType.Lowland, BedrockIds.Shield));
+        var tundra = ResourceRules.Land(Land(Record(Biome.Tundra), ElevationType.Lowland, Bedrock.Shield));
         Assert.Equal(0.3, tundra.AmountOf(Resource.HorsesAndPackAnimals), 12);
         Assert.Contains(tundra[Resource.HorsesAndPackAnimals].Variant, new[] { "reindeer", "sled dogs" });
 
-        var boreal = ResourceRules.Land(Land(Record(Biome.BorealForest), ElevationType.Lowland, BedrockIds.Shield));
+        var boreal = ResourceRules.Land(Land(Record(Biome.BorealForest), ElevationType.Lowland, Bedrock.Shield));
         Assert.Equal(0.25, boreal.AmountOf(Resource.HorsesAndPackAnimals), 12);
         Assert.Equal("reindeer", boreal[Resource.HorsesAndPackAnimals].Variant);
 
         // Ice: sled dogs on the coast only.
-        var inland = ResourceRules.Land(Land(Record(Biome.IceAndSnow), ElevationType.FlatLand, BedrockIds.Shield));
+        var inland = ResourceRules.Land(Land(Record(Biome.IceAndSnow), ElevationType.FlatLand, Bedrock.Shield));
         Assert.Equal(0, inland.AmountOf(Resource.HorsesAndPackAnimals));
-        var coast = ResourceRules.Land(Land(Record(Biome.IceAndSnow), ElevationType.FlatLand, BedrockIds.Shield, coastal: true));
+        var coast = ResourceRules.Land(Land(Record(Biome.IceAndSnow), ElevationType.FlatLand, Bedrock.Shield, coastal: true));
         Assert.Equal(0.25, coast.AmountOf(Resource.HorsesAndPackAnimals), 12);
         Assert.Equal("sled dogs", coast[Resource.HorsesAndPackAnimals].Variant);
 
-        var rainForest = ResourceRules.Land(Land(Record(Biome.TropicalRainForest), ElevationType.Lowland, BedrockIds.Shield));
+        var rainForest = ResourceRules.Land(Land(Record(Biome.TropicalRainForest), ElevationType.Lowland, Bedrock.Shield));
         Assert.Equal(0.25, rainForest.AmountOf(Resource.HorsesAndPackAnimals), 12);
         Assert.Equal("elephants", rainForest[Resource.HorsesAndPackAnimals].Variant);
 
-        var dryForest = ResourceRules.Land(Land(Record(Biome.TropicalDryForest), ElevationType.FlatLand, BedrockIds.Shield));
+        var dryForest = ResourceRules.Land(Land(Record(Biome.TropicalDryForest), ElevationType.FlatLand, Bedrock.Shield));
         Assert.Equal(0.3, dryForest.AmountOf(Resource.HorsesAndPackAnimals), 12);
         Assert.Equal("elephants", dryForest[Resource.HorsesAndPackAnimals].Variant);
 
         // The high ground keeps its mules: mounts 0.3 × 0.7 against 0.3 × pasture 0.45.
-        var dryHills = ResourceRules.Land(Land(Record(Biome.TropicalDryForest), ElevationType.Hills, BedrockIds.Shield));
+        var dryHills = ResourceRules.Land(Land(Record(Biome.TropicalDryForest), ElevationType.Hills, Bedrock.Shield));
         Assert.Equal(0.21, dryHills.AmountOf(Resource.HorsesAndPackAnimals), 12);
         Assert.Equal("donkeys and mules", dryHills[Resource.HorsesAndPackAnimals].Variant);
 
-        var grassland = ResourceRules.Land(Land(Record(Biome.TemperateGrassland), ElevationType.Lowland, BedrockIds.Shield));
+        var grassland = ResourceRules.Land(Land(Record(Biome.TemperateGrassland), ElevationType.Lowland, Bedrock.Shield));
         Assert.Equal("horses", grassland[Resource.HorsesAndPackAnimals].Variant);
     }
 
@@ -696,7 +696,7 @@ public class ResourceRulesTests
             var found = 0;
             foreach (var patch in Coords(2000))
             {
-                var arcane = ResourceRules.Land(Land(Record(Biome.ColdDesert), ElevationType.Lowland, BedrockIds.Shield,
+                var arcane = ResourceRules.Land(Land(Record(Biome.ColdDesert), ElevationType.Lowland, Bedrock.Shield,
                     patch: patch, supernatural: supernatural))[Resource.ArcaneMaterials];
                 if (arcane.Amount == 0) continue;
                 found++;
@@ -714,7 +714,7 @@ public class ResourceRulesTests
         // The prosperity boost does not apply: poor land has as much.
         var poor = 0;
         foreach (var patch in Coords(2000))
-            if (ResourceRules.Land(Land(Record(Biome.ColdDesert), ElevationType.Lowland, BedrockIds.Shield,
+            if (ResourceRules.Land(Land(Record(Biome.ColdDesert), ElevationType.Lowland, Bedrock.Shield,
                     prosperity: 0, patch: patch, supernatural: 100)).AmountOf(Resource.ArcaneMaterials) > 0)
                 poor++;
         Assert.Equal(StarMetal(100), poor);
@@ -723,7 +723,7 @@ public class ResourceRulesTests
     [Fact]
     public void Land_ArcaneKindsLieWhereTheirConditionsHold()
     {
-        string[] Variants(BiomeRecord biome, ElevationType type, string bedrock, bool coastal = false,
+        string[] Variants(BiomeRecord biome, ElevationType type, Bedrock bedrock, bool coastal = false,
             WaterSite water = default, double prosperity = 0.5)
         {
             var found = new SortedSet<string>(StringComparer.Ordinal);
@@ -736,32 +736,32 @@ public class ResourceRulesTests
             return [.. found];
         }
 
-        Assert.Equal(new[] { "truesilver" }, Variants(Record(Biome.TemperateGrassland), ElevationType.Mountains, BedrockIds.Granite));
-        Assert.Equal(new[] { "stormglass" }, Variants(Record(Biome.TemperateGrassland), ElevationType.Lowland, BedrockIds.Shield));
-        Assert.Empty(Variants(Record(Biome.TemperateGrassland), ElevationType.Hills, BedrockIds.Shield));
+        Assert.Equal(new[] { "truesilver" }, Variants(Record(Biome.TemperateGrassland), ElevationType.Mountains, Bedrock.Granite));
+        Assert.Equal(new[] { "stormglass" }, Variants(Record(Biome.TemperateGrassland), ElevationType.Lowland, Bedrock.Shield));
+        Assert.Empty(Variants(Record(Biome.TemperateGrassland), ElevationType.Hills, Bedrock.Shield));
 
         // Broadleaf lowland, T = 12: the sap of Elanor, and elderwood only where the prosperity is low.
-        Assert.Equal(new[] { "sap of Elanor" }, Variants(Record(Biome.TemperateBroadleafForest), ElevationType.Lowland, BedrockIds.Shield));
+        Assert.Equal(new[] { "sap of Elanor" }, Variants(Record(Biome.TemperateBroadleafForest), ElevationType.Lowland, Bedrock.Shield));
         Assert.Equal(new[] { "elderwood", "sap of Elanor" },
-            Variants(Record(Biome.TemperateBroadleafForest), ElevationType.Lowland, BedrockIds.Shield, prosperity: 0.2));
+            Variants(Record(Biome.TemperateBroadleafForest), ElevationType.Lowland, Bedrock.Shield, prosperity: 0.2));
 
         // Hot desert at 26 °C: star metal and sunstone. Clastic hills add dragonbone (m < 1).
         Assert.Equal(new[] { "star metal", "sunstone" },
-            Variants(Record(Biome.HotDesert), ElevationType.Lowland, BedrockIds.Shield));
-        Assert.Contains("dragonbone", Variants(Record(Biome.HotDesert), ElevationType.Hills, BedrockIds.Clastic));
+            Variants(Record(Biome.HotDesert), ElevationType.Lowland, Bedrock.Shield));
+        Assert.Contains("dragonbone", Variants(Record(Biome.HotDesert), ElevationType.Hills, Bedrock.Clastic));
 
         // Tundra: the frost-lotus needs water; in subpolar mountains there is windcrystal.
-        Assert.Empty(Variants(Record(Biome.Tundra), ElevationType.Lowland, BedrockIds.Shield));
-        Assert.Equal(new[] { "frost-lotus" }, Variants(Record(Biome.Tundra), ElevationType.Lowland, BedrockIds.Shield, water: River(2)));
-        Assert.Equal(new[] { "windcrystal" }, Variants(Record(Biome.Tundra), ElevationType.Mountains, BedrockIds.Shield));
+        Assert.Empty(Variants(Record(Biome.Tundra), ElevationType.Lowland, Bedrock.Shield));
+        Assert.Equal(new[] { "frost-lotus" }, Variants(Record(Biome.Tundra), ElevationType.Lowland, Bedrock.Shield, water: River(2)));
+        Assert.Equal(new[] { "windcrystal" }, Variants(Record(Biome.Tundra), ElevationType.Mountains, Bedrock.Shield));
 
         // Rain forest at T₀ = 26: moonpearls on the coast.
-        Assert.Empty(Variants(Record(Biome.TropicalRainForest), ElevationType.Lowland, BedrockIds.Shield));
-        Assert.Equal(new[] { "moonpearls" }, Variants(Record(Biome.TropicalRainForest), ElevationType.Lowland, BedrockIds.Shield, coastal: true));
+        Assert.Empty(Variants(Record(Biome.TropicalRainForest), ElevationType.Lowland, Bedrock.Shield));
+        Assert.Equal(new[] { "moonpearls" }, Variants(Record(Biome.TropicalRainForest), ElevationType.Lowland, Bedrock.Shield, coastal: true));
 
         // Wet volcanic and carbonate highlands (rain forest, m > 2).
-        Assert.Equal(new[] { "mana crystal" }, Variants(Record(Biome.TropicalRainForest), ElevationType.Hills, BedrockIds.Volcanic));
-        Assert.Equal(new[] { "glowcap fungi" }, Variants(Record(Biome.TropicalRainForest), ElevationType.Hills, BedrockIds.Carbonate));
+        Assert.Equal(new[] { "mana crystal" }, Variants(Record(Biome.TropicalRainForest), ElevationType.Hills, Bedrock.Volcanic));
+        Assert.Equal(new[] { "glowcap fungi" }, Variants(Record(Biome.TropicalRainForest), ElevationType.Hills, Bedrock.Carbonate));
     }
 
     [Fact]

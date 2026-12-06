@@ -16,7 +16,7 @@ public class LooksTests
     [Fact]
     public void The_default_lists_hold_the_portrait_components()
     {
-        var p = ParameterSet.Default;
+        var p = Catalogue.Default;
         Assert.Equal((32, 27, 23), (p.SkinColours.Count, p.EyeColours.Count, p.HairColours.Count));
         Assert.Equal((46, 72, 51), (p.Hairstyles.Count, p.Outfits.Count, p.Accessories.Count));
 
@@ -41,24 +41,13 @@ public class LooksTests
         Assert.All(p.Accessories, a => Assert.NotEmpty(a.WornBy.Races));
         Assert.Equal(Enum.GetValues<AccessoryKind>(), p.Accessories.Select(a => a.Kind).Distinct().Order());
 
-        // The lists are read back from a file.
-        var read = ParameterSet.FromJson(p.ToJson());
-        Assert.Equal(p.SkinColours, read.SkinColours);
-        Assert.Equal(p.EyeColours, read.EyeColours);
-        Assert.Equal(p.HairColours, read.HairColours);
-        Assert.Equal(p.Hairstyles.Select(Flat), read.Hairstyles.Select(Flat));
-        Assert.Equal(p.Outfits.Select(o => (o.Id, o.Name, o.MainColour, o.AccentColour, o.Description, o.Lore, Flat(o.WornBy))),
-            read.Outfits.Select(o => (o.Id, o.Name, o.MainColour, o.AccentColour, o.Description, o.Lore, Flat(o.WornBy))));
-        Assert.Equal(p.Accessories.Select(a => (a.Id, a.Name, a.Kind, a.Description, a.Lore, Flat(a.WornBy))),
-            read.Accessories.Select(a => (a.Id, a.Name, a.Kind, a.Description, a.Lore, Flat(a.WornBy))));
-
         // The world of the defaults has the rules.
         Assert.NotEmpty(World.Create("looks").LooksRules.SkinColoursOf("elf"));
     }
 
-    private static string Flat(HairstyleParameters h) => $"{h.Id}|{h.Name}|{h.Enabled}|{h.Description}|{h.Lore}|{Flat(h.WornBy)}";
+    private static string Flat(Hairstyle h) => $"{h.Id}|{h.Name}|{h.Enabled}|{h.Description}|{h.Lore}|{Flat(h.WornBy)}";
 
-    private static string Flat(WearerParameters w) =>
+    private static string Flat(WornBy w) =>
         $"{w.Sex}|{string.Join(",", w.Races)}|{w.LowestWealth}-{w.HighestWealth}|{string.Join(",", w.Vocations)}|{w.LowestAge}-{w.HighestAge}|{w.Married}";
 
     [Fact]
@@ -79,7 +68,7 @@ public class LooksTests
         string[] Names(params string[] prefixes) =>
             prefixes.SelectMany(prefix => rows.Where(r => r.Prefix == prefix).Select(r => r.Name.ToLowerInvariant())).ToArray();
 
-        var p = ParameterSet.Default;
+        var p = Catalogue.Default;
         Assert.Equal(Names("SC"), p.SkinColours.Select(c => c.Name.ToLowerInvariant()));
         Assert.Equal(Names("EC"), p.EyeColours.Select(c => c.Name.ToLowerInvariant()));
         Assert.Equal(Names("HC"), p.HairColours.Select(c => c.Name.ToLowerInvariant()));
@@ -91,7 +80,7 @@ public class LooksTests
     [Fact]
     public void Every_default_race_has_its_colours()
     {
-        var p = ParameterSet.Default;
+        var p = Catalogue.Default;
         var rules = new LooksRules(p);
         foreach (var race in p.Races)
         {
@@ -132,7 +121,7 @@ public class LooksTests
     [Fact]
     public void Every_default_race_has_a_hairstyle_and_an_outfit_for_each_sex_and_wealth()
     {
-        var p = ParameterSet.Default;
+        var p = Catalogue.Default;
         var rules = new LooksRules(p);
         foreach (var race in p.Races)
             foreach (var sex in Sexes)
@@ -162,7 +151,7 @@ public class LooksTests
     [Fact]
     public void The_defaults_dress_a_person_by_race_sex_wealth_vocation_age_and_marriage()
     {
-        var rules = new LooksRules(ParameterSet.Default);
+        var rules = new LooksRules(Catalogue.Default);
         string[] Hair(Wearer w) => rules.HairstylesOf(w).Select(h => h.Id).ToArray();
         string[] Dress(Wearer w) => rules.OutfitsOf(w).Select(o => o.Id).ToArray();
         string[] Jewels(Wearer w) => rules.AccessoriesOf(w).Select(a => a.Id).ToArray();
@@ -213,15 +202,15 @@ public class LooksTests
     [Fact]
     public void An_outfit_decides_its_colours_or_leaves_them_to_the_person()
     {
-        var p = ParameterSet.Default;
+        var p = Catalogue.Default;
         var rules = new LooksRules(p);
         var colours = p.Colours.Select(c => c.Id).ToHashSet();
         Assert.All(p.Outfits, o =>
         {
             // The main colour is either decided by the outfit or marked in its description.
-            Assert.True(o.MainColour is null == o.Description.Contains(OutfitParameters.MainColourMark), o.Id);
+            Assert.True(o.MainColour is null == o.Description.Contains(Outfit.MainColourMark), o.Id);
             // A decided accent colour is written out; an accent that is not decided may be unused.
-            if (o.AccentColour != null) Assert.DoesNotContain(OutfitParameters.AccentColourMark, o.Description);
+            if (o.AccentColour != null) Assert.DoesNotContain(Outfit.AccentColourMark, o.Description);
             if (o.MainColour != null) Assert.Contains(o.MainColour, colours);
             if (o.AccentColour != null) Assert.Contains(o.AccentColour, colours);
             // With two colours no mark is left.
@@ -239,7 +228,7 @@ public class LooksTests
         var toga = p.Outfits.Single(o => o.Id == "citizensToga");
         Assert.Equal(("white", null), (toga.MainColour, toga.AccentColour));
         Assert.Contains("a border in purple along its edge", rules.Describe(toga, "red", "purple"));
-        var custom = new OutfitParameters("smock", "Smock", true) { MainColour = "black", Description = "A {main} smock with {accent} cuffs." };
+        var custom = new Outfit("smock", "Smock", true) { MainColour = "black", Description = "A {main} smock with {accent} cuffs." };
         Assert.Equal("A black smock with red cuffs.", new LooksRules(p with { Outfits = [custom] }).Describe(custom, "skyBlue", "red"));
         Assert.Equal("A forest green smock with undyed cuffs.", custom.DescriptionIn("Forest green", " "));
     }
@@ -247,11 +236,11 @@ public class LooksTests
     [Fact]
     public void A_limit_that_is_left_out_limits_nothing()
     {
-        var everybody = new WearerParameters();
+        var everybody = new WornBy();
         Assert.True(LooksRules.Fits(everybody, Adult("orc", Sex.Male, 3, WealthLevel.Destitute)));
         Assert.True(LooksRules.Fits(null, Adult("orc")));
 
-        var limits = new WearerParameters
+        var limits = new WornBy
         {
             Sex = Sex.Female, Races = ["elf", "orc"], LowestWealth = WealthLevel.Poor, HighestWealth = WealthLevel.Comfortable,
             Vocations = ["smith"], LowestAge = 20, HighestAge = 40, Married = false,
@@ -271,7 +260,7 @@ public class LooksTests
         Assert.False(LooksRules.Fits(limits, fits with { Married = true }));
 
         // An entry that is off is worn by nobody, and one without limits by everybody.
-        var p = ParameterSet.Default with
+        var p = Catalogue.Default with
         {
             Hairstyles = [new("plain", "Plain", true), new("off", "Off", false)],
             Outfits = [new("smock", "Smock", true), new("off", "Off", false)],
@@ -284,18 +273,16 @@ public class LooksTests
     }
 
     [Fact]
-    public void A_file_can_leave_out_the_limits_the_texts_and_the_colours_of_a_race()
+    public void An_entry_can_leave_out_the_limits_the_texts_and_the_colours_of_a_race()
     {
-        var set = ParameterSet.FromJson("""
-            {
-              "Hairstyles": [ { "Id": "plain", "Name": "Plain", "Enabled": true },
-                              { "Id": "bun", "Name": "Bun", "Enabled": true, "WornBy": { "Sex": "Female", "Races": ["elf"], "Married": true } } ],
-              "Outfits": [ { "Id": "smock", "Name": "Smock", "Enabled": true, "MainColour": "grey", "Description": "A grey smock." } ],
-              "Accessories": [ { "Id": "bead", "Name": "Bead", "Enabled": true, "Kind": "BodyJewellery" } ],
-              "HairColours": [ { "Id": "black", "Name": "Black", "Description": "black hair", "Greying": "grey" }, { "Id": "grey", "Name": "Grey", "Description": "grey hair" } ],
-              "Races": [ { "Id": "elf", "Name": "Elves", "Enabled": true, "BiomeFrequency": { "Tundra": 1 }, "HairColours": ["black"] } ]
-            }
-            """);
+        var set = Catalogue.Default with
+        {
+            Hairstyles = [new("plain", "Plain", true), new("bun", "Bun", true) { WornBy = new() { Sex = Sex.Female, Races = ["elf"], Married = true } }],
+            Outfits = [new("smock", "Smock", true) { MainColour = "grey", Description = "A grey smock." }],
+            Accessories = [new("bead", "Bead", true, AccessoryKind.BodyJewellery)],
+            HairColours = [new("black", "Black", "black hair") { Greying = "grey" }, new("grey", "Grey", "grey hair")],
+            Races = [new("elf", "Elves", true, TestData.Everywhere(0) with { Tundra = 1 }) { HairColours = ["black"] }],
+        };
         Assert.Equal((null, 0, WealthLevel.Destitute, WealthLevel.Rich, 0, null, null, null),
             (set.Hairstyles[0].WornBy.Sex, set.Hairstyles[0].WornBy.Races.Count, set.Hairstyles[0].WornBy.LowestWealth, set.Hairstyles[0].WornBy.HighestWealth,
                 set.Hairstyles[0].WornBy.Vocations.Count, set.Hairstyles[0].WornBy.LowestAge, set.Hairstyles[0].WornBy.HighestAge, set.Hairstyles[0].WornBy.Married));
@@ -318,24 +305,24 @@ public class LooksTests
     }
 
     [Fact]
-    public void A_parameter_set_with_a_broken_list_is_refused()
+    public void A_catalogue_with_a_broken_list_is_refused()
     {
-        var p = ParameterSet.Default;
-        void Refused(ParameterSet set, string because)
+        var p = Catalogue.Default;
+        void Refused(Catalogue set, string because)
         {
             var e = Assert.Throws<ArgumentException>(() => new LooksRules(set));
             Assert.Contains(because, e.Message);
-            Assert.Throws<ArgumentException>(() => World.Create("looks", set));
+            Assert.Throws<ArgumentException>(() => World.Create("looks", catalogue: set));
         }
-        static WearerParameters By(string[]? races = null, string[]? vocations = null, WealthLevel from = WealthLevel.Destitute, WealthLevel to = WealthLevel.Rich, int? fromAge = null, int? toAge = null) =>
+        static WornBy By(string[]? races = null, string[]? vocations = null, WealthLevel from = WealthLevel.Destitute, WealthLevel to = WealthLevel.Rich, int? fromAge = null, int? toAge = null) =>
             new() { Races = races ?? [], Vocations = vocations ?? [], LowestWealth = from, HighestWealth = to, LowestAge = fromAge, HighestAge = toAge };
 
         // An id is given and unique in its list.
-        Refused(p with { SkinColours = [new("", "Pale", "pale skin")] }, "A skin colour of the Parameter Set has no id.");
+        Refused(p with { SkinColours = [new("", "Pale", "pale skin")] }, "A skin colour of the Catalogue has no id.");
         Refused(p with { EyeColours = [.. p.EyeColours, p.EyeColours[0]] }, "the eye colour id \"blue\" more than once");
         Refused(p with { Hairstyles = [new("a", "A", true), new("a", "A", true)] }, "the hairstyle id \"a\" more than once");
-        Refused(p with { Outfits = [new(" ", "A", true)] }, "An outfit of the Parameter Set has no id.");
-        Refused(p with { Accessories = [new("", "A", true, AccessoryKind.Ring)] }, "An accessory of the Parameter Set has no id.");
+        Refused(p with { Outfits = [new(" ", "A", true)] }, "An outfit of the Catalogue has no id.");
+        Refused(p with { Accessories = [new("", "A", true, AccessoryKind.Ring)] }, "An accessory of the Catalogue has no id.");
 
         // A race lists colours of the three lists.
         var elf = p.Races.Single(r => r.Id == "elf");
@@ -379,7 +366,7 @@ public class LooksTests
         Assert.Null(DomainJson.Deserialize<Person>(DomainJson.Serialize(bare)).Looks);
 
         // Every part of the looks of the example is an entry of a default list.
-        var p = ParameterSet.Default;
+        var p = Catalogue.Default;
         Assert.Contains(p.SkinColours, c => c.Id == looks.SkinColour);
         Assert.Contains(p.EyeColours, c => c.Id == looks.EyeColour);
         Assert.Contains(p.HairColours, c => c.Id == looks.HairColour);
@@ -401,11 +388,11 @@ public class LooksTests
     private static readonly GridCoord Here = new(3, -2);
     private static readonly HouseholdPlace Capital = new(SettlementTier.Capital, true);
 
-    private static (PersonRules Persons, LooksRules Looks) Rules(ParameterSet? parameters = null, uint seed = 7)
+    private static (PersonRules Persons, LooksRules Looks) Rules(Catalogue? catalogue = null, uint seed = 7)
     {
-        var p = parameters ?? ParameterSet.Default;
-        var looks = new LooksRules(p, seed);
-        return (new PersonRules(p, looks, seed), looks);
+        var c = catalogue ?? Catalogue.Default;
+        var looks = new LooksRules(c, seed);
+        return (new PersonRules(ParameterSet.Default, c, looks, seed), looks);
     }
 
     private static Household Home(int slot, string race, int family, WealthLevel wealth = WealthLevel.Common, Sex sex = Sex.Male, int age = 40, int? faction = null, int servants = 0) =>
@@ -416,7 +403,7 @@ public class LooksTests
     {
         var levels = Enum.GetValues<WealthLevel>();
         var slot = 0;
-        foreach (var race in ParameterSet.Default.Races)
+        foreach (var race in Catalogue.Default.Races)
             for (var n = 0; n < perRace; n++, slot++)
             {
                 var household = Home(slot, race.Id, family: 1 + slot % 8, levels[slot % levels.Length],
@@ -428,7 +415,7 @@ public class LooksTests
     [Fact]
     public void The_looks_of_a_generated_person_are_what_the_person_can_have()
     {
-        var p = ParameterSet.Default;
+        var p = Catalogue.Default;
         var (rules, looksRules) = Rules();
         var outfits = p.Outfits.ToDictionary(o => o.Id);
         var accessories = p.Accessories.ToDictionary(a => a.Id);
@@ -589,7 +576,7 @@ public class LooksTests
     [Fact]
     public void A_household_of_a_faction_wears_its_colours_half_of_the_time()
     {
-        var p = ParameterSet.Default;
+        var p = Catalogue.Default;
         var (rules, _) = Rules();
         var outfits = p.Outfits.ToDictionary(o => o.Id);
         var faction = new Faction(0, FactionRole.Ruling, FactionType.Family, FactionForm.Crown, "midlanders", new PatchId(0, 0), null, [], null, 0.5,
@@ -647,10 +634,10 @@ public class LooksTests
         Assert.Equal(Json(drawn), Json(looks.LooksOf(Here, household, null, persons)));
         Assert.NotEqual(Json(drawn), Json(looks.LooksOf(Here, household with { Slot = 5 }, null, persons)));
         Assert.NotEqual(Json(drawn), Json(looks.LooksOf(new GridCoord(3, -1), household, null, persons)));
-        Assert.NotEqual(Json(drawn), Json(new LooksRules(ParameterSet.Default, 8).LooksOf(Here, household, null, persons)));
+        Assert.NotEqual(Json(drawn), Json(new LooksRules(Catalogue.Default, 8).LooksOf(Here, household, null, persons)));
 
         // The looks take nothing from the streams of the persons: who they are does not change with what is worn.
-        var bare = ParameterSet.Default with { Hairstyles = [], Outfits = [], Accessories = [] };
+        var bare = Catalogue.Default with { Hairstyles = [], Outfits = [], Accessories = [] };
         var undressed = Rules(bare).Persons.PersonsOf(Here, household, null, Capital);
         Assert.Equal(DomainJson.Serialize(persons.Select(p => p with { Looks = null })), DomainJson.Serialize(undressed.Select(p => p with { Looks = null })));
         Assert.All(undressed, p => Assert.Equal((null, null, null, null, 0),
@@ -660,7 +647,7 @@ public class LooksTests
             undressed.Select(p => (p.Looks!.SkinColour, p.Looks.EyeColour, p.Looks.HairColour)));
 
         // A race without colours gives persons without them, and a link that points at the person itself is not followed.
-        var plain = ParameterSet.Default with { Races = ParameterSet.Default.Races.Select(r => r with { SkinColours = [], EyeColours = [], HairColours = [] }).ToArray() };
+        var plain = Catalogue.Default with { Races = Catalogue.Default.Races.Select(r => r with { SkinColours = [], EyeColours = [], HairColours = [] }).ToArray() };
         Assert.All(Rules(plain).Persons.PersonsOf(Here, household, null, Capital), p => Assert.Equal((null, null, null, null),
             (p.Looks!.SkinColour, p.Looks.EyeColour, p.Looks.HairColour, p.Looks.NaturalHairColour)));
         var loop = new[] { persons[0] with { Father = 0, Mother = 1 }, persons[1] with { Role = HouseholdRole.Sibling, Father = 0, Mother = 0 } };

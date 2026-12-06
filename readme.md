@@ -85,9 +85,15 @@ Many foundations can coexist in storage, for one to compare maps side by side in
 
 #### Parameter Set
 
-The set of all map and world parameters. It is referenced by a foundation and is immutable after phase 1, like the foundation. It is a json file, or is exported to and loaded from one.
+The set of all map and world parameters: the numbers the generation rules work with. It is referenced by a foundation and is immutable after phase 1, like the foundation. It is a json file, or is exported to and loaded from one. It holds no lists: the races, the vocations and the other lists the rules work with are the Catalogue.
 
-The Parameter Set also holds the lists that are expected to change: the bedrock types, the races, the vocations, the tools, the colours, the six lists of portrait components (skin colours, eye colours, hair colours, hairstyles, outfits and accessories), the flora, the fauna and the texts of the resources, of the biomes, of the elevation types, of the types and the forms of faction, of the city and the town and of the settlement tiers. A race, a vocation and each of its variants, a tool, a kind of flora or fauna, a resource and each of its variants, a biome, a bedrock type, an elevation type, a type and a form of faction, a kind of settlement and a settlement tier each have a description and a lore: the texts a picture of it is to be drawn from, so that an invented thing looks the same every time. So do a hairstyle, an outfit and an accessory, and a skin, eye or hair colour has a description. No generation rule reads them. A text that is not written yet is `**missing description**`. A change to a list after phase 1 is a new Parameter Set, and with it a new foundation. Foundations that exist are not touched.
+#### Catalogue
+
+The lists of what the world is made of: the bedrocks, the races, the vocations, the tools, the colours, the six lists of portrait components (skin colours, eye colours, hair colours, hairstyles, outfits and accessories), the flora, the fauna and the texts of the resources, of the biomes, of the elevation types, of the types and the forms of faction, of the city and the town and of the settlement tiers.
+
+The Catalogue is defined in code, in `src/Gameworld.Domain`: every list is written out there as the entries of its type, and no file loads one. A race is added, changed or switched off in the code. The Catalogue belongs to the generator like the algorithms do: derived data depends on it, so after phase 1 a change to a list that changes derived data is a new generator version.
+
+A race, a vocation and each of its variants, a tool, a kind of flora or fauna, a resource and each of its variants, a biome, a bedrock type, an elevation type, a type and a form of faction, a kind of settlement and a settlement tier each have a description and a lore: the texts a picture of it is to be drawn from, so that an invented thing looks the same every time. So do a hairstyle, an outfit and an accessory, and a skin, eye or hair colour has a description. No generation rule reads them. A text that is not written yet is `**missing description**`.
 
 #### Derived and authored data
 
@@ -175,9 +181,9 @@ The elevation type is an input to river generation, and it does not give a heigh
 
 #### Bedrock
 
-The rock under a zone. It drives the mined resources of the patches of the zone. The bedrock is drawn per zone cell when the region is Sited, by configured weights that depend on the elevation type.
+The rock under a zone. It drives the mined resources of the patches of the zone. The bedrock is drawn per zone cell when the region is Sited, by weights that depend on the elevation type.
 
-Bedrock will eventually be a fixed set of about 10 predetermined types. The generation currently uses nine (docs/map-generation.md Appendix F).
+Bedrock is a fixed set of nine types (docs/map-generation.md Appendix F). The Catalogue holds a name, the weights, a description and a lore for each.
 
 #### Ocean seed, link and merger
 
@@ -222,7 +228,7 @@ The actual height of the land of a region. It is calculated in the Elevated stag
 
 The kind of nature of a land patch. It comes from the temperature of the patch (the Initial Temperature field cooled by the height) and its aridity (the precipitation relative to what the temperature demands). Mangrove is an override on warm, wet and low coasts. Volcano is an override on rare patches of the mountains, whatever their climate: about one region in nine has one.
 
-The Parameter Set holds a name, a description and a lore for every biome. The description is the real land the biome stands for, and the lore is what the peoples of the world make of it.
+The Catalogue holds a name, a description and a lore for every biome. The description is the real land the biome stands for, and the lore is what the peoples of the world make of it.
 
 Biomes will eventually be a fixed set of 10-20 predetermined biomes. The current set, not binding yet, is 15 land biomes and the two overrides, Mangrove and Volcano:
 
@@ -232,13 +238,13 @@ Ice & snow, Tundra, Cold steppe, Boreal forest, Cold desert, Temperate grassland
 
 The plants and the creatures of a patch. Flora has eleven types: Tree, Shrub, Flower, Herb, Fruit, Grass, Vine, Fungus, Moss, Aquatic and Arcane. Fauna has four: Critter, Animal, Beast and Monster. A kind is one entry of either: the oak, the grey wolf, the griffin.
 
-The flora and the fauna are two lists in the Parameter Set, not fixed sets in the code. Each kind has an id, a name, a type, a toggle, the biomes it lives in (or the sea), a frequency, the Supernatural it needs, a description and a lore. A kind of flora can also stand in for a type: a patch that gets it gets no kind of that type. The default lists hold 208 kinds of flora and 167 kinds of fauna. Only the arcane plants and the monsters need the Supernatural Field, so they are found where it is high. One arcane plant, the giant mushrooms, stands in for the trees: a rare patch of the forests where the Supernatural is high has mushrooms of tree height and no trees.
+The flora and the fauna are two lists in the Catalogue. Each kind has an id, a name, a type, a toggle, the biomes it lives in (or the sea), a frequency, the Supernatural it needs, a description and a lore. A kind of flora can also stand in for a type: a patch that gets it gets no kind of that type. The lists hold 208 kinds of flora and 167 kinds of fauna. Only the arcane plants and the monsters need the Supernatural Field, so they are found where it is high. One arcane plant, the giant mushrooms, stands in for the trees: a rare patch of the forests where the Supernatural is high has mushrooms of tree height and no trees.
 
 A patch gets a few kinds of each (3 to 6 by default), drawn by frequency from the kinds that fit it, when its biome is chosen. The flora and fauna of a patch do not change its resources yet.
 
 #### Resource
 
-What a patch holds for people to use. The generation gives every patch an amount for each of 27 raw resources, and a variant of each: rye is a variant of grain. One of them, the arcane materials, lies only where the Supernatural Field is high. A potential is what the land can yield. A deposit is a rare find that often needs to be mined. The Parameter Set holds a name, a description and a lore for every resource and every variant.
+What a patch holds for people to use. The generation gives every patch an amount for each of 27 raw resources, and a variant of each: rye is a variant of grain. One of them, the arcane materials, lies only where the Supernatural Field is high. A potential is what the land can yield. A deposit is a rare find that often needs to be mined. The Catalogue holds a name, a description and a lore for every resource and every variant.
 
 Resources are split in groups to make trade and needs manageable: Food, Materials, Fuel, Luxuries, Metals and Animals are found in patches, and Building, Tools, Gear, Weapons and Clothing are only produced. A product is produced from resources and is not generated with the map. Every generated resource has an abbreviation of three letters that no other resource has, with a capital at the start of each word: Grn is grain and IrO iron ore. The groups, the abbreviations and the catalogue of variants are in docs/map-generation.md Appendix G.
 
@@ -260,7 +266,7 @@ The peoples that live on the map. The Stub of every entity in this group is deri
 
 A people that can live in the world: Northmen, Elves, Dwarves and so on. Races are needed to generate factions, households and persons. Race is the only level: a race has no sub-races, and each human people is a race of its own, so there is no plain human race.
 
-The races are a list in the Parameter Set, not a fixed set in the code. Each race has an id, a name, a toggle (on or off), a mark for a human race, a name style (which of the three name models its names come from), a frequency for each biome, a height modifier, a leaning to each type of faction, two lists of other races (the races it appreciates and the races it hates), a list of favourite colours, the skin, eye and hair colours its persons can have, a description (what a person of the race looks like) and a lore. The default list holds 28 races, all on: seven human races (Northmen, Midlanders, Saltroad folk, Sunlanders, Grass riders, Rainkeepers, Canal folk), five classic races (Elves, Dwarves, Halflings, Gnomes, Orcs) and sixteen new near-human races (docs/society-generation.md Appendix A). A faction has a lead race. A household has the race of its family, one of the races of its city or town, and a person of the family has that race. A servant can be of another race of the place.
+The races are a list in the Catalogue. Each race has an id, a name, a toggle (on or off), a mark for a human race, a name style (which of the three name models its names come from), a frequency for each biome, a height modifier, a leaning to each type of faction, two lists of other races (the races it appreciates and the races it hates), a list of favourite colours, the skin, eye and hair colours its persons can have, a description (what a person of the race looks like) and a lore. The list holds 28 races, all on: seven human races (Northmen, Midlanders, Saltroad folk, Sunlanders, Grass riders, Rainkeepers, Canal folk), five classic races (Elves, Dwarves, Halflings, Gnomes, Orcs) and sixteen new near-human races (docs/society-generation.md Appendix A). A faction has a lead race. A household has the race of its family, one of the races of its city or town, and a person of the family has that race. A servant can be of another race of the place.
 
 #### Main race and minority race
 
@@ -328,13 +334,13 @@ The Stub of a person holds name, sex, age, race, vocation, role, family links an
 
 #### Vocation
 
-The work a person does: farmer, smith, priest. A person has one vocation and can have a by-work, a second vocation beside it. The vocation is not the role: the role is the position of the person in the household, in the vocation or in a faction. The vocations are a list in the Parameter Set, like the races. Each vocation has an id, a name, a toggle, a sector (one of nine), the lowest tier of place it is found in (countryside, town, city or capital), a starting share of the labour force, a standing (a range on a scale of six, from outcast to ruling), its variants (the shepherd is a variant of the herder), a description and a lore. A variant has a name, a description and a lore of its own. The default list holds 51 vocations.
+The work a person does: farmer, smith, priest. A person has one vocation and can have a by-work, a second vocation beside it. The vocation is not the role: the role is the position of the person in the household, in the vocation or in a faction. The vocations are a list in the Catalogue, like the races. Each vocation has an id, a name, a toggle, a sector (one of nine), the lowest tier of place it is found in (countryside, town, city or capital), a starting share of the labour force, a standing (a range on a scale of six, from outcast to ruling), its variants (the shepherd is a variant of the herder), a description and a lore. A variant has a name, a description and a lore of its own. The list holds 51 vocations.
 
 A person of a city or a town gets its vocation in the Peopled stage. The head of a household of a faction holds a vocation of the faction. Any other head holds a vocation that is found in the place and whose standing fits the wealth of the household. The others of the family hold the vocation of the head or one of their own, a child holds none, and a servant is a servant. The variant, the by-work and the vocations of the countryside are not generated yet.
 
 #### Tool
 
-A thing a vocation works with: the anvil of the smith, the sickle of the farmer, the fleam of the healer. The tools are a list in the Parameter Set, like the vocations. Each tool has an id, a name, a toggle, the vocations that work with it (the vocation it belongs to most first) an emblem weight (how well it serves as the emblem of its vocations on a coat of arms), a description and a lore. A tool can serve several vocations, and the tools of a vocation are the tools that list it. The default list holds 146 tools, at least two for each default vocation (docs/society-generation.md section 8.1).
+A thing a vocation works with: the anvil of the smith, the sickle of the farmer, the fleam of the healer. The tools are a list in the Catalogue, like the vocations. Each tool has an id, a name, a toggle, the vocations that work with it (the vocation it belongs to most first) an emblem weight (how well it serves as the emblem of its vocations on a coat of arms), a description and a lore. A tool can serve several vocations, and the tools of a vocation are the tools that list it. The list holds 146 tools, at least two for each vocation (docs/society-generation.md section 8.1).
 
 Nothing draws a tool yet. The coats of arms of houses, guilds and some cities are to take their charges from the tools of a vocation, as a smiths' guild bears hammers, and a portrait can show what a person holds at work. A tool is not the produced resource group Tools: the group is goods a place makes, a tool of the list is a kind of thing a person works with.
 
@@ -348,7 +354,7 @@ The head of a household, its siblings and its children take each of their skin, 
 
 #### Portrait component
 
-One fixed piece of the looks of a person, picked from a list and repeated word for word in every picture of that person. There are six lists of them in the Parameter Set, so the code knows no component by name: skin colours, eye colours, hair colours, hairstyles, outfits and accessories. The default lists hold 32, 27, 23, 46, 72 and 51 entries (docs/society-generation.md section 9).
+One fixed piece of the looks of a person, picked from a list and repeated word for word in every picture of that person. There are six lists of them in the Catalogue, and the generation rules know no component by name: skin colours, eye colours, hair colours, hairstyles, outfits and accessories. The lists hold 32, 27, 23, 46, 72 and 51 entries (docs/society-generation.md section 9).
 
 #### Skin colour, eye colour and hair colour
 
@@ -372,7 +378,7 @@ A piece of jewellery worn on the body or in the hair: a signet ring, a string of
 
 #### Colour
 
-A named colour of cloth, paint and banners: red, indigo, saffron. The colours are a list in the Parameter Set, like the races. Each colour has an id, a name and a value as #RRGGBB. The default list holds 24 colours. A race has favourite colours, a faction has a main colour and a secondary colour, and the outfit of a person has a main colour and an accent colour. The colours of skin, eyes and hair are not in the list: they are portrait components with lists of their own.
+A named colour of cloth, paint and banners: red, indigo, saffron. The colours are a list in the Catalogue, like the races. Each colour has an id, a name and a value as #RRGGBB. The list holds 24 colours. A race has favourite colours, a faction has a main colour and a secondary colour, and the outfit of a person has a main colour and an accent colour. The colours of skin, eyes and hair are not in the list: they are portrait components with lists of their own.
 
 ## Documentation
 
@@ -381,7 +387,7 @@ A named colour of cloth, paint and banners: red, indigo, saffron. The colours ar
 | [docs/map-generation.md](docs/map-generation.md) | The rules of the map generation, section by section, with the data tables as appendices |
 | [docs/society-generation.md](docs/society-generation.md) | The rules of the society generation, with the default race list as an appendix |
 | [docs/map-generation-research.md](docs/map-generation-research.md) | Why a rule is as it is, what was weighed against it and what is still open |
-| [docs/default-parameter-set.json](docs/default-parameter-set.json) | The default Parameter Set |
+| [docs/default-parameter-set.json](docs/default-parameter-set.json) | The default Parameter Set: the numbers, without the lists of the Catalogue |
 | [docs/parameter-set.schema.json](docs/parameter-set.schema.json) | The JSON Schema of a Parameter Set file. Generated, do not edit |
 | [docs/adding-a-race.md](docs/adding-a-race.md) | The steps to add a race |
 | [docs/races-basis.md](docs/races-basis.md) | The 28 default races: looks, history, way of life, vocations and factions |
@@ -445,8 +451,9 @@ dotnet run --project src/Gameworld.MapGenerator -c Release -- --seed atlas --reg
 | `--no-regions` | Do not write the regions as json | |
 | `--export-parameters <file>` | Write the default Parameter Set to a json file and stop | |
 | `--export-schema <file>` | Write the JSON Schema of the Parameter Set to a file and stop | |
+| `--export-catalogue <file>` | Write the Catalogue (the races, the vocations and the other lists, with their texts) to a json file and stop | |
 
-To try other parameters, export the defaults, edit the file and pass it back. A parameter that is left out of the file keeps its default.
+To try other parameters, export the defaults, edit the file and pass it back. A parameter that is left out of the file keeps its default. The file holds the numbers only: the lists of the Catalogue are changed in the code, and `--export-catalogue` writes them out for a tool that needs the texts.
 
 ```bash
 dotnet run --project src/Gameworld.MapGenerator -c Release -- --export-parameters my-parameters.json

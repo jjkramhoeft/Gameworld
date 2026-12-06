@@ -32,6 +32,7 @@ public sealed partial class CellMap
 
     private readonly uint _seed;
     private readonly ParameterSet _p;
+    private readonly IReadOnlyList<BedrockType> _bedrocks;
     private readonly int _linkRange;
     private readonly int _passes;
     private readonly double[] _expansionCdf;
@@ -57,10 +58,11 @@ public sealed partial class CellMap
     private readonly Dictionary<long, GridCoord[]> _drawnZoneCells = new();
     private readonly Dictionary<long, bool> _coastalPatchCell = new();
 
-    public CellMap(Foundation foundation)
+    public CellMap(Foundation foundation, Catalogue catalogue)
     {
         _seed = foundation.Seed.Value;
         _p = foundation.Parameters;
+        _bedrocks = catalogue.Bedrocks;
         var s = _p.Siting;
         if (!s.NestLevels)
             throw new NotSupportedException(
@@ -537,24 +539,24 @@ public sealed partial class CellMap
         return IsOceanCell(root) ? ElevationType.Ocean : LandType(root);
     }
 
-    /// <summary>The bedrock id drawn for a zone cell by the weights of its land type; null when all weights are 0.</summary>
-    public string? BedrockOfCell(GridCoord zoneCell)
+    /// <summary>The bedrock drawn for a zone cell by the weights of its land type; null when all weights are 0.</summary>
+    public Bedrock? BedrockOfCell(GridCoord zoneCell)
     {
         var type = LandType(zoneCell);
         var total = 0;
-        foreach (var b in _p.Bedrocks) total += Math.Max(0, b.Weights[type]);
+        foreach (var b in _bedrocks) total += Math.Max(0, b.Weights[type]);
         if (total <= 0) return null;
         var h = (int)(Hashing.Hash4(_seed, 0x5e01, zoneCell.I, zoneCell.J) % (uint)total);
-        foreach (var b in _p.Bedrocks)
+        foreach (var b in _bedrocks)
         {
             h -= Math.Max(0, b.Weights[type]);
-            if (h < 0) return b.Id;
+            if (h < 0) return b.Bedrock;
         }
         return null;
     }
 
     /// <summary>The bedrock of the zone a zone cell belongs to: the bedrock of its root cell; null for an ocean zone.</summary>
-    public string? ZoneBedrock(GridCoord zoneCell)
+    public Bedrock? ZoneBedrock(GridCoord zoneCell)
     {
         var root = ZoneRoot(zoneCell);
         return IsOceanCell(root) ? null : BedrockOfCell(root);

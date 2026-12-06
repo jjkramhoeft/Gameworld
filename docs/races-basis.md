@@ -11,8 +11,8 @@ facts needed to place it in the biomes and to draw vocations and factions from i
 
 These 28 races are the default list of [society-generation.md](society-generation.md)
 Appendix A, decided on 2026-11-15. The ids, the names, the habitat weights, the `common`
-values and the height modifiers here are those of the Parameter Set. This document adds
-what the Parameter Set does not hold: the looks, the history, the way of life, the
+values and the height modifiers here are those of the Catalogue. This document adds
+what the Catalogue does not hold: the looks, the history, the way of life, the
 vocations and the factions of each race. That part is material for sections 4 to 9 of
 society-generation.md and binds nothing yet.
 [adding-a-race.md](adding-a-race.md) lists what must change with the list.
@@ -47,7 +47,7 @@ English compounds. None has been searched for earlier use.
 places (a salt flat, a fjord coast, a river plain) and ages, never one location. Any
 region can hold a hall, a hold or a court of a race.
 
-**Ids.** The ids are those of the Parameter Set. The five classic races and the Catfolk
+**Ids.** The ids are those of the Catalogue. The five classic races and the Catfolk
 keep the ids of the earlier default list. `halfling` stands for the Hobbits that were
 asked for: "Hobbit" is a protected name of the Tolkien estate, so the race is called
 Halfling, and its lore is written fresh.

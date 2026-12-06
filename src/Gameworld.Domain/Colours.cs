@@ -1,24 +1,28 @@
-using System.ComponentModel;
 using System.Globalization;
 
 namespace Gameworld.Domain;
 
 /// <summary>
-/// A colour: a named colour of cloth, paint and banners. The colours are a list in the Parameter
-/// Set, like the races, so the code knows no colour by name. A race has favourite colours and a
+/// A colour: a named colour of cloth, paint and banners. The colours are a list in the
+/// Catalogue, like the races, so the code knows no colour by name. A race has favourite colours and a
 /// faction has a main and a secondary colour (society-generation.md sections 2, 4.9 and 9.1).
 /// </summary>
-[Description("A colour: a named colour of cloth, paint and banners. Races point at their favourite colours and factions at their main and secondary colour (society §9.1).")]
-public sealed record ColourParameters(
-    [property: Description("The id the generated data knows the colour by, in camelCase like skyBlue. Unique in the list; keep it when the name changes.")] string Id,
-    [property: Description("The name shown for the colour.")] string Name,
-    [property: Description("The colour as #RRGGBB: six hexadecimal digits after a #. It is what a picture shows, and its lightness decides which secondary colour stands out against a main colour (society §4.9).")] string Hex)
+/// <param name="Id">The id the generated data knows the colour by, in camelCase like skyBlue.
+/// Unique in the list; keep it when the name changes.</param>
+/// <param name="Name">The name shown for the colour.</param>
+/// <param name="Hex">The colour as #RRGGBB: six hexadecimal digits after a #. It is what a picture
+/// shows, and its lightness decides which secondary colour stands out against a main colour
+/// (society §4.9).</param>
+public sealed record Colour(
+    string Id,
+    string Name,
+    string Hex)
 {
     /// <summary>
     /// The default list (society-generation.md section 9.1): 24 colours a dyer, a painter or a
     /// smith can make, from undyed cloth to the costly dyes.
     /// </summary>
-    public static IReadOnlyList<ColourParameters> Defaults { get; } =
+    public static IReadOnlyList<Colour> All { get; } =
     [
         new("white", "White", "#F2F0E6"),
         new("cream", "Cream", "#E8DCC0"),

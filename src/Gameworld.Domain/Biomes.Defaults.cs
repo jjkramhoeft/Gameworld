@@ -6,10 +6,10 @@ namespace Gameworld.Domain;
 // is written here, and so is the lore of every biome: what the peoples of docs/races-basis.md
 // make of the land.
 
-public sealed partial record BiomeTextParameters
+public sealed partial record BiomeText
 {
     /// <summary>The default list: the 17 biomes.</summary>
-    public static IReadOnlyList<BiomeTextParameters> Defaults { get; } =
+    public static IReadOnlyList<BiomeText> All { get; } =
     [
         B(Biome.IceAndSnow, "Ice & snow",
             "Ice caps and polar barrens: the high Arctic, Greenland, the Antarctic coast.",

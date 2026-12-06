@@ -11,7 +11,7 @@ public class HouseholdTests
     private static readonly GridCoord Here = new(3, -2);
 
     private static HouseholdRules Rules(HousingParameters? housing = null, uint seed = 7) =>
-        new(ParameterSet.Default with { Housing = housing ?? new HousingParameters() }, seed);
+        new(ParameterSet.Default with { Housing = housing ?? new HousingParameters() }, Catalogue.Default, seed);
 
     private static Settlement Place(int slot, int rank, bool city, params (string Race, long Persons)[] races) =>
         new(slot, $"Place {slot}", city ? SettlementKind.City : SettlementKind.Town, rank == 1, new PatchId(slot, 0), rank,

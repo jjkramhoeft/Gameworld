@@ -12,7 +12,7 @@ and its name (section 4.10), the races of a city or a town (section 5.1), the ci
 and towns of a region with their persons (section 5.2) and their names (section 5.3), the
 households of the cities and towns (section 6), the persons of the households (section 7),
 the tools of the vocations (section 8.1) and the looks of the persons (section 9): the
-portrait components, which are the lists in the Parameter Set that the looks are picked
+portrait components, which are the lists in the Catalogue that the looks are picked
 from, and the draw of the looks of every person (section 9.7). The rest of sections 8 and 9
 holds what is decided and what is still open. Detailing it is a later task.
 
@@ -44,16 +44,16 @@ and the travel network are its inputs.
 
 | Step | Region generation stage | Status |
 |---|---|---|
-| Races | none: a list in the Parameter Set | Specified and implemented (section 2) |
+| Races | none: a list in the Catalogue | Specified and implemented (section 2) |
 | The races of a region and its potential population | Planned | Specified and implemented (section 3) |
 | Factions | Planned | Specified and implemented (section 4): a ruling faction, an opposition and lesser factions per region |
 | The name of a region | Planned | Specified and implemented (section 4.10): from the region-name generator |
 | Cities and towns | Settled; their races and their names Planned | Specified and implemented: the races of a city or a town (section 5.1), which Prospects get one and how many persons live in each (section 5.2), and the name of each (section 5.3) |
 | Households | Housed | Specified and implemented (section 6): the households of the factions, then the others of the cities and the towns. The households of the land are not specified |
 | Persons | Peopled | Specified and implemented (section 7): the persons of every household, with name, sex, age, family relations, vocation and looks. The persons of the land are not specified |
-| Vocations | Peopled for the persons of the cities and towns; not decided for the countryside | The list is in the Parameter Set. A person of a city or a town gets a vocation (section 7). The rules of a place are decided in part and not specified (section 8) |
-| Tools | none: a list in the Parameter Set | Specified (section 8.1): the tools of each vocation and their emblem weights. Nothing draws a tool yet |
-| Looks | Peopled; the portrait components none: lists in the Parameter Set | Specified and implemented (section 9): the six lists of portrait components, and the looks of every person of a household (section 9.7). A child has the skin, eye and hair colours of its father or its mother |
+| Vocations | Peopled for the persons of the cities and towns; not decided for the countryside | The list is in the Catalogue. A person of a city or a town gets a vocation (section 7). The rules of a place are decided in part and not specified (section 8) |
+| Tools | none: a list in the Catalogue | Specified (section 8.1): the tools of each vocation and their emblem weights. Nothing draws a tool yet |
+| Looks | Peopled; the portrait components none: lists in the Catalogue | Specified and implemented (section 9): the six lists of portrait components, and the looks of every person of a household (section 9.7). A child has the skin, eye and hair colours of its father or its mother |
 
 ### 1.1 What holds for every step
 
@@ -105,12 +105,13 @@ any individual in it is authored.
 A race is a people that can live in the world: Northmen, Elves, Dwarves and so on. Races
 are needed to generate factions, households and persons.
 
-The races are a list in the Parameter Set, not a fixed set in the code. The list is
-expected to change late in phase 2, so a race is added or changed by editing the list
+The races are a list in the Catalogue: `Race.All` in `src/Gameworld.Domain/Races.cs`. The
+Catalogue is defined in code and no file loads it (readme, "Catalogue"). The list is
+expected to change late in phase 2, and a race is added or changed by editing the list
 (see [adding-a-race.md](adding-a-race.md)). Each race has:
 
 - An **id** and a **name**. Generated data points at a race by its id. The ids must be
-  given and unique. A Parameter Set that breaks this is refused when the world is created.
+  given and unique. A catalogue that breaks this is refused when the world is created.
 - A **toggle**: the race is on or off. A race that is off does not live in the world.
 - Whether it is **human**: a human people or not. The name of a region is drawn from other
   word lists when the lead race of its ruling faction is human (section 4.10). A race that
@@ -134,15 +135,15 @@ expected to change late in phase 2, so a race is added or changed by editing the
   other races. To appreciate is to trade with a people, live well beside it or look up to
   it. To hate is to fear it, fight it or hold a grudge against it. The lists run one way:
   the Midlanders appreciate the Halflings whether or not the Halflings appreciate them. An
-  id in a list must be another race of the Parameter Set, and no race stands in both lists
-  of one race. A Parameter Set that breaks this is refused when the world is created. A
+  id in a list must be another race of the Catalogue, and no race stands in both lists
+  of one race. A catalogue that breaks this is refused when the world is created. A
   race that is off can still be listed. A race without the lists appreciates and hates no
   race in particular. No rule reads the lists yet: they are meant for the factions of a
   region (section 4).
 - A list of **favourite colours**, the dearest first: the ids of colours of the colour
   list (section 9.1). They are the colours of its dress, its banners and its goods. The
   colours of a faction are drawn mostly from the favourite colours of its lead race
-  (section 4.9). An id that is not a colour of the Parameter Set is refused when the world
+  (section 4.9). An id that is not a colour of the Catalogue is refused when the world
   is created. A race without the list has no favourite colour.
 - Three lists of the **colours of its persons**: the ids of the skin colours, the eye
   colours and the hair colours a person of the race can have, the commonest first
@@ -159,10 +160,6 @@ expected to change late in phase 2, so a race is added or changed by editing the
   written yet. The vocations, the tools, the flora, the fauna and the resources carry the
   same two texts (section 8, section 8.1 and
   [map-generation.md](map-generation.md) sections 13.4 and 14).
-
-In a Parameter Set file a race lists only the biomes it lives in. A biome that is left out
-has the frequency 0, and a frequency of 0 is not written to the file. A race without a
-height modifier does not carry one in the file.
 
 | Parameter | Default |
 |---|---|
@@ -205,7 +202,7 @@ Open:
   (section 3.3), but the turns spread a minority race evenly over the world.
 - Size, lifespan and fertility per race.
 - The factors per vocation, the switch for the division of work by sex and whether the
-  race keeps slaves. They are decided in section 8 and are not in the Parameter Set yet.
+  race keeps slaves. They are decided in section 8 and are not in the Catalogue yet.
 
 ---
 
@@ -320,7 +317,7 @@ offset = hash4(seed, 0x4a01, −1, 0) mod M
 W      = the stride of the turn pattern (below); 6 for 28 races
 
 main races:
-    the (races per region − b) races with the largest plain(r) > 0; ties in the order of the Parameter Set
+    the (races per region − b) races with the largest plain(r) > 0; ties in the order of the Catalogue
 
 minority place z = 0 … b−1 of region (i, j):
     eligible = the races that are on, are not yet a race of the region, and have plain(r) > 0 and plain(r) ≥ 0.1
@@ -344,7 +341,7 @@ minority place z = 0 … b−1 of region (i, j):
 - **The draw** uses one sfc32 generator per region, seeded with
   `hash4(seed, 0x4a02, i, j)`. It gives one number per minority place, in the order of the
   places, also for a place that is taken by turn. The eligible races are walked in the
-  order of the Parameter Set, and the first whose running sum of weights passes
+  order of the Catalogue, and the first whose running sum of weights passes
   `u · the sum of the weights` is drawn.
 - The order and the offset come from the seed, so two worlds do not share a pattern. They
   also depend on which races are on: toggling a race moves every turn.
@@ -367,7 +364,7 @@ share(r, patch)  = weight(r, patch) / Σ weight(q, patch)   over the races q of 
 population(r)    = round(Σ capacity(patch) · share(r, patch))   over the region's land patches, in key order
 ```
 
-- The result has one entry for every race that is on, in the order of the Parameter Set,
+- The result has one entry for every race that is on, in the order of the Catalogue,
   and says whether the race is a main race or a minority race of the region or not a race
   of it. A race that is not a race of the region has 0.
 - If the sum is 0 on a patch, none of the races of the region lives there. The patch holds
@@ -458,7 +455,7 @@ what was weighed. Its fits, weights and tables are starting values for phase 1.
 
 The parameters are `Planning.Factions` in the Parameter Set. The leaning is
 `FactionLeaning` on each race, and its favourite colours are `FavouriteColours`. The
-colours are `Colours` at the top of the Parameter Set. The draws use the hash purposes
+colours are `Colours` of the Catalogue. The draws use the hash purposes
 0x4b01 to 0x4b06.
 
 ### 4.1 The types
@@ -474,7 +471,7 @@ The type of a faction is what binds its members. Each type rests on a fact of a 
 | **Magic** | the arcane: a college, a circle, a cabal | the supernatural vocations |
 | **Place** | a home: a town or a valley that rules itself | home |
 
-**The texts.** Four lists of the Parameter Set hold a `Kind`, a `Name`, a `Description`
+**The texts.** Four lists of the Catalogue hold a `Kind`, a `Name`, a `Description`
 and a `Lore` for each value of a fixed set: `FactionTypes` (the six types above),
 `FactionForms` (the forms of section 4.2), `SettlementKinds` (the city and the town,
 section 5.2) and `SettlementTiers` (countryside, town, city and capital, section 8). The
@@ -484,8 +481,8 @@ a place is made from. The default description of a type is its line "Bound by" a
 that of a form its one line in `src/Gameworld.Domain/Factions.cs` ("A ruling house" for
 the crown). The descriptions of the kinds of settlement and of the tiers are written in
 the defaults: what the place looks like and what life in the tier is like. The lore of
-every value is written there too. A value that a Parameter Set file gives no text has
-`**missing description**`, the text that marks one that is not written yet. The defaults are in `src/Gameworld.Domain/KindTexts.cs`.
+every value is written there too. A value without a text has
+`**missing description**`, the text that marks one that is not written yet. The lists are in `src/Gameworld.Domain/KindTexts.cs`.
 
 Arms and crime are not types: a free company and a thieves' guild are bound by work. A
 cause is not a type: it is a role, the opposition.
@@ -609,7 +606,7 @@ weight(r, t) = share(r)^race power · lean(r, t) · fit(t)^sharpness   over the 
 (lead race, type) = one draw by weight, with u = toUnit(hash4(seed, 0x4b01, i, j))
 ```
 
-- The weights are walked race by race in the order of the Parameter Set, and for each race
+- The weights are walked race by race in the order of the Catalogue, and for each race
   type by type in the order Family, Race, Vocation, Belief, Magic, Place. The first whose
   running sum passes `u · the sum of the weights` is drawn.
 - The powers go through the deterministic exponential and logarithm. A power of 0 gives 1.
@@ -745,7 +742,7 @@ first and primary production was rarely guilded
 that is off is left out of what a kind gathers.
 
 **The lead race** of a lesser faction is drawn among the races of the region, walked in the
-order of the Parameter Set, each with the weight
+order of the Catalogue, each with the weight
 
 ```
 share(r) · lean(r, type) · (the minority boost of section 5.1 for a minority race, else 1)
@@ -756,7 +753,7 @@ share(r) · lean(r, type) · (the minority boost of section 5.1 for a minority r
   enclave.
 - If every weight is 0 the lead race is the largest race of the region.
 - An enclave is of the race that gave its fit, the first such race in the order of the
-  Parameter Set.
+  Catalogue.
 - The boost is where the rare races get their factions: a minority race leads nearly half
   of the lesser factions.
 
@@ -827,7 +824,7 @@ Open:
 - Where the wealth lies: the sources tie the kind of opposition to precious finds near the
   seat or far from it. The rule reads how much a region has, not where.
 - Outlaws away from the Prospects: bandits, pirates and cults.
-- The kinds of lesser faction as a list in the Parameter Set, and their fits from the
+- The kinds of lesser faction as a list in the Catalogue, and their fits from the
   vocations of the cities and towns (section 8).
 - A faction has the households of its leaders (section 6). Who else is a member of a
   faction is open.
@@ -869,13 +866,13 @@ for the factions of the region in the order of their slots:
   drawn from all colours other than the main one.
 - When no colour that is allowed has a weight above 0, the colours that are allowed weigh
   alike.
-- The colours are walked in the order of the Parameter Set, and a draw falls on the first
+- The colours are walked in the order of the Catalogue, and a draw falls on the first
   colour where the running sum of the weights passes `u` times the total.
 - The draws use one sfc32 generator per region, seeded with `hash4(seed, 0x4b06, i, j)`. It
   gives two numbers per faction in the order of the slots: one for the main colour, then
   one for the secondary colour.
 - A lead race without favourite colours draws from every colour alike.
-- With no colours in the Parameter Set a faction has no colours, and with one colour it
+- With no colours in the Catalogue a faction has no colours, and with one colour it
   has a main colour only.
 
 The lightness rule is the old rule of the heralds in a plain form: a light device on a
@@ -1027,7 +1024,7 @@ Open:
   of the house carry it (section 6).
 - The name styles of the default races are a first assignment (Appendix A), and there are
   only three models: the seven human races share one.
-- The word lists as lists in the Parameter Set.
+- The word lists as lists in the Catalogue.
 
 ---
 
@@ -1069,13 +1066,13 @@ local(r)  = Σ capacity(patch) · share(r, patch)   # section 3.4, over the Pros
 weight(r) = local(r) + hinterland share · population(r)        # population(r) of section 3.4, not rounded
 n         = races per city for a Prospect for a city, races per town for a Prospect for a town
 
-main races: the n − 1 races of the region with the largest weight(r) > 0; ties in the order of the Parameter Set
+main races: the n − 1 races of the region with the largest weight(r) > 0; ties in the order of the Catalogue
 last race:  one is drawn among the other races of the region with weight(r) > 0, each with
             weight(r) · (minority boost if r is a minority race of the region, else 1)
 ```
 
 - The draw uses `u = toUnit(hash4(seed, 0x4a03, I, J))`, with `(I, J)` the root cell of the
-  Prospect's patch. The races are walked in the order of the Parameter Set, as in section
+  Prospect's patch. The races are walked in the order of the Catalogue, as in section
   3.3.
 - The result is the list of race ids, the largest first and the drawn one last.
 - The hinterland share lets a race of the region that does not live near the Prospect into
@@ -1194,7 +1191,7 @@ for each city and town s, by rank:
     while persons(s) > Σ n:
         one more person to the race of the list with left(r) > n(r) and the largest quota(r) − n(r); ties to the first in the list
         if the list has no such race: the rest goes to the other races of the region, the one with the
-        largest left(r) first, ties in the order of the Parameter Set. They join the list at its end
+        largest left(r) first, ties in the order of the Catalogue. They join the list at its end
     left(r) = left(r) − n(r)
 
 rural(r) = left(r) after the last city or town
@@ -1222,7 +1219,7 @@ rural(r) = left(r) after the last city or town
 | Races | The persons of each race, in the order of the races of its Prospect |
 
 The result of a region is its cities and towns by rank, and `rural(r)` for every race that
-is on, in the order of the Parameter Set.
+is on, in the order of the Catalogue.
 
 **The land.** `rural(r)` is the persons of race `r` that live on the land of the region.
 A rural person belongs to a patch (section 8). The share of a patch is that of section
@@ -1386,8 +1383,8 @@ The words of each race are built from what [city-and-town-names.md](city-and-tow
 says its names are made of, and the lists themselves are in `SettlementNameLexicons`. The
 50 names of a race in that document are not a list the generator draws from.
 
-**A race without a lexicon.** A lexicon belongs to a race id of the default list. A race
-that is added through a Parameter Set file has none, and takes the lexicon of its name
+**A race without a lexicon.** A lexicon belongs to a race id of the list. A race that is
+added without one, in a test or before its words are written, takes the lexicon of its name
 style (section 2): the first part is a surname from the surname model of the style, drawn
 again while it is longer than 8 characters and the tenth kept whatever its length, and the
 place words are those of the trade tongue (mouth, haven, ford, bridge, mere, don, ley,
@@ -1515,9 +1512,9 @@ Open:
   more often. Telling them apart would read the Planned names of the bordering regions in
   the Settled stage (step 7 of the research note), which no rule of this section does. A
   display can add the name of the region.
-- The lexicons as lists in the Parameter Set, with the word lists of the region names
-  (section 4.10). Until then a race that is added through a Parameter Set file has no
-  words of its own.
+- The lexicons as lists in the Catalogue, with the word lists of the region names
+  (section 4.10). Until then a race has words of its own only when a lexicon is written for
+  its id.
 - A coined first part can be a word that means something, or something unfortunate: the
   lists are not filtered.
 - Rivers, lakes, hills and forests have no names, so a town cannot take the name of its
@@ -1906,7 +1903,7 @@ Open:
 - The variant of a vocation, the by-work, the share by sex, the factors of the races and
   the Supernatural Field (section 8). A woman holds a vocation like a man today.
 - The ages of the races. Every race ages as the human races do, and no race has a lifespan
-  in the Parameter Set. [races-basis.md](races-basis.md) gives each race one: about 60
+  in the Catalogue. [races-basis.md](races-basis.md) gives each race one: about 60
   years for the Northmen, 500 to 600 for the Elves.
 - Family links between households. Only the heads of the households of a house are kin
   (section 6).
@@ -1922,8 +1919,8 @@ countryside, and not specified as a rule of a place.
 
 A vocation is the work a person does: farmer, smith, priest, guard and so on.
 
-The rules below were decided on 2026-11-15. The list of vocations is in the Parameter Set
-since 2026-11-19 (see "In the Parameter Set" below). Since 2026-11-21 a person of a city
+The rules below were decided on 2026-11-15. The list of vocations is in the Catalogue
+(see "In the Catalogue" below). Since 2026-11-21 a person of a city
 or a town gets a vocation from the list, by the rule of section 7: the wealth of its
 household and the standing of the vocation decide. No other rule below is specified in
 detail or implemented: no place has a mix of vocations, and no person has a variant or a
@@ -1939,8 +1936,9 @@ beside the main one: the farmer who brews, the smith with a field. Every vocatio
 the by-works that fit it, and a person can only get one of those. By-work is more frequent
 in the countryside than in a town or a city.
 
-**The vocations are a list in the Parameter Set**, like the races. The code knows no
-vocation by name. The default list has 51 vocations in nine sectors:
+**The vocations are a list in the Catalogue**, like the races. The rules that name a
+vocation (the kinds of lesser faction, those who lead a faction and the servants) do it
+through `VocationIds`. The list has 51 vocations in nine sectors:
 
 | Sector | Vocations |
 |---|---|
@@ -1957,7 +1955,7 @@ vocation by name. The default list has 51 vocations in nine sectors:
 A smaller trade is a variant of one of them: the monk of Priest, the armourer of Smith,
 the guide of Hunter, the dyer of Weaver, the boatman of Sailor and the banker of Merchant.
 
-**In the Parameter Set.** The list is `Vocations`. A vocation holds:
+**In the Catalogue.** The list is `Vocations`. A vocation holds:
 
 | Value | Meaning |
 |---|---|
@@ -1968,10 +1966,10 @@ the guide of Hunter, the dyer of Weaver, the boatman of Sailor and the banker of
 | `LowestTier` | Countryside, Town, City or Capital |
 | `SharePercent` | The starting share of the labour force of a whole region, in per cent |
 | `Standing` | The social standing, as a range `Min` to `Max` on a scale of six: 1 outcast, 2 poor, 3 common, 4 middling, 5 wealthy, 6 ruling. The wealth of a household picks among the vocations whose standing fits it (section 7) |
-| `OnWater` | The vocation is only found in a place on water: the shipwright and the sailor. Left out means no |
+| `OnWater` | The vocation is only found in a place on water: the shipwright and the sailor. By default no |
 | `Variants` | The smaller trades the vocation covers. Each has a `Name`, a `Description` and a `Lore` |
-| `Description` | What the vocation is: the work a person of it does. Left out means `**missing description**` |
-| `Lore` | The standing, the customs and the quarrels of the vocation. Left out means `**missing description**` |
+| `Description` | What the vocation is: the work a person of it does. By default `**missing description**` |
+| `Lore` | The standing, the customs and the quarrels of the vocation. By default `**missing description**` |
 
 The default `Description` and `Lore` are the opening paragraph and the line "Lore" of the
 entry of the vocation in [research/vocations.md](research/vocations.md) section 3, without
@@ -1983,10 +1981,7 @@ name": the work of the variant and what a picture of the person shows. A name th
 vocations share has a text for each (the sawyer of the forester saws over a pit, that of
 the miller runs a sawmill). The lore is the standing, the customs and the quarrels of
 the variant, and names a race of [races-basis.md](races-basis.md) where one is known for
-the work. A variant that a Parameter Set file gives no text has
-`**missing description**`. In a Parameter Set file a variant is an
-object with a `Name`; until 2026-11-21 it was a plain name, and a file from before that
-must be changed to load.
+the work. A variant without a text has `**missing description**`.
 The defaults of `LowestTier`, `SharePercent`, `Standing`, `OnWater` and `Variants` are
 those of [research/vocations.md](research/vocations.md) section 3: the index table and the
 "Covers" line of each vocation. The scale of the standing is that of its section 2.4, and
@@ -2034,7 +2029,7 @@ are implemented.
 
 Open:
 
-- What more a vocation holds in the Parameter Set: the inputs and outputs, the by-works,
+- What more a vocation holds in the Catalogue: the inputs and outputs, the by-works,
   the shares by sex and the condition of each variant. Whether the starting shares and
   lowest tiers of the research note stand.
 - The rule that gives the vocations of a place from its resources, its size, its races and
@@ -2058,11 +2053,10 @@ new resources and holds a design note for the generator. Every entry of
 
 ### 8.1 Tools
 
-Stage: none, a list in the Parameter Set. Specified and in the Parameter Set since
-2026-11-21. Nothing draws a tool yet.
+Stage: none, a list in the Catalogue. Nothing draws a tool yet.
 
 A tool is a thing a vocation works with: the anvil of the smith, the sickle of the farmer,
-the fleam of the healer. The tools are a list in the Parameter Set, like the vocations, so
+the fleam of the healer. The tools are a list in the Catalogue, like the vocations, so
 the code knows no tool by name. A tool of this list is not the produced resource group
 Tools of [map-generation.md](map-generation.md) Appendix G.1: the group is the goods a
 place makes and trades, a tool of the list is a kind of thing a person of a vocation holds.
@@ -2077,7 +2071,7 @@ What the tools are for:
   one trade are the bearers in view. The rule of the coats of arms is not specified.
 - **Portraits.** What a person of a vocation holds or wears at work (section 9).
 
-**In the Parameter Set.** The list is `Tools`. A tool holds:
+**In the Catalogue.** The list is `Tools`. A tool holds:
 
 | Value | Meaning |
 |---|---|
@@ -2085,9 +2079,9 @@ What the tools are for:
 | `Name` | The name shown |
 | `Enabled` | Whether the tool exists in the world. A tool that is off is no tool of any vocation |
 | `Vocations` | The ids of the vocations that work with the tool, the vocation it belongs to most first. At least one, each a vocation of the `Vocations` list |
-| `EmblemWeight` | How well the tool serves as the emblem of its vocations: its weight when an emblem is drawn among the tools of a vocation. 0 means never. Left out means 1 |
-| `Description` | What it is and looks like: the text a picture of it is drawn from. Left out means `**missing description**` |
-| `Lore` | What the peoples of the world make of it and tell about it. Left out means `**missing description**` |
+| `EmblemWeight` | How well the tool serves as the emblem of its vocations: its weight when an emblem is drawn among the tools of a vocation. 0 means never. By default 1 |
+| `Description` | What it is and looks like: the text a picture of it is drawn from. By default `**missing description**` |
+| `Lore` | What the peoples of the world make of it and tell about it. By default `**missing description**` |
 
 The description and the lore of a default tool are those of its entry in
 [tools-basis.md](tools-basis.md), the description without its source. They are in
@@ -2100,7 +2094,7 @@ weight above 0. The relation is many to many: the longbow is a tool of the hunte
 soldier and the bandit. It lives on the tool, so a new tool touches one record, and a new
 vocation gets its tools by naming it in their `Vocations`.
 
-A Parameter Set with a vocation or a tool without an id, with the same id twice, with a
+A catalogue with a vocation or a tool without an id, with the same id twice, with a
 tool that lists no vocation or a vocation that is not in the list, or with an emblem weight
 below 0 is refused when the world is created.
 
@@ -2137,7 +2131,7 @@ Open:
 ## 9. Looks
 
 Stage: Peopled. The lists and what the looks of a person hold are specified and in the
-Parameter Set since 2026-11-21, and the looks of every person of a household are drawn
+Catalogue, and the looks of every person of a household are drawn
 since 2026-11-22 (section 9.7).
 
 The looks of a person are what a portrait must show beyond the race: the skin, the eyes,
@@ -2151,7 +2145,7 @@ fixed piece of the description of a person, picked from a list and then repeated
 word in every picture of that person. That is what the makers of the image models ask for:
 write the description of a character once, in concrete visual terms, and repeat it in full
 in every prompt ([research/portrait-components.md](research/portrait-components.md)
-section 10). There are six lists of components, all in the Parameter Set, so the code knows
+section 10). There are six lists of components, all in the Catalogue, so the code knows
 no component by name:
 
 | List | Entries | What an entry is | Section |
@@ -2198,7 +2192,7 @@ the other. No rule reads the texts. The default texts are in
 `src/Gameworld.Domain/DefaultTexts.Hairstyles.cs`, `DefaultTexts.Outfits.cs` and
 `DefaultTexts.Accessories.cs`, and those of the colours in `Looks.Defaults.cs`.
 
-A Parameter Set with a component without an id or with the same id twice in a list is
+A catalogue with a component without an id or with the same id twice in a list is
 refused when the world is created, and so is one that breaks a rule of sections 9.2 to
 9.5.
 
@@ -2212,7 +2206,7 @@ the race must show.
 ### 9.1 Colours
 
 A colour is a named colour of cloth, paint and banners. The colours are a list in the
-Parameter Set, like the races, so a colour is added or changed by editing the list. Each
+Catalogue, like the races, and a colour is added or changed by editing the list. Each
 colour has:
 
 - An **id** and a **name**. Generated data points at a colour by its id. The ids must be
@@ -2220,7 +2214,7 @@ colour has:
 - A **value** as `#RRGGBB`: what a picture shows. Its lightness decides which secondary
   colour stands out against a main colour (section 4.9).
 
-A Parameter Set with a colour without an id, with the same id twice or with a value that
+A catalogue with a colour without an id, with the same id twice or with a value that
 is not `#RRGGBB` is refused when the world is created.
 
 Four things point at the list: the favourite colours of a race (section 2), the main and
@@ -2264,7 +2258,7 @@ Open:
 
 ### 9.2 Skin, eye and hair colours
 
-Stage: none, three lists in the Parameter Set. The colours of a person are drawn in the
+Stage: none, three lists in the Catalogue. The colours of a person are drawn in the
 Peopled stage (section 9.7).
 
 The colour of the skin, the eyes and the hair of a person is one of the colours of its
@@ -2275,7 +2269,7 @@ race. The three lists are `SkinColours`, `EyeColours` and `HairColours`. A colou
 | `Id` | What the generated data knows the colour by, in camelCase. Unique in its list |
 | `Name` | The name shown |
 | `Description` | What a picture shows, as a part of a sentence: "pale grey eyes with a dark rim around the iris" |
-| `Greying` | Hair colours only. The id of the hair colour this one turns into as the person greys. Left out, the colour does not change with age |
+| `Greying` | Hair colours only. The id of the hair colour this one turns into as the person greys. By default, the colour does not change with age |
 
 A colour is more than a hue where the mark of a race lies in the skin, the eye or the hair
 itself: the blue-grey lips of the Hoarkin are in their skin colour, the bar pupil of the
@@ -2295,7 +2289,7 @@ white, and the fair and the red colours to greying fair and then to white. The c
 that are the mark of a race and not of an age, such as the silver-white of the Elves of
 the cold woods, do not grey. Section 9.7 says at what age the hair of a person turns.
 
-A Parameter Set is refused when a race lists a colour that is not in its list, when a hair
+A catalogue is refused when a race lists a colour that is not in its list, when a hair
 colour greys into a colour that is not in the list, and when a chain of greying does not
 end.
 
@@ -2343,7 +2337,7 @@ colours in the table are a first assignment of this section.
 
 ### 9.3 Hairstyles, and who wears what
 
-Stage: none, a list in the Parameter Set. The hairstyle of a person is drawn in the Peopled
+Stage: none, a list in the Catalogue. The hairstyle of a person is drawn in the Peopled
 stage (section 9.7).
 
 A hairstyle is how a person wears the hair. It carries the beard where the beard is the
@@ -2356,15 +2350,15 @@ list is `Hairstyles`. A hairstyle holds:
 | `Id` | What the generated data knows the hairstyle by, in camelCase. Unique in the list |
 | `Name` | The name shown |
 | `Enabled` | Whether the hairstyle exists in the world. One that is off is worn by nobody |
-| `WornBy` | Who wears it: see below. Left out, everybody can |
-| `Description` | What it looks like: the text a picture is drawn from. Left out means `**missing description**` |
-| `Lore` | Who wears it, what it says of the wearer and what is told about it. Left out means `**missing description**` |
+| `WornBy` | Who wears it: see below. By default, everybody can |
+| `Description` | What it looks like: the text a picture is drawn from. By default `**missing description**` |
+| `Lore` | Who wears it, what it says of the wearer and what is told about it. By default `**missing description**` |
 
 **Who wears what.** A hairstyle, an outfit and an accessory each say who wears them in
 `WornBy`. It holds six limits, and a person can wear the thing only when every one of them
-holds for the person. A limit that is left out limits nothing.
+holds for the person. A limit that is not given limits nothing.
 
-| Value | Limit | Left out |
+| Value | Limit | By default |
 |---|---|---|
 | `Sex` | The sex it is worn by | Both sexes |
 | `Races` | The ids of the races that wear it | Every race |
@@ -2385,7 +2379,7 @@ new race gets its dress by being named in the `Races` of what it wears.
 What a person can wear is every entry that is on and whose limits hold. Which of them the
 person gets is the draw of section 9.7.
 
-A Parameter Set is refused when a `WornBy` names a race or a vocation that is not in its
+A catalogue is refused when a `WornBy` names a race or a vocation that is not in its
 list, when its lowest wealth is above its highest, and when its ages are below 0 or run
 backwards.
 
@@ -2396,7 +2390,7 @@ section and starting values.
 
 ### 9.4 Outfits
 
-Stage: none, a list in the Parameter Set. The outfit of a person and its two colours are
+Stage: none, a list in the Catalogue. The outfit of a person and its two colours are
 drawn in the Peopled stage (section 9.7).
 
 An outfit is what a person wears, from the head covering to the shoes. The list is
@@ -2405,8 +2399,8 @@ An outfit is what a person wears, from the head covering to the shoes. The list 
 | Value | Meaning |
 |---|---|
 | `Id`, `Name`, `Enabled`, `WornBy`, `Lore` | As for a hairstyle (section 9.3) |
-| `MainColour` | The id of the main colour, where the outfit decides it. A colour of the `Colours` list. Left out, the colour is picked for the person |
-| `AccentColour` | The id of the accent colour, where the outfit decides it. Left out, the colour is picked for the person |
+| `MainColour` | The id of the main colour, where the outfit decides it. A colour of the `Colours` list. By default, the colour is picked for the person |
+| `AccentColour` | The id of the accent colour, where the outfit decides it. By default, the colour is picked for the person |
 | `Description` | What it looks like. What a head-and-shoulders picture shows comes first, and the rest after "Below:". The marks `{main}` and `{accent}` stand for the two colours |
 
 **The two colours.** The outfit of a person has a main colour and an accent colour, both
@@ -2433,7 +2427,7 @@ can decide one colour and leave the other, and it can leave the accent colour un
 The colours that are left to the person come from both the favourite colours of its race
 and the colours of the faction of its household (section 9.7).
 
-A Parameter Set is refused when an outfit names a colour that is not in the `Colours` list.
+A catalogue is refused when an outfit names a colour that is not in the `Colours` list.
 
 **The default list** holds 72 outfits, all on: 19 worn by women only, 16 by men only and
 37 by both sexes. 33 of them decide their main colour and 39 leave it to the person. Every
@@ -2443,7 +2437,7 @@ priest and the mail of the soldier.
 
 ### 9.5 Accessories
 
-Stage: none, a list in the Parameter Set. The accessories of a person are drawn in the
+Stage: none, a list in the Catalogue. The accessories of a person are drawn in the
 Peopled stage (section 9.7).
 
 An accessory is a piece of jewellery worn on the body or in the hair. It differs from the
@@ -2674,7 +2668,7 @@ accent = the colour the outfit decides                        where it decides o
   from all colours other than the main one. The lightness is that of section 4.9.
 - The livery holds for the family and the servants alike, each on a number of its own.
 - A person has an accent colour also where the description of its outfit does not use it.
-- A person without an outfit has no colours. With no colours in the Parameter Set the
+- A person without an outfit has no colours. With no colours in the Catalogue the
   outfit of a person has none, and with one colour it has a main colour only.
 
 **The accessories.**
@@ -2730,7 +2724,7 @@ Open:
 
 ## Appendix A. The default races
 
-The default list of races of the Parameter Set (section 2): 28 races, all on. The first
+The list of races of the Catalogue (section 2): 28 races, all on. The first
 seven are the human races, the next five the classic races and the last sixteen the new
 races. The seven human races carry the flag `Human`, and no other race does.
 [races-basis.md](races-basis.md) describes each of them.
@@ -2742,9 +2736,8 @@ the race is:
 frequency(race, biome) = habitat(race, biome) · common(race)
 ```
 
-The habitat weights are 0 avoided, 1 tolerated, 2 good and 3 native. The Parameter Set
+The habitat weights are 0 avoided, 1 tolerated, 2 good and 3 native. A race
 only holds the frequencies: the Midlander frequency in Temperate grassland is 3 · 5 = 15.
-A biome with the weight 0 is left out of the race's entry in the file.
 
 Columns: Ice & snow, Tundra, Cold steppe, Boreal forest, Cold desert, Temperate grassland,
 Woodland & shrubland, Temperate mixed forest, Temperate broadleaf forest, Temperate rain
@@ -2946,7 +2939,7 @@ when it stands in sections 1 to 9.
 
 | Document | What it holds | Used by |
 |---|---|---|
-| [adding-a-race.md](adding-a-race.md) | The steps to add a race, to one world or to the default list | Section 2 |
+| [adding-a-race.md](adding-a-race.md) | The steps to add a race to the Catalogue | Section 2 |
 | [races-basis.md](races-basis.md) | The 28 races of the default list. Each entry has a description, a history, the biomes, the vocations and the factions of the race. Also the measured shares per race | Sections 2, 3.3, 4, 8, 9, Appendix A |
 | [races-and-worldbuilding.md](races-and-worldbuilding.md) | The framework the new races of the proposal were built with | Section 2 |
 | [map-generation-research.md](map-generation-research.md) §10.7 | Why the race and potential population rules are as they are, and what was weighed against them | Sections 2, 3 |

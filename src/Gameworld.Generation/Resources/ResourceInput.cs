@@ -29,7 +29,7 @@ public readonly record struct WaterSite(
 /// <param name="Zone">The grid coordinate of the patch's zone (its root cell).</param>
 /// <param name="Biome">The biome record, estimated or final.</param>
 /// <param name="ZoneType">The elevation type of the zone (never Ocean).</param>
-/// <param name="Bedrock">The bedrock id of the zone, one of <see cref="BedrockIds"/>.</param>
+/// <param name="Bedrock">The bedrock of the zone.</param>
 /// <param name="Coastal">One of the patch's cells has an ocean patch cell as neighbour.</param>
 /// <param name="RiverPoor">The patch lies in a river-poor flat zone ("sparse").</param>
 /// <param name="Water">The water site.</param>
@@ -41,7 +41,7 @@ public readonly record struct LandResourceInput(
     GridCoord Zone,
     BiomeRecord Biome,
     ElevationType ZoneType,
-    string? Bedrock,
+    Bedrock? Bedrock,
     bool Coastal,
     bool RiverPoor,
     WaterSite Water,

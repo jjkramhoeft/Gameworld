@@ -84,7 +84,7 @@ public sealed partial class WorldHost
 
             // Everything by area: every patch weighs the samples that fell in it.
             var types = new AreaSum<ElevationType>();
-            var bedrocks = new AreaSum<string>();
+            var bedrocks = new AreaSum<Bedrock>();
             var biomes = new AreaSum<Biome>();
             var belts = new AreaSum<ThermalBelt>();
             var flora = new AreaSum<string>();
@@ -134,7 +134,7 @@ public sealed partial class WorldHost
                     zoneCells[zone.Id.Coord.Key] = zone.Cells.Count;
             var zonesInView = landZones.Keys.Concat(oceanZones).ToArray();
             double Share(double area) => landKm2 > 0 ? area / landKm2 : 0;
-            string BedrockName(string id) => world.Parameters.Bedrocks.FirstOrDefault(b => b.Id == id)?.Name ?? id;
+            string BedrockName(Bedrock bedrock) => world.Catalogue.Bedrocks.FirstOrDefault(b => b.Bedrock == bedrock)?.Name ?? bedrock.ToString();
 
             var regionIds = regions.Values.OrderBy(r => r.Key).Select(r => new RegionId(r)).ToArray();
             var plans = regionIds
@@ -175,9 +175,9 @@ public sealed partial class WorldHost
                 resources.Food,
                 resources.Wealth,
                 Kinds(flora, (land + ocean) * sampleKm2,
-                    world.Parameters.Flora.Where(k => k.Enabled).Select(k => (k.Id, k.Name, Type: k.Type.ToString())).ToArray()),
+                    world.Catalogue.Flora.Where(k => k.Enabled).Select(k => (k.Id, k.Name, Type: k.Type.ToString())).ToArray()),
                 Kinds(fauna, (land + ocean) * sampleKm2,
-                    world.Parameters.Fauna.Where(k => k.Enabled).Select(k => (k.Id, k.Name, Type: k.Type.ToString())).ToArray()),
+                    world.Catalogue.Fauna.Where(k => k.Enabled).Select(k => (k.Id, k.Name, Type: k.Type.ToString())).ToArray()),
                 CountProspects(world, plans.Select(p => p.Plan).ToArray(), landZones.Values),
                 Population(world, plans),
                 Factions(plans.Select(p => p.Plan).ToArray()),
@@ -267,7 +267,7 @@ public sealed partial class WorldHost
                     sum.Minority + (race.Standing == RaceStanding.Minority ? 1 : 0));
             }
         }
-        string NameOf(string id) => world.Parameters.Races.FirstOrDefault(r => r.Id == id)?.Name ?? id;
+        string NameOf(string id) => world.Catalogue.Races.FirstOrDefault(r => r.Id == id)?.Name ?? id;
         return new PopulationStatistics(
             plans.Length,
             persons,
@@ -382,7 +382,7 @@ public sealed record WaterStatistics(double River, double NavigableRiver, double
 
 /// <summary>The kinds of flora, or of fauna, in a rectangle.</summary>
 /// <param name="Found">How many kinds have a patch in the rectangle.</param>
-/// <param name="Enabled">How many kinds of the Parameter Set are on.</param>
+/// <param name="Enabled">How many kinds of the Catalogue are on.</param>
 /// <param name="Top">The most widespread kinds, by the share of the rectangle in patches that hold them.</param>
 public sealed record KindStatistics(int Found, int Enabled, KindTypeCount[] Types, KindShare[] Top);
 

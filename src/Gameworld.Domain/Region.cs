@@ -46,7 +46,7 @@ public enum RaceStanding
 }
 
 /// <summary>The potential population of one race in a region.</summary>
-/// <param name="Race">The id of the race in the Parameter Set.</param>
+/// <param name="Race">The id of the race in the Catalogue.</param>
 /// <param name="Persons">How many persons of the race the land of the region can feed. 0 for a race that is not a race of the region.</param>
 /// <param name="Standing">Whether the race is a main race or a minority race of the region, or not a race of it.</param>
 public sealed record RacePopulation(string Race, long Persons, RaceStanding Standing = RaceStanding.Main);
@@ -58,7 +58,7 @@ public sealed record RacePopulation(string Race, long Persons, RaceStanding Stan
 /// a few races only: its main races and its minority races. It is an estimate of what the land
 /// can carry, not a count of people that exist.
 /// </summary>
-/// <param name="Races">One entry for every race that is on, in the order of the Parameter Set. A race that is not a race of the region has 0 persons.</param>
+/// <param name="Races">One entry for every race that is on, in the order of the Catalogue. A race that is not a race of the region has 0 persons.</param>
 public sealed record PotentialPopulation(IReadOnlyList<RacePopulation> Races)
 {
     public static PotentialPopulation None { get; } = new([]);
@@ -66,16 +66,16 @@ public sealed record PotentialPopulation(IReadOnlyList<RacePopulation> Races)
     /// <summary>The potential population of all races together.</summary>
     public long Total => Races.Sum(r => r.Persons);
 
-    /// <summary>The potential population of one race; 0 for a race that is off, not in the Parameter Set or not a race of the region.</summary>
+    /// <summary>The potential population of one race; 0 for a race that is off, not in the Catalogue or not a race of the region.</summary>
     public long Of(string race) => Races.FirstOrDefault(r => r.Race == race)?.Persons ?? 0;
 
-    /// <summary>The ids of the races of the region, main and minority, in the order of the Parameter Set.</summary>
+    /// <summary>The ids of the races of the region, main and minority, in the order of the Catalogue.</summary>
     public IEnumerable<string> RegionRaces => Races.Where(r => r.Standing != RaceStanding.Absent).Select(r => r.Race);
 
-    /// <summary>The ids of the main races of the region, in the order of the Parameter Set.</summary>
+    /// <summary>The ids of the main races of the region, in the order of the Catalogue.</summary>
     public IEnumerable<string> MainRaces => Races.Where(r => r.Standing == RaceStanding.Main).Select(r => r.Race);
 
-    /// <summary>The ids of the minority races of the region, in the order of the Parameter Set.</summary>
+    /// <summary>The ids of the minority races of the region, in the order of the Catalogue.</summary>
     public IEnumerable<string> MinorityRaces => Races.Where(r => r.Standing == RaceStanding.Minority).Select(r => r.Race);
 }
 
@@ -116,7 +116,7 @@ public enum SettlementKind
 }
 
 /// <summary>A number of persons of one race.</summary>
-/// <param name="Race">The id of the race in the Parameter Set.</param>
+/// <param name="Race">The id of the race in the Catalogue.</param>
 public sealed record RacePersons(string Race, long Persons);
 
 /// <summary>
@@ -151,7 +151,7 @@ public sealed record Settlement(
 /// persons that live on the land between them.
 /// </summary>
 /// <param name="Settlements">The cities and towns of the region, by rank: one on every Prospect on show.</param>
-/// <param name="Rural">The persons on the land, outside the cities and towns: one entry for every race that is on, in the order of the Parameter Set.</param>
+/// <param name="Rural">The persons on the land, outside the cities and towns: one entry for every race that is on, in the order of the Catalogue.</param>
 /// <remarks>The households of the cities and towns come in the Housed stage and their persons in the Peopled stage.</remarks>
 public sealed record RegionSettlement(
     TravelNetwork Travel,

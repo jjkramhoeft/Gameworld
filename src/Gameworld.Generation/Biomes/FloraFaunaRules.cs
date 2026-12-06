@@ -5,7 +5,7 @@ namespace Gameworld.Generation.Biomes;
 
 /// <summary>
 /// The flora and fauna of a patch (map-generation.md section 13.4): a few of the kinds of the
-/// Parameter Set that fit the patch, drawn by their frequency. A kind fits a land patch when it
+/// Catalogue that fit the patch, drawn by their frequency. A kind fits a land patch when it
 /// lists the biome of the patch, and an ocean patch when it is of the sea; in both cases the
 /// Supernatural of the patch must reach what the kind needs. A kind of flora can stand in for a
 /// type: a patch that gets it gets no kind of that type.
@@ -36,16 +36,16 @@ public sealed class FloraFaunaRules
     private readonly IntRange _floraPerPatch;
     private readonly IntRange _faunaPerPatch;
 
-    public FloraFaunaRules(ParameterSet parameters)
+    public FloraFaunaRules(ParameterSet parameters, Catalogue catalogue)
     {
-        _flora = parameters.Flora
+        _flora = catalogue.Flora
             .Select((f, k) => (Kind: new Kind(
                 f.Id, k, Habitats(f.Biomes, f.Sea), f.Frequency, f.MinSupernatural,
                 (int)f.Type, f.StandsInFor is { } type && type != f.Type ? (int)type : NoType), f.Enabled))
             .Where(x => x.Enabled && x.Kind.Frequency > 0)
             .Select(x => x.Kind)
             .ToArray();
-        _fauna = parameters.Fauna
+        _fauna = catalogue.Fauna
             .Select((f, k) => (Kind: new Kind(f.Id, k, Habitats(f.Biomes, f.Sea), f.Frequency, f.MinSupernatural), f.Enabled))
             .Where(x => x.Enabled && x.Kind.Frequency > 0)
             .Select(x => x.Kind)
@@ -54,13 +54,13 @@ public sealed class FloraFaunaRules
         _faunaPerPatch = parameters.Elevation.Biomes.FaunaPerPatch;
     }
 
-    /// <summary>The ids of the kinds of flora of a patch, in the order of the Parameter Set.</summary>
+    /// <summary>The ids of the kinds of flora of a patch, in the order of the Catalogue.</summary>
     /// <param name="biome">The biome of a land patch; null for an ocean patch.</param>
     /// <param name="supernatural">The Supernatural field at the site of the patch, 0 to 100.</param>
     public IReadOnlyList<string> Flora(uint seed, GridCoord patch, Biome? biome, double supernatural) =>
         Draw(_flora, _floraPerPatch, FloraCountPurpose, FloraKindPurpose, seed, patch, biome, supernatural);
 
-    /// <summary>The ids of the kinds of fauna of a patch, in the order of the Parameter Set.</summary>
+    /// <summary>The ids of the kinds of fauna of a patch, in the order of the Catalogue.</summary>
     /// <param name="biome">The biome of a land patch; null for an ocean patch.</param>
     /// <param name="supernatural">The Supernatural field at the site of the patch, 0 to 100.</param>
     public IReadOnlyList<string> Fauna(uint seed, GridCoord patch, Biome? biome, double supernatural) =>

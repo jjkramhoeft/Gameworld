@@ -41,13 +41,13 @@ public sealed class SettlementNameRules
     /// <summary>A trade factor from this and up makes a market.</summary>
     public const double MarketTrade = 0.9;
 
-    private readonly Dictionary<string, RaceParameters> _races = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Race> _races = new(StringComparer.Ordinal);
     private readonly uint _seed;
 
     /// <param name="seed">The seed of the foundation: it gives the draws.</param>
-    public SettlementNameRules(ParameterSet parameters, uint seed = 0)
+    public SettlementNameRules(Catalogue catalogue, uint seed = 0)
     {
-        foreach (var race in parameters.Races) _races.TryAdd(race.Id, race);
+        foreach (var race in catalogue.Races) _races.TryAdd(race.Id, race);
         _seed = seed;
     }
 

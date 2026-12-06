@@ -10,15 +10,14 @@ namespace Gameworld.Tests;
 /// <summary>The cities and towns of a region: society-generation.md section 5.2.</summary>
 public class SettlementTests
 {
-    private static RaceParameters Race(string id, double frequency) => new(id, id, true, Everywhere(frequency));
+    private static Race Race(string id, double frequency) => new(id, id, true, Everywhere(frequency));
 
     /// <summary>
-    /// A Parameter Set with the given races at 10 persons per km², so that a patch of 100 km² with a
-    /// food supply of 1 feeds 1,000 persons. Every race of the region is a main race.
+    /// A Parameter Set at 10 persons per km², so that a patch of 100 km² with a food supply of 1
+    /// feeds 1,000 persons. Every race of the region is a main race.
     /// </summary>
-    private static ParameterSet With(SettlementParameters? settlement, params RaceParameters[] races) => ParameterSet.Default with
+    private static ParameterSet With(SettlementParameters? settlement) => ParameterSet.Default with
     {
-        Races = races,
         Planning = ParameterSet.Default.Planning with
         {
             Population = new PopulationParameters { PersonsPerKm2 = 10, ProsperityEffect = 0, MinorityRacesPerRegion = 0 },
@@ -29,8 +28,8 @@ public class SettlementTests
     /// <summary>The rules, and the races of a region of one patch: "a" with three quarters of its persons and "b" with a quarter.</summary>
     private static (SettlementRules Rules, RegionRaces Races) Rules(SettlementParameters? settlement = null, double areaKm2 = 100)
     {
-        var parameters = With(settlement, Race("a", 3), Race("b", 1));
-        var population = new PopulationRules(parameters, 7);
+        var parameters = With(settlement);
+        var population = new PopulationRules(parameters, Catalogue.Default with { Races = [Race("a", 3), Race("b", 1)] }, 7);
         var amounts = new ResourceAmount[ResourceCatalog.Count];
         var races = population.Share(default, [new PopulationPatch(Biome.TemperateGrassland, 100, areaKm2, new PatchResources(amounts, 1, 0), 0.5)]);
         return (new SettlementRules(parameters, population), races);

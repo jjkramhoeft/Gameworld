@@ -11,7 +11,7 @@ public class FloraFaunaTests
     [Fact]
     public void The_default_lists_hold_the_documented_flora_fauna_and_vocations()
     {
-        var p = ParameterSet.Default;
+        var p = Catalogue.Default;
         Assert.Equal(208, p.Flora.Count);
         Assert.Equal(167, p.Fauna.Count);
         Assert.Equal(51, p.Vocations.Count);
@@ -51,39 +51,10 @@ public class FloraFaunaTests
     }
 
     [Fact]
-    public void The_lists_round_trip_through_json_and_a_file_may_replace_them()
-    {
-        var back = ParameterSet.FromJson(ParameterSet.Default.ToJson());
-        Assert.Equal(ParameterSet.Default.ToJson(), back.ToJson());
-        var kelp = back.Flora.Single(f => f.Id == "kelp");
-        Assert.True(kelp.Sea);
-        Assert.Empty(kelp.Biomes);
-        Assert.Equal(90, back.Fauna.Single(f => f.Id == "phoenix").MinSupernatural);
-        Assert.Equal(FloraType.Tree, back.Flora.Single(f => f.Id == "giantMushrooms").StandsInFor);
-        Assert.Null(kelp.StandsInFor);
-
-        var own = ParameterSet.FromJson("""
-            {
-              "Flora": [ { "Id": "moonreed", "Name": "Moonreed", "Type": "Grass", "Enabled": true, "Biomes": ["Savanna"] } ],
-              "Fauna": [],
-              "Vocations": [ { "Id": "smith", "Name": "Smith", "Enabled": true, "Sector": "Craft", "LowestTier": "Town" } ]
-            }
-            """);
-        Assert.Equal(["moonreed"], own.Flora.Select(f => f.Id));
-        Assert.Equal(1, own.Flora[0].Frequency);
-        Assert.Equal(0, own.Flora[0].MinSupernatural);
-        Assert.False(own.Flora[0].Sea);
-        Assert.Null(own.Flora[0].StandsInFor);
-        Assert.Empty(own.Fauna);
-        Assert.Empty(own.Vocations[0].Variants);
-        Assert.Equal(28, own.Races.Count); // a list that is left out keeps its default
-    }
-
-    [Fact]
     public void A_patch_gets_kinds_that_fit_its_biome_and_its_supernatural()
     {
-        var p = ParameterSet.Default;
-        var rules = new FloraFaunaRules(p);
+        var p = Catalogue.Default;
+        var rules = new FloraFaunaRules(ParameterSet.Default, p);
         var flora = p.Flora.ToDictionary(f => f.Id);
         var fauna = p.Fauna.ToDictionary(f => f.Id);
         var monsters = 0;
@@ -116,17 +87,17 @@ public class FloraFaunaTests
     [Fact]
     public void A_kind_is_drawn_by_its_frequency_and_never_when_it_is_off()
     {
-        FaunaParameters Kind(string id, double frequency, bool enabled = true) =>
+        FaunaKind Kind(string id, double frequency, bool enabled = true) =>
             new(id, id, FaunaType.Animal, enabled, [Biome.Savanna]) { Frequency = frequency };
+        var c = Catalogue.Default with { Fauna = [Kind("common", 4), Kind("rare", 1), Kind("off", 100, enabled: false), Kind("never", 0)] };
         var p = ParameterSet.Default with
         {
-            Fauna = [Kind("common", 4), Kind("rare", 1), Kind("off", 100, enabled: false), Kind("never", 0)],
             Elevation = ParameterSet.Default.Elevation with
             {
                 Biomes = ParameterSet.Default.Elevation.Biomes with { FaunaPerPatch = new(1, 1) },
             },
         };
-        var rules = new FloraFaunaRules(p);
+        var rules = new FloraFaunaRules(p, c);
         var counts = new Dictionary<string, int> { ["common"] = 0, ["rare"] = 0 };
         for (var k = 0; k < 4000; k++)
         {
@@ -137,16 +108,16 @@ public class FloraFaunaTests
         Assert.Empty(rules.Fauna(7, new GridCoord(1, 1), Biome.Tundra, 0));
 
         // Switching a kind off leaves the draws of the other kinds as they were.
-        var without = new FloraFaunaRules(p with { Fauna = [Kind("common", 4, enabled: false), Kind("rare", 1)] });
+        var without = new FloraFaunaRules(p, c with { Fauna = [Kind("common", 4, enabled: false), Kind("rare", 1)] });
         Assert.Equal(["rare"], without.Fauna(7, new GridCoord(5, 5), Biome.Savanna, 0));
     }
 
     [Fact]
     public void Giant_mushrooms_stand_in_for_the_trees_of_a_rare_magical_patch()
     {
-        var p = ParameterSet.Default;
-        var rules = new FloraFaunaRules(p);
-        var without = new FloraFaunaRules(p with { Flora = p.Flora.Select(f => f.Id == "giantMushrooms" ? f with { Enabled = false } : f).ToArray() });
+        var p = Catalogue.Default;
+        var rules = new FloraFaunaRules(ParameterSet.Default, p);
+        var without = new FloraFaunaRules(ParameterSet.Default, p with { Flora = p.Flora.Select(f => f.Id == "giantMushrooms" ? f with { Enabled = false } : f).ToArray() });
         var flora = p.Flora.ToDictionary(f => f.Id);
         var giant = flora["giantMushrooms"];
         int patches = 0, withMushrooms = 0;
@@ -184,31 +155,32 @@ public class FloraFaunaTests
     [Fact]
     public void A_stand_in_takes_the_place_of_the_kinds_of_its_type()
     {
-        FloraParameters Kind(string id, FloraType type, double frequency = 1, FloraType? standsInFor = null) =>
+        FloraKind Kind(string id, FloraType type, double frequency = 1, FloraType? standsInFor = null) =>
             new(id, id, type, true, [Biome.Savanna]) { Frequency = frequency, StandsInFor = standsInFor };
-        ParameterSet With(IReadOnlyList<FloraParameters> list, int perPatch) => ParameterSet.Default with
-        {
-            Flora = list,
-            Elevation = ParameterSet.Default.Elevation with
+        FloraFaunaRules With(IReadOnlyList<FloraKind> list, int perPatch) => new(
+            ParameterSet.Default with
             {
-                Biomes = ParameterSet.Default.Elevation.Biomes with { FloraPerPatch = new(perPatch, perPatch) },
+                Elevation = ParameterSet.Default.Elevation with
+                {
+                    Biomes = ParameterSet.Default.Elevation.Biomes with { FloraPerPatch = new(perPatch, perPatch) },
+                },
             },
-        };
+            Catalogue.Default with { Flora = list });
 
         // A patch with room for every kind: the stand-in is always taken, so no tree is.
-        var all = new FloraFaunaRules(With([Kind("oak", FloraType.Tree), Kind("elm", FloraType.Tree), Kind("reed", FloraType.Grass), Kind("cap", FloraType.Arcane, 0.01, FloraType.Tree)], 4));
+        var all = With([Kind("oak", FloraType.Tree), Kind("elm", FloraType.Tree), Kind("reed", FloraType.Grass), Kind("cap", FloraType.Arcane, 0.01, FloraType.Tree)], 4);
         for (var k = 0; k < 50; k++)
             Assert.Equal(["reed", "cap"], all.Flora(7, new GridCoord(k, 3 - k), Biome.Savanna, 0));
 
         // A patch with one kind has the trees or the stand-in, by the frequency: 1 of 5 here.
-        var one = new FloraFaunaRules(With([Kind("oak", FloraType.Tree, 2), Kind("elm", FloraType.Tree, 2), Kind("cap", FloraType.Arcane, 1, FloraType.Tree)], 1));
+        var one = With([Kind("oak", FloraType.Tree, 2), Kind("elm", FloraType.Tree, 2), Kind("cap", FloraType.Arcane, 1, FloraType.Tree)], 1);
         var caps = Enumerable.Range(0, 4000).Count(k => one.Flora(7, new GridCoord(k, -k * 3), Biome.Savanna, 0).Single() == "cap");
         Assert.InRange(caps / 4000.0, 0.17, 0.23);
 
         // A kind that names its own type stands in for nothing, and a stand-in is never left out.
-        var own = new FloraFaunaRules(With([Kind("oak", FloraType.Tree), Kind("tall", FloraType.Tree, 1, FloraType.Tree)], 2));
+        var own = With([Kind("oak", FloraType.Tree), Kind("tall", FloraType.Tree, 1, FloraType.Tree)], 2);
         Assert.Equal(["oak", "tall"], own.Flora(7, new GridCoord(1, 1), Biome.Savanna, 0));
-        var two = new FloraFaunaRules(With([Kind("a", FloraType.Arcane, 1, FloraType.Fungus), Kind("b", FloraType.Fungus, 1, FloraType.Arcane), Kind("cep", FloraType.Fungus)], 3));
+        var two = With([Kind("a", FloraType.Arcane, 1, FloraType.Fungus), Kind("b", FloraType.Fungus, 1, FloraType.Arcane), Kind("cep", FloraType.Fungus)], 3);
         Assert.Equal(["a", "b"], two.Flora(7, new GridCoord(1, 1), Biome.Savanna, 0));
     }
 
@@ -216,7 +188,7 @@ public class FloraFaunaTests
     public void Every_patch_of_a_region_has_the_flora_and_fauna_of_its_biome_in_both_forms()
     {
         var world = World.Create("cellgen");
-        var p = world.Parameters;
+        var p = world.Catalogue;
         var flora = p.Flora.ToDictionary(f => f.Id);
         var fauna = p.Fauna.ToDictionary(f => f.Id);
         var id = new RegionId(0, 0);

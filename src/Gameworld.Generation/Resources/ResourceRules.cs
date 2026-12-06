@@ -208,15 +208,15 @@ internal sealed class LandRules
 
         // A land zone always has a bedrock; without one no rule that names a bedrock matches, so there is no stone either.
         var bedrock = input.Bedrock;
-        _shield = bedrock == BedrockIds.Shield;
-        _foldBelt = bedrock == BedrockIds.FoldBelt;
-        _granite = bedrock == BedrockIds.Granite;
-        _volcanic = bedrock == BedrockIds.Volcanic;
-        _basalt = bedrock == BedrockIds.Basalt;
-        _ophiolite = bedrock == BedrockIds.Ophiolite;
-        _carbonate = bedrock == BedrockIds.Carbonate;
-        _clastic = bedrock == BedrockIds.Clastic;
-        _cover = bedrock == BedrockIds.Alluvium;
+        _shield = bedrock == Bedrock.Shield;
+        _foldBelt = bedrock == Bedrock.FoldBelt;
+        _granite = bedrock == Bedrock.Granite;
+        _volcanic = bedrock == Bedrock.Volcanic;
+        _basalt = bedrock == Bedrock.Basalt;
+        _ophiolite = bedrock == Bedrock.Ophiolite;
+        _carbonate = bedrock == Bedrock.Carbonate;
+        _clastic = bedrock == Bedrock.Clastic;
+        _cover = bedrock == Bedrock.Alluvium;
 
         var water = input.Water;
         _river = water.River;

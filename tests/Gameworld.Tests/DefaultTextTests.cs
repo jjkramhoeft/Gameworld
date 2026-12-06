@@ -35,7 +35,7 @@ public class DefaultTextTests
     [Fact]
     public void Every_default_race_vocation_tool_and_fauna_has_a_description_and_a_lore()
     {
-        var p = ParameterSet.Default;
+        var p = Catalogue.Default;
         Assert.All(p.Races, r => AssertWritten(r.Id, r.Description, r.Lore));
         Assert.All(p.Vocations, v => AssertWritten(v.Id, v.Description, v.Lore));
         Assert.All(p.Tools, t => AssertWritten(t.Id, t.Description, t.Lore));
@@ -45,13 +45,13 @@ public class DefaultTextTests
     [Fact]
     public void Every_default_flora_has_a_description_and_a_lore()
     {
-        Assert.All(ParameterSet.Default.Flora, f => AssertWritten(f.Id, f.Description, f.Lore));
+        Assert.All(Catalogue.Default.Flora, f => AssertWritten(f.Id, f.Description, f.Lore));
     }
 
     [Fact]
     public void Every_default_portrait_component_has_its_texts()
     {
-        var p = ParameterSet.Default;
+        var p = Catalogue.Default;
         // A hairstyle, an outfit and an accessory have a description and a lore, and no two of a list the same.
         Assert.All(p.Hairstyles, h => AssertWritten(h.Id, h.Description, h.Lore));
         Assert.All(p.Outfits, o => AssertWritten(o.Id, o.Description, o.Lore));
@@ -82,16 +82,15 @@ public class DefaultTextTests
     }
 
     [Fact]
-    public void No_text_of_the_default_parameter_set_is_missing()
+    public void No_text_of_the_catalogue_is_missing()
     {
-        Assert.DoesNotContain(DefaultTexts.Missing, ParameterSet.Default.ToJson());
+        Assert.DoesNotContain(DefaultTexts.Missing, Catalogue.Default.ToJson());
     }
 
     [Fact]
-    public void A_kind_without_texts_in_a_file_gets_the_missing_text()
+    public void A_kind_without_texts_has_the_missing_text()
     {
-        var set = ParameterSet.FromJson("""{ "Tools": [ { "Id": "hook", "Name": "Hook", "Enabled": true, "Vocations": ["fisher"] } ] }""");
-        var tool = Assert.Single(set.Tools);
+        var tool = new Tool("hook", "Hook", true, ["fisher"]);
         Assert.Equal("**missing description**", tool.Description);
         Assert.Equal("**missing description**", tool.Lore);
         Assert.True(DefaultTexts.IsMissing(tool.Description));
@@ -100,7 +99,7 @@ public class DefaultTextTests
     [Fact]
     public void The_default_resources_are_the_27_generated_ones_in_index_order()
     {
-        var resources = ParameterSet.Default.Resources;
+        var resources = Catalogue.Default.Resources;
         Assert.Equal(ResourceCatalog.All, resources.Select(r => r.Resource));
         Assert.All(resources, r =>
         {
@@ -124,7 +123,7 @@ public class DefaultTextTests
     [Fact]
     public void The_arcane_materials_that_are_flora_take_the_texts_of_the_flora()
     {
-        var p = ParameterSet.Default;
+        var p = Catalogue.Default;
         var arcane = p.Resources[(int)Resource.ArcaneMaterials];
         Assert.Equal(14, arcane.Variants.Count);
         var frostLotus = p.Flora.Single(f => f.Id == "frostLotus");
@@ -142,7 +141,7 @@ public class DefaultTextTests
     [Fact]
     public void The_default_biomes_are_the_17_biomes_in_order_and_all_have_both_texts()
     {
-        var biomes = ParameterSet.Default.Biomes;
+        var biomes = Catalogue.Default.Biomes;
         Assert.Equal(Enum.GetValues<Biome>(), biomes.Select(b => b.Biome));
         Assert.Equal("Ice & snow", biomes[0].Name);
         Assert.All(biomes, biome => AssertWritten(biome.Name, biome.Description, biome.Lore));
@@ -151,7 +150,7 @@ public class DefaultTextTests
     [Fact]
     public void A_vocation_variant_has_a_name_a_description_and_a_lore()
     {
-        var p = ParameterSet.Default;
+        var p = Catalogue.Default;
         Assert.Equal(476, p.Vocations.Sum(v => v.Variants.Count));
         var shepherd = p.Vocations.Single(v => v.Id == "herder").Variants.Single(v => v.Name == "shepherd");
         Assert.StartsWith("Minds a flock of sheep", shepherd.Description);
@@ -163,11 +162,8 @@ public class DefaultTextTests
         Assert.Equal(all.Length, all.Select(variant => variant.Description).Distinct().Count());
         Assert.Equal(all.Length, all.Select(variant => variant.Lore).Distinct().Count());
 
-        var set = ParameterSet.FromJson("""
-            { "Vocations": [ { "Id": "herder", "Name": "Herder", "Enabled": true, "Sector": "LandAndWater", "LowestTier": "Countryside",
-              "Variants": [ { "Name": "shepherd", "Description": "Carries a crook." }, { "Name": "cowherd" } ] } ] }
-            """);
-        var variants = set.Vocations[0].Variants;
+        // A variant that says nothing has the missing text.
+        VocationVariant[] variants = [new("shepherd") { Description = "Carries a crook." }, new("cowherd")];
         Assert.Equal("Carries a crook.", variants[0].Description);
         Assert.Equal(DefaultTexts.Missing, variants[0].Lore);
         Assert.Equal(DefaultTexts.Missing, variants[1].Description);
@@ -176,7 +172,7 @@ public class DefaultTextTests
     [Fact]
     public void The_fixed_sets_have_a_text_entry_for_every_value_in_order()
     {
-        var p = ParameterSet.Default;
+        var p = Catalogue.Default;
         Assert.Equal(Enum.GetValues<ElevationType>(), p.ElevationTypes.Select(k => k.Kind));
         Assert.Equal(Enum.GetValues<FactionType>(), p.FactionTypes.Select(k => k.Kind));
         Assert.Equal(Enum.GetValues<FactionForm>(), p.FactionForms.Select(k => k.Kind));
@@ -196,10 +192,10 @@ public class DefaultTextTests
     [Fact]
     public void Every_default_bedrock_has_a_description_and_a_lore()
     {
-        Assert.All(ParameterSet.Default.Bedrocks, b =>
+        Assert.All(Catalogue.Default.Bedrocks, b =>
         {
             Assert.StartsWith("Mostly under ", b.Description);
-            AssertWritten(b.Id, b.Description, b.Lore);
+            AssertWritten(b.Name, b.Description, b.Lore);
         });
     }
 }

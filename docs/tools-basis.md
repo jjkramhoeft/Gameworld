@@ -5,18 +5,17 @@ equipment, two or more for each of the 51 vocations of the default list. Each to
 a sourced description of the real thing and a short piece of lore that places it in this
 world.
 
-The default tool list of the Parameter Set is built from this document
+The tool list of the Catalogue is built from this document
 ([society-generation.md](society-generation.md) section 8.1): one tool per entry, with the
 name of its heading, in the order of the document, and its line "Fitting vocations" as the
 vocations of the tool. A change to a name, the order or the fitting vocations here must be
-made in `src/Gameworld.Domain/Tools.Defaults.cs` and
-[default-parameter-set.json](default-parameter-set.json) too. The emblem weights of the
+made in `src/Gameworld.Domain/Tools.Defaults.cs` too. The emblem weights of the
 list are not in this document: section 8.1 gives them.
 
-The descriptions and the lore are in the Parameter Set too: the `Description` of a default
+The descriptions and the lore are in the Catalogue too: the `Description` of a
 tool is the description of its entry here without the source and the note in italics, and
 its `Lore` is the lore of the entry (`src/Gameworld.Domain/DefaultTexts.Tools.cs`). A change
-to either here must be made there and in default-parameter-set.json too. They bind
+to either here must be made there too. They bind
 nothing, like those of [races-basis.md](races-basis.md): no generation rule reads them.
 They are what a picture of a tool is drawn from, and a source for the text and the
 portrait of a person (what a smith holds, what hangs on a healer's belt) and for the produced
@@ -27,8 +26,8 @@ Research date: 2026-11-19.
 
 ## How to read an entry
 
-- **The vocations** are the `Vocations` list of
-  [default-parameter-set.json](default-parameter-set.json), which is the list of
+- **The vocations** are the `Vocations` list of the Catalogue
+  (`src/Gameworld.Domain/Vocations.Defaults.cs`), which is the list of
   [society-generation.md](society-generation.md) section 8: 51 vocations in nine sectors.
   The entries follow the order of that list, and the vocation names are the names of the
   list. A smaller trade (the beekeeper, the parchment maker, the moneyer) is a variant of

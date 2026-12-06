@@ -54,24 +54,25 @@ public sealed class PersonRules
     /// type of the faction: those who lead such a faction. Used when the vocation is on.
     /// </summary>
     private static readonly PerFactionType<string> LeaderVocations =
-        new(Family: "noble", Race: "noble", Vocation: "merchant", Belief: "priest", Magic: "mage", Place: "official");
+        new(Family: VocationIds.Noble, Race: VocationIds.Noble, Vocation: VocationIds.Merchant, Belief: VocationIds.Priest,
+            Magic: VocationIds.Mage, Place: VocationIds.Official);
 
     private readonly PeopleParameters _parameters;
     private readonly LooksRules _looks;
-    private readonly VocationParameters[] _vocations;
-    private readonly Dictionary<string, VocationParameters> _byId = new(StringComparer.Ordinal);
+    private readonly Vocation[] _vocations;
+    private readonly Dictionary<string, Vocation> _byId = new(StringComparer.Ordinal);
     private readonly Dictionary<string, NameStyle> _styles = new(StringComparer.Ordinal);
     private readonly uint _seed;
 
     /// <param name="looks">The rules of the looks: they draw the looks of every person (section 9.7).</param>
     /// <param name="seed">The seed of the foundation: it gives the draws.</param>
-    public PersonRules(ParameterSet parameters, LooksRules looks, uint seed = 0)
+    public PersonRules(ParameterSet parameters, Catalogue catalogue, LooksRules looks, uint seed = 0)
     {
         _parameters = parameters.People;
         _looks = looks;
-        _vocations = parameters.Vocations.Where(v => v.Enabled).ToArray();
+        _vocations = catalogue.Vocations.Where(v => v.Enabled).ToArray();
         foreach (var vocation in _vocations) _byId.TryAdd(vocation.Id, vocation);
-        foreach (var race in parameters.Races) _styles.TryAdd(race.Id, race.NameStyle);
+        foreach (var race in catalogue.Races) _styles.TryAdd(race.Id, race.NameStyle);
         _seed = seed;
     }
 
@@ -86,7 +87,7 @@ public sealed class PersonRules
     };
 
     /// <summary>Whether the standing of a vocation fits a wealth level.</summary>
-    public static bool Fits(VocationParameters vocation, WealthLevel wealth)
+    public static bool Fits(Vocation vocation, WealthLevel wealth)
     {
         var (min, max) = StandingOf(wealth);
         return vocation.Standing.Min <= max && vocation.Standing.Max >= min;
@@ -309,7 +310,7 @@ public sealed class PersonRules
     /// The weight of a vocation in a place: its share, less for the work of the land and the
     /// water; none below its lowest tier, and none away from water for a vocation on water.
     /// </summary>
-    public double WeightIn(VocationParameters vocation, HouseholdPlace place)
+    public double WeightIn(Vocation vocation, HouseholdPlace place)
     {
         if (vocation.LowestTier > place.Tier) return 0;
         if (vocation.OnWater && !place.OnWater) return 0;
@@ -319,14 +320,14 @@ public sealed class PersonRules
     }
 
     /// <summary>One of the candidates by weight; null when none has a weight.</summary>
-    private static VocationParameters? Draw(IReadOnlyList<VocationParameters> candidates, Func<VocationParameters, double> weight, double u)
+    private static Vocation? Draw(IReadOnlyList<Vocation> candidates, Func<Vocation, double> weight, double u)
     {
         var total = 0.0;
         foreach (var c in candidates) total += weight(c);
         if (!(total > 0)) return null;
         var target = u * total;
         var sum = 0.0;
-        VocationParameters? last = null;
+        Vocation? last = null;
         foreach (var c in candidates)
         {
             var w = weight(c);

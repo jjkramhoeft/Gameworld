@@ -1150,7 +1150,7 @@ the patch's site and the patch's height. The estimated biome uses the typical he
 the elevation type, and the final biome uses the height from the height map (13.1).
 With its biome a patch gets a few kinds of flora and fauna (13.4).
 
-**The texts.** The Parameter Set has a list `Biomes`: one entry for each of the 17 biomes,
+**The texts.** The Catalogue has a list `Biomes`: one entry for each of the 17 biomes,
 with its `Biome`, its `Name`, a `Description` and a `Lore`. The list holds texts only: no
 rule reads it, and which biome a patch gets is decided by the rules below alone. The
 description is what a picture of the land is drawn from. The default description of a
@@ -1159,9 +1159,9 @@ biome is the real land it stands for, from the column "Stands for" of
 Siberia, Scandinavia and Canada for the Boreal forest. It names places and does not yet
 say what the land looks like. The Volcano is not in that table: its description is
 written in the defaults and says what the mountain looks like. The lore of a biome is
-what the peoples of [races-basis.md](races-basis.md) make of the land. A biome that a
-Parameter Set file gives no text has `**missing description**`, the text that marks one
-that is not written yet. The defaults are in `src/Gameworld.Domain/Biomes.Defaults.cs`.
+what the peoples of [races-basis.md](races-basis.md) make of the land. A biome
+without a text has `**missing description**`, the text that marks one that is not written
+yet. The list is in `src/Gameworld.Domain/Biomes.Defaults.cs`.
 
 ### 13.1 Inputs
 
@@ -1266,8 +1266,9 @@ Every patch gets a few kinds of flora and a few kinds of fauna that fit it. They
 when the biome of the patch is chosen, so they exist in the same two forms as the biome.
 An ocean patch has no biome and gets kinds of the sea.
 
-**The lists.** The flora and the fauna are two lists in the Parameter Set, `Flora` and
-`Fauna`. The code knows no kind by name. A kind holds:
+**The lists.** The flora and the fauna are two lists in the Catalogue, `Flora` and
+`Fauna` (`src/Gameworld.Domain/FloraAndFauna.Defaults.cs`). The rules know no kind by name.
+A kind holds:
 
 | Value | Meaning |
 |---|---|
@@ -1317,7 +1318,7 @@ key(k) = −ln(1 − toUnit(hash4(seed, 0xf10000 + k, i, j))) / Frequency(k)
 ```
 
 The flora of the patch are the `n` kinds that fit with the smallest keys, listed in the
-order of the Parameter Set. Two equal keys go to the lower `k`. A patch with fewer than
+order of the Catalogue. Two equal keys go to the lower `k`. A patch with fewer than
 `n` kinds that fit gets them all. The fauna use `FaunaPerPatch` and the purposes `0xfa0a`
 and `0xfa0000 + k`. Both counts are 3 to 6 by default, and `ln` is the exact one of
 Appendix A.
@@ -1375,7 +1376,7 @@ copper ore, tin, silver & lead, gold (metals); gems & pearls, spices, stimulants
 furs & ivory, dyes, arcane materials (luxuries); horses & pack animals. Each has a
 three-letter abbreviation (Appendix G.3).
 
-**The texts.** The Parameter Set has a list `Resources`: one entry for each of the 27
+**The texts.** The Catalogue has a list `Resources`: one entry for each of the 27
 resources, with its `Resource`, its `Name`, a `Description`, a `Lore` and its `Variants`.
 A variant has a `Name`, a `Description` and a `Lore`, and its name is the one the rules
 below give it. The list holds texts only: no rule reads it, and which resource and which
@@ -1388,8 +1389,8 @@ where it is won. Each has a lore too: what the peoples of
 [races-basis.md](races-basis.md) make of it. No doc holds them: they are written in the
 defaults. Five variants are a kind of the default flora and take both texts of that
 kind: frost-lotus, glowcap fungi, elderwood, sap of Elanor and dreamleaf. A resource or
-a variant that a Parameter Set file gives no text has `**missing description**`: the text
-that marks one that is not written yet. A new variant
+a variant without a text has `**missing description**`: the text that marks one that is
+not written yet. A new variant
 in the rules needs an entry in `src/Gameworld.Domain/Resources.Defaults.cs`.
 
 Reagents, herbs and arcane materials were added on 2026-11-15, for the vocations of
@@ -2504,16 +2505,16 @@ Appendix D.
 
 The table is an example and not binding yet.
 
-A bedrock has a `Description` and a `Lore` in the Parameter Set, beside its id, its name
-and its weights. No rule reads them: they are what a picture of the land is drawn from.
+The nine bedrocks are a fixed set, the enum `Bedrock`, and the Catalogue has a list
+`Bedrocks` with an entry for each (`src/Gameworld.Domain/Bedrocks.cs`): its name, its
+weights, a `Description` and a `Lore`. No rule reads them: they are what a picture of the land is drawn from.
 The default description is the two last columns of the table below as a sentence
 ("Mostly under hills and mountains. Gives slate, marble, ..."), which says what the
 bedrock yields and not yet what it looks like. The default lore is what the peoples of
-the world, the Dwarves first, tell about the rock. A bedrock that a Parameter Set file
-gives no text has `**missing description**`, the text that marks one that is not written
-yet.
+the world, the Dwarves first, tell about the rock. A bedrock without a text has
+`**missing description**`, the text that marks one that is not written yet.
 
-The elevation types have texts too: the list `ElevationTypes` of the Parameter Set holds a
+The elevation types have texts too: the list `ElevationTypes` of the Catalogue holds a
 `Kind`, a `Name`, a `Description` and a `Lore` for Ocean, Flat Land, Lowland, Hills and
 Mountains. It holds texts only: a description of what the land looks like, and a lore
 (`src/Gameworld.Domain/KindTexts.cs`).

@@ -1,10 +1,10 @@
 namespace Gameworld.Domain;
 
 /// <summary>
-/// The description and the lore of the default races, vocations, tools, flora and fauna, keyed
-/// by id. They are the texts a picture of the thing is to be drawn from, so that an invented
-/// thing looks the same every time. Each list is a file of its own, built from the basis doc
-/// its header names; change a text there and in docs/default-parameter-set.json together.
+/// The description and the lore of the races, the vocations, the tools, the flora and the fauna
+/// of the Catalogue, keyed by id. They are the texts a picture of the thing is to be drawn from,
+/// so that an invented thing looks the same every time. Each list is a file of its own, built
+/// from the basis doc its header names; change a text here and in that doc together.
 /// </summary>
 public static partial class DefaultTexts
 {

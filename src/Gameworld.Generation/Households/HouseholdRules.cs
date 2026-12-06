@@ -33,10 +33,10 @@ public sealed class HouseholdRules
     private readonly uint _seed;
 
     /// <param name="seed">The seed of the foundation: it gives the draws.</param>
-    public HouseholdRules(ParameterSet parameters, uint seed = 0)
+    public HouseholdRules(ParameterSet parameters, Catalogue catalogue, uint seed = 0)
     {
         _parameters = parameters.Housing;
-        foreach (var race in parameters.Races) _styles.TryAdd(race.Id, race.NameStyle);
+        foreach (var race in catalogue.Races) _styles.TryAdd(race.Id, race.NameStyle);
         _seed = seed;
     }
 
@@ -311,7 +311,7 @@ public sealed class HouseholdRules
         return servants.ToArray();
     }
 
-    /// <summary>The name style of a race; Common for an id that is not a race of the Parameter Set.</summary>
+    /// <summary>The name style of a race; Common for an id that is not a race of the Catalogue.</summary>
     public NameStyle StyleOf(string race) => _styles.GetValueOrDefault(race, NameStyle.Common);
 
     /// <summary>The surname of a household, in the name style of its race: one that no earlier household of the region has, where the stream gives one.</summary>

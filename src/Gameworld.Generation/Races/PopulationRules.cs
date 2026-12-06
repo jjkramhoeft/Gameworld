@@ -41,7 +41,7 @@ public sealed class RegionRaces
 /// <summary>
 /// The potential population of the land and how the races share it (society-generation.md
 /// section 3), and the races of a city or a town (section 5.1). The capacity and the plain
-/// shares are a plain function of the Parameter Set and of the biome, the height, the
+/// shares are a plain function of the Parameter Set, the Catalogue and the biome, the height, the
 /// resources and the Prosperity of a patch. Which races a region, a city or a town holds also
 /// depends on the seed: the turns of the minority races and the draws.
 /// </summary>
@@ -58,7 +58,7 @@ public sealed class PopulationRules
     public const double FishShare = 0.2;
 
     private readonly PopulationParameters _parameters;
-    private readonly RaceParameters[] _races;
+    private readonly Race[] _races;
     /// <summary>Per race that is on: the control points of its height modifier, by height; empty when the height does not matter to it.</summary>
     private readonly HeightFactorPoint[][] _heightPoints;
     private readonly uint _seed;
@@ -67,51 +67,51 @@ public sealed class PopulationRules
     private readonly int _turnOffset;
 
     /// <param name="seed">The seed of the foundation: it gives the turn pattern and the draws.</param>
-    public PopulationRules(ParameterSet parameters, uint seed = 0)
+    public PopulationRules(ParameterSet parameters, Catalogue catalogue, uint seed = 0)
     {
         _seed = seed;
         _parameters = parameters.Planning.Population;
 
         var ids = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var race in parameters.Races)
+        foreach (var race in catalogue.Races)
         {
             if (string.IsNullOrWhiteSpace(race.Id))
-                throw new ArgumentException("A race of the Parameter Set has no id.", nameof(parameters));
+                throw new ArgumentException("A race of the Catalogue has no id.", nameof(catalogue));
             if (!ids.Add(race.Id))
-                throw new ArgumentException($"The Parameter Set lists the race id \"{race.Id}\" more than once.", nameof(parameters));
+                throw new ArgumentException($"The Catalogue lists the race id \"{race.Id}\" more than once.", nameof(catalogue));
         }
         // The colours have an id each and are colours, and a favourite colour of a race is one of them.
         var colours = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var colour in parameters.Colours)
+        foreach (var colour in catalogue.Colours)
         {
             if (string.IsNullOrWhiteSpace(colour.Id))
-                throw new ArgumentException("A colour of the Parameter Set has no id.", nameof(parameters));
+                throw new ArgumentException("A colour of the Catalogue has no id.", nameof(catalogue));
             if (!colours.Add(colour.Id))
-                throw new ArgumentException($"The Parameter Set lists the colour id \"{colour.Id}\" more than once.", nameof(parameters));
-            if (!ColourParameters.TryLightness(colour.Hex, out _))
-                throw new ArgumentException($"The colour \"{colour.Id}\" has the value \"{colour.Hex}\", which is not a colour as #RRGGBB.", nameof(parameters));
+                throw new ArgumentException($"The Catalogue lists the colour id \"{colour.Id}\" more than once.", nameof(catalogue));
+            if (!Colour.TryLightness(colour.Hex, out _))
+                throw new ArgumentException($"The colour \"{colour.Id}\" has the value \"{colour.Hex}\", which is not a colour as #RRGGBB.", nameof(catalogue));
         }
-        foreach (var race in parameters.Races)
+        foreach (var race in catalogue.Races)
             foreach (var colour in race.FavouriteColours ?? [])
                 if (colour is null || !colours.Contains(colour))
-                    throw new ArgumentException($"The race \"{race.Id}\" lists \"{colour}\" in FavouriteColours, which is not a colour of the Parameter Set.", nameof(parameters));
+                    throw new ArgumentException($"The race \"{race.Id}\" lists \"{colour}\" in FavouriteColours, which is not a colour of the Catalogue.", nameof(catalogue));
 
         // The races a race appreciates and hates are other races of the list, and no race is in both.
-        foreach (var race in parameters.Races)
+        foreach (var race in catalogue.Races)
         {
             foreach (var (list, name) in new[] { (race.AppreciatedRaces, nameof(race.AppreciatedRaces)), (race.HatedRaces, nameof(race.HatedRaces)) })
                 foreach (var other in list ?? [])
                 {
                     if (other == race.Id)
-                        throw new ArgumentException($"The race \"{race.Id}\" lists itself in {name}.", nameof(parameters));
+                        throw new ArgumentException($"The race \"{race.Id}\" lists itself in {name}.", nameof(catalogue));
                     if (other is null || !ids.Contains(other))
-                        throw new ArgumentException($"The race \"{race.Id}\" lists \"{other}\" in {name}, which is not a race of the Parameter Set.", nameof(parameters));
+                        throw new ArgumentException($"The race \"{race.Id}\" lists \"{other}\" in {name}, which is not a race of the Catalogue.", nameof(catalogue));
                 }
             var both = (race.AppreciatedRaces ?? []).Intersect(race.HatedRaces ?? [], StringComparer.Ordinal).FirstOrDefault();
             if (both is not null)
-                throw new ArgumentException($"The race \"{race.Id}\" both appreciates and hates \"{both}\".", nameof(parameters));
+                throw new ArgumentException($"The race \"{race.Id}\" both appreciates and hates \"{both}\".", nameof(catalogue));
         }
-        _races = parameters.Races.Where(r => r.Enabled).ToArray();
+        _races = catalogue.Races.Where(r => r.Enabled).ToArray();
 
         // Sorted by height; points at the same height keep the order of the list (the sort is stable).
         _heightPoints = _races
@@ -131,8 +131,8 @@ public sealed class PopulationRules
         TurnStride = StrideFor(count);
     }
 
-    /// <summary>The races that are on, in the order of the Parameter Set.</summary>
-    public IReadOnlyList<RaceParameters> Races => _races;
+    /// <summary>The races that are on, in the order of the Catalogue.</summary>
+    public IReadOnlyList<Race> Races => _races;
 
     /// <summary>3.1 The food supply of a land patch, 0 to 1: the food summary of its resources and a share of its fish.</summary>
     public static double FoodSupply(PatchResources resources) =>
@@ -270,7 +270,7 @@ public sealed class PopulationRules
             for (var k = 0; k < count; k++) plain[k] += capacity[p] * shares[p][k];
         }
 
-        // The main races: the largest by the plain shares; ties in the order of the Parameter Set.
+        // The main races: the largest by the plain shares; ties in the order of the Catalogue.
         var minorityPlaces = MinorityPlaces;
         var races = Enumerable.Range(0, count)
             .Where(k => plain[k] > 0)
@@ -382,7 +382,7 @@ public sealed class PopulationRules
 
         var weight = SettlementWeights(region, patches);
 
-        // Positions in the region's race list, in the order of the Parameter Set.
+        // Positions in the region's race list, in the order of the Catalogue.
         var present = Enumerable.Range(0, weight.Length)
             .Where(r => weight[r] > 0)
             .OrderBy(r => region.Races[r])
@@ -434,7 +434,7 @@ public sealed class PopulationRules
         return last;
     }
 
-    private static double Frequency(RaceParameters race, Biome biome)
+    private static double Frequency(Race race, Biome biome)
     {
         var f = race.BiomeFrequency[biome];
         return f > 0 && double.IsFinite(f) ? f : 0;

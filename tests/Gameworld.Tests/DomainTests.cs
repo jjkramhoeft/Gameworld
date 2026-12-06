@@ -277,7 +277,7 @@ public class DomainTests
         Assert.Equal("IrO", ResourceCatalog.AbbreviationOf(Resource.IronOre));
         Assert.Equal("ArM", ResourceCatalog.AbbreviationOf(Resource.ArcaneMaterials));
         // No abbreviation is the id of a default race, even when case is ignored.
-        var raceIds = ParameterSet.Default.Races.Select(r => r.Id.ToUpperInvariant()).ToHashSet();
+        var raceIds = Catalogue.Default.Races.Select(r => r.Id.ToUpperInvariant()).ToHashSet();
         Assert.DoesNotContain(abbreviations, a => raceIds.Contains(a.ToUpperInvariant()));
     }
 

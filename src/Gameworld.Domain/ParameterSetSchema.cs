@@ -79,8 +79,7 @@ public static class ParameterSetSchema
             ?? (context.PropertyInfo is null ? context.TypeInfo.Type.GetCustomAttribute<DescriptionAttribute>() : null);
         if (description != null) schema.Insert(0, "description", description.Description);
 
-        // A value that is left out of the file when it is the default (the frequency of a race
-        // in a biome it does not live in) may be left out by hand too.
+        // A value that is left out of the file when it is the default may be left out by hand too.
         if (schema["required"] is JsonArray required)
         {
             var optional = context.TypeInfo.Properties

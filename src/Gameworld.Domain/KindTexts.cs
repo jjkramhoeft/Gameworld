@@ -1,23 +1,29 @@
-using System.ComponentModel;
 
 namespace Gameworld.Domain;
 
 /// <summary>
 /// The texts of one value of a fixed set of the domain model: an elevation type, a type or a
 /// form of faction, a kind of settlement or a settlement tier. The sets are enums and the
-/// rules decide which value a thing gets, so a list of these in the Parameter Set adds nothing
+/// rules decide which value a thing gets, so a list of these in the Catalogue adds nothing
 /// to the rules: it holds what a picture or a text is made from.
 /// </summary>
-[Description("The name, the description and the lore of one value of a fixed set, such as an elevation type or a form of faction.")]
-public sealed record KindTextParameters<TKind>(
-    [property: Description("The value the texts belong to.")] TKind Kind,
-    [property: Description("The name shown for it.")] string Name)
+/// <param name="Kind">The value the texts belong to.</param>
+/// <param name="Name">The name shown for it.</param>
+public sealed record KindText<TKind>(
+    TKind Kind,
+    string Name)
     where TKind : struct, Enum
 {
-    [Description("What it is and looks like. A picture of it is drawn from this text. No generation rule reads it. The text \"**missing description**\" marks one that is not written yet.")]
+    /// <summary>
+    /// What it is and looks like. A picture of it is drawn from this text. No generation rule reads
+    /// it. The text "**missing description**" marks one that is not written yet.
+    /// </summary>
     public string Description { get; init; } = DefaultTexts.Missing;
 
-    [Description("Its lore: what the peoples of the world make of it and tell about it. No generation rule reads it. The text \"**missing description**\" marks one that is not written yet.")]
+    /// <summary>
+    /// Its lore: what the peoples of the world make of it and tell about it. No generation rule
+    /// reads it. The text "**missing description**" marks one that is not written yet.
+    /// </summary>
     public string Lore { get; init; } = DefaultTexts.Missing;
 }
 
@@ -28,12 +34,12 @@ public sealed record KindTextParameters<TKind>(
 /// </summary>
 public static class KindTexts
 {
-    private static KindTextParameters<T> K<T>(T kind, string name, string description = DefaultTexts.Missing, string lore = DefaultTexts.Missing)
+    private static KindText<T> K<T>(T kind, string name, string description = DefaultTexts.Missing, string lore = DefaultTexts.Missing)
         where T : struct, Enum =>
         new(kind, name) { Description = description, Lore = lore };
 
     /// <summary>The elevation types (readme, "Elevation type"). The descriptions say what the land looks like.</summary>
-    public static IReadOnlyList<KindTextParameters<ElevationType>> ElevationTypes { get; } =
+    public static IReadOnlyList<KindText<ElevationType>> ElevationTypes { get; } =
     [
         K(ElevationType.Ocean, "Ocean", "Open salt water to the horizon: grey-green swell, white surf on the shore, gulls and a far sail. No one lives on it, but ships cross it and fishers work its edge.", "The Northmen call it the whale road and the Shoalfolk call it home. To everyone else it is the edge of the world, and what comes over it is trade or raiders."),
         K(ElevationType.FlatLand, "Flat Land", "Level land under a wide sky, with a far, straight horizon: plains, river flats and marsh. Rivers wind slowly across it, roads run straight, and a tower is seen from a day away.", "There is nowhere to hide and nothing to stop an army or a flood. The people of the plain build mounds, dikes and walls, and watch the horizon."),
@@ -43,7 +49,7 @@ public static class KindTexts
     ];
 
     /// <summary>The types of faction: what binds the members (society-generation.md section 4.1).</summary>
-    public static IReadOnlyList<KindTextParameters<FactionType>> FactionTypes { get; } =
+    public static IReadOnlyList<KindText<FactionType>> FactionTypes { get; } =
     [
         K(FactionType.Family, "Family", "Bound by blood and marriage: a house and its household.", "The oldest bond, and the one that outlasts every other. A house remembers a slight for five generations and a kindness for two."),
         K(FactionType.Race, "Race", "Bound by a people: one race, its clans and its customs.", "A people looks after its own first. In the Ashen Years each of them learnt who would open a gate to it, and none has forgotten."),
@@ -54,7 +60,7 @@ public static class KindTexts
     ];
 
     /// <summary>The forms of faction: the name of a type in a role (society-generation.md section 4.2).</summary>
-    public static IReadOnlyList<KindTextParameters<FactionForm>> FactionForms { get; } =
+    public static IReadOnlyList<KindText<FactionForm>> FactionForms { get; } =
     [
         K(FactionForm.Crown, "Crown", "A ruling house.", "Each kingdom is sure that it is the heir of an Old Realm. A crown reaches as far as its court can ride, and is disputed at every death."),
         K(FactionForm.House, "House", "A rival house in opposition, or a great house under the ruler.", "A great house keeps its own hall, its own colours and its own list of wrongs. It serves the crown until the day it sees a better claim, which is often its own."),
@@ -76,14 +82,14 @@ public static class KindTexts
     ];
 
     /// <summary>The kinds of settlement: a city or a town (society-generation.md section 5.2). The descriptions say what the place looks like.</summary>
-    public static IReadOnlyList<KindTextParameters<SettlementKind>> SettlementKinds { get; } =
+    public static IReadOnlyList<KindText<SettlementKind>> SettlementKinds { get; } =
     [
         K(SettlementKind.Town, "Town", "A small market place: a square with a well, a temple, an inn, a row of workshops and a weekly market, behind a ditch and a palisade or a low wall. Fields and gardens begin at the last house.", "A town is where the country comes on market day. Everyone knows whose daughter you are, and the lord's bailiff lives in the big house by the square."),
         K(SettlementKind.City, "City", "A large walled place: stone walls with towers and gates, crowded streets of tall, narrow houses, guild halls, a great temple, markets for every trade, and a castle or a palace. Its smoke is seen from far off, and suburbs spill out along the roads.", "A city eats more people than are born in it, and fills up again from the villages. They come because behind its walls no one asks who their father was."),
     ];
 
     /// <summary>The tiers of a place, lowest first (society-generation.md section 8). The descriptions say what life in the tier is like.</summary>
-    public static IReadOnlyList<KindTextParameters<SettlementTier>> SettlementTiers { get; } =
+    public static IReadOnlyList<KindText<SettlementTier>> SettlementTiers { get; } =
     [
         K(SettlementTier.Countryside, "Countryside", "The land outside the towns: villages, hamlets and lone farms among fields, pasture and wood, with a mill on the stream, a small shrine and a manor house. Where most people live, and where nearly all of them work the land.", "Nine people in ten live here and are born, wed and buried within sight of one tower. The year is the plough, the scythe and the feast days."),
         K(SettlementTier.Town, "Town", "The life of a small market town: a few streets of craftsmen and shopkeepers round a market square, where the country comes to sell and buy. Everyone knows everyone, and a guild is a dozen masters.", "A townsman is a farmer's grandson with a trade. The guild, the market cross and the council of twelve are the whole of public life."),

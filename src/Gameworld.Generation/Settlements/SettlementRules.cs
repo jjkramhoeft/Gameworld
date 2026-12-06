@@ -18,7 +18,7 @@ public sealed class RegionSettlements
 {
     /// <summary>The cities and towns of the region, by rank.</summary>
     public required Settlement[] Settlements { get; init; }
-    /// <summary>The persons on the land: one entry for every race that is on, in the order of the Parameter Set.</summary>
+    /// <summary>The persons on the land: one entry for every race that is on, in the order of the Catalogue.</summary>
     public required RacePersons[] Rural { get; init; }
 
     public long CityPersons => Settlements.Where(s => s.Kind == SettlementKind.City).Sum(s => s.Persons);

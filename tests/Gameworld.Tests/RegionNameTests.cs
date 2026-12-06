@@ -169,22 +169,20 @@ public class RegionNameTests
     [Fact]
     public void The_seven_human_races_of_the_default_list_are_human()
     {
-        var races = ParameterSet.Default.Races;
+        var races = Catalogue.Default.Races;
         Assert.Equal(
             ["northmen", "midlanders", "saltroadFolk", "sunlanders", "grassRiders", "rainkeepers", "canalFolk"],
             races.Where(r => r.Human).Select(r => r.Id));
         Assert.All(races.Take(7), r => Assert.True(r.Human));
 
-        // A race that says nothing is not human, and the flag is read back from a file.
-        Assert.False(new RaceParameters("x", "X", true, Everywhere(1)).Human);
-        var read = ParameterSet.FromJson(ParameterSet.Default.ToJson());
-        Assert.Equal(races.Select(r => r.Human), read.Races.Select(r => r.Human));
+        // A race that says nothing is not human.
+        Assert.False(new Race("x", "X", true, Everywhere(1)).Human);
     }
 
     [Fact]
     public void The_default_races_carry_the_name_styles_of_the_appendix()
     {
-        var races = ParameterSet.Default.Races;
+        var races = Catalogue.Default.Races;
         string[] Of(NameStyle style) => races.Where(r => r.NameStyle == style).Select(r => r.Id).ToArray();
 
         Assert.Equal(
@@ -200,11 +198,8 @@ public class RegionNameTests
         // Every human race has the common style.
         Assert.All(races.Where(r => r.Human), r => Assert.Equal(NameStyle.Common, r.NameStyle));
 
-        // A race that says nothing has the common style, and the style is read back from a file, by its name.
-        Assert.Equal(NameStyle.Common, new RaceParameters("x", "X", true, Everywhere(1)).NameStyle);
-        var json = ParameterSet.Default.ToJson();
-        Assert.Contains("\"NameStyle\": \"Dark\"", json);
-        Assert.Equal(races.Select(r => r.NameStyle), ParameterSet.FromJson(json).Races.Select(r => r.NameStyle));
+        // A race that says nothing has the common style.
+        Assert.Equal(NameStyle.Common, new Race("x", "X", true, Everywhere(1)).NameStyle);
 
         // Every style has its three models.
         foreach (var style in Enum.GetValues<NameStyle>())
@@ -217,7 +212,7 @@ public class RegionNameTests
     [Fact]
     public void A_region_is_named_from_its_ruling_faction_and_its_persons()
     {
-        var rules = new RegionNameRules(ParameterSet.Default, 20261120);
+        var rules = new RegionNameRules(ParameterSet.Default, Catalogue.Default, 20261120);
         var names = ParameterSet.Default.Planning.Names;
         Assert.Equal(1250, names.SmallRegionPersons);
         Assert.Equal(2500, names.LargeRegionPersons);
@@ -252,9 +247,10 @@ public class RegionNameTests
 
             // The style is the race's own: a human race with another style gets a surname of that style.
             var dark = new RegionNameRules(
-                ParameterSet.Default with
+                ParameterSet.Default,
+                Catalogue.Default with
                 {
-                    Races = ParameterSet.Default.Races.Select(r => r.Id == "midlanders" ? r with { NameStyle = NameStyle.Dark } : r).ToArray(),
+                    Races = Catalogue.Default.Races.Select(r => r.Id == "midlanders" ? r with { NameStyle = NameStyle.Dark } : r).ToArray(),
                 },
                 20261120);
             var darkHuman = dark.Name(region, Ruling(FactionType.Family, "midlanders"), 1500)!;
@@ -267,7 +263,7 @@ public class RegionNameTests
                 RegionNameGenerator.Generate(rng, true, RegionNameSize.Middling, RegionNameRuler.House, human.RulingHouse),
                 human.Name);
 
-            // Any other ruler is no house, and a race that is not in the Parameter Set is not human and has the common style.
+            // Any other ruler is no house, and a race that is not in the Catalogue is not human and has the common style.
             var guilds = rules.Name(region, Ruling(FactionType.Vocation, "nobody"), 4500)!;
             Assert.Null(guilds.RulingHouse);
             Assert.False(guilds.Human);
@@ -276,7 +272,7 @@ public class RegionNameTests
         }
 
         // Another seed gives other names.
-        var other = new RegionNameRules(ParameterSet.Default, 7);
+        var other = new RegionNameRules(ParameterSet.Default, Catalogue.Default, 7);
         Assert.Contains(Enumerable.Range(0, 20), i =>
             rules.Name(new GridCoord(i, 0), Ruling(FactionType.Race, "orc"), 1500)
             != other.Name(new GridCoord(i, 0), Ruling(FactionType.Race, "orc"), 1500));
@@ -296,7 +292,7 @@ public class RegionNameTests
 
             Assert.Equal(world.RegionNameRules.Name(id.Coord, ruling, plan.Population.Total), work.Naming);
             Assert.Equal(ruling.Type == FactionType.Family, work.Naming!.RulingHouse is not null);
-            Assert.Equal(ParameterSet.Default.Races.Single(r => r.Id == ruling.LeadRace).Human, work.Naming.Human);
+            Assert.Equal(Catalogue.Default.Races.Single(r => r.Id == ruling.LeadRace).Human, work.Naming.Human);
         }
 
         // The name does not depend on the regions generated before it.
